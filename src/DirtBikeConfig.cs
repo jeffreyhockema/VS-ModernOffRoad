@@ -125,7 +125,14 @@ namespace DirtBike
         public float ObstacleSoundVolume = 1f;
         public float MaxLeanDegrees = 38;
         public bool Particles = true;
+        /// <summary>How much dust, dirt, spray and smoke the wheels and the engine make: 0 = light, 1 = normal, 2 = rich.
+        /// The game's own particle setting applies on top.</summary>
+        public int EffectsLevel = 1;
+        /// <summary>Tyre tracks on soft ground, rubber marks on hard ground.</summary>
+        public bool TyreTracks = true;
         public bool CameraShake = true;
+        /// <summary>Headlights light the ground (dynamic lights). Off = only the lenses glow.</summary>
+        public bool DynamicLights = true;
         public bool ShowSpeedometer = true;
 
         /// <summary>
@@ -246,6 +253,7 @@ namespace DirtBike
         {
             EngineVolume = F(EngineVolume, 0, 2);
             ObstacleSoundVolume = F(ObstacleSoundVolume, 0, 2);
+            EffectsLevel = Math.Max(0, Math.Min(2, EffectsLevel));
         }
 
         static float F(double v, double lo, double hi)

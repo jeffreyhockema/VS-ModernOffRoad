@@ -51,6 +51,7 @@ namespace DirtBike
     {
         EntityBehaviorSeatable seatable;
         EntityBehaviorDirtBikePhysics physics;
+        EntityBehaviorVehicleStorage storage;
         ICoreClientAPI capi;
 
         public EntityBehaviorSeatable Seatable => seatable ??= GetBehavior<EntityBehaviorSeatable>();
@@ -107,6 +108,46 @@ namespace DirtBike
         /// <summary>This vehicle type's profile (wheel size, exhaust, engine sound; tuning lives in Physics.Tuning).</summary>
         public VehicleProfile Profile => Physics?.Profile ?? VehicleProfile.Default;
 
+        /// <summary>The renderer of this vehicle (client; set by it, null before / after).</summary>
+        internal DirtBikeRenderer VehicleRenderer;
+        VehicleRig rig;
+
+        /// <summary>Wheels, travel and lamps of the loaded shape (client only, null until the shape is there).</summary>
+        public VehicleRig Rig
+        {
+            get
+            {
+                Shape shape = capi == null ? null : Properties?.Client?.LoadedShapeForEntity;
+                if (shape == null) return null;
+                if (rig == null || rig.Shape != shape) rig = new VehicleRig(shape, Profile, Arms.WheelFront, Arms.WheelRear);
+                return rig;
+            }
+        }
+
+        /// <summary>Number of wheels of the model: 2 or 4.</summary>
+        public int WheelCount => Rig?.WheelCount ?? 2;
+
+        /// <summary>
+        /// World position of the bottom of a wheel as drawn this frame (0 front / front left, 1 front right, 2 rear / rear left,
+        /// 3 rear right; on a bike 0 = 1 and 2 = 3). grounded: the tyre carries load.
+        /// </summary>
+        public void WheelContact(int wheel, out double x, out double y, out double z, out bool grounded)
+        {
+            if (VehicleRenderer != null) { VehicleRenderer.WheelContact(wheel, out x, out y, out z, out grounded); return; }
+            BikePose p = Pose;
+            p.BodyPoint(-(wheel < 2 ? Arms.WheelFront : Arms.WheelRear), 0, 0, out x, out y, out z);
+            grounded = !p.Airborne;
+        }
+
+        /// <summary>What the drawn model can do, before a pose is computed from a state (server: seats only, nothing is drawn).</summary>
+        void SetModel(BikePose p)
+        {
+            p.WheelRadius = Profile.WheelRadius;
+            VehicleRig r = Rig;
+            p.TravelFront = r?.TravelFront ?? 0;
+            p.TravelRear = r?.TravelRear ?? 0;
+        }
+
         // ---- poses
         readonly BikePose committed = new BikePose(), live = new BikePose(), latch = new BikePose(), remote = new BikePose();
         /// <summary>Server poses are scratch values per calling thread (the physics thread and the main thread both read seats).</summary>
@@ -125,6 +166,8 @@ namespace DirtBike
             base.Initialize(properties, api, InChunkIndex3d);
             seatable = GetBehavior<EntityBehaviorSeatable>();
             physics = GetBehavior<EntityBehaviorDirtBikePhysics>();
+            storage = GetBehavior<EntityBehaviorVehicleStorage>();
+            if (storage != null && storage.Spec == null) storage = null;
             capi = api as ICoreClientAPI;
             // Public delegate field, invoked by EntityBehaviorPlayerPhysics on the local player's mount after its tick
             // loop. Nothing in the engine assigns it for non-player entities (verified); never touch the player's.
@@ -237,7 +280,7 @@ namespace DirtBike
                 if (p == null || !p.HasLiveSim) return capi == null ? ServerPose : RemotePose;
                 if (committedTick != p.TickCount)
                 {
-                    committed.WheelRadius = p.Profile.WheelRadius;
+                    SetModel(committed);
                     committed.FromState(p.Sim.Cur, p.Tuning);
                     committedTick = p.TickCount;
                 }
@@ -255,7 +298,7 @@ namespace DirtBike
                 if (liveTick != p.TickCount || liveAlpha != a)
                 {
                     BikeSim s = p.Sim;
-                    live.WheelRadius = p.Profile.WheelRadius;
+                    SetModel(live);
                     live.FromState(BikeState.Lerp(s.Prev, s.Cur, a), p.Tuning);
                     liveTick = p.TickCount;
                     liveAlpha = a;
@@ -275,9 +318,8 @@ namespace DirtBike
                     float pitch = Estimator.HasData ? Estimator.Pitch : (float)WrapPi(p.Pitch);
                     float lean = Estimator.HasData ? Estimator.Lean : (float)WrapPi(p.Roll);
                     SimTuning a = Arms;
-                    remote.WheelRadius = Profile.WheelRadius;
-                    remote.FromEntity(p.X, p.Y, p.Z, p.Yaw, pitch, lean, 0, a.WheelFront, a.WheelRear);
-                    remote.Airborne = p.Motion.Y != 0;
+                    SetModel(remote);
+                    remote.FromEntity(p.X, p.Y, p.Z, p.Yaw, pitch, lean, 0, a.WheelFront, a.WheelRear, p.Motion.Y != 0);
                 }
                 return remote;
             }
@@ -347,11 +389,10 @@ namespace DirtBike
                 bool air = p.Motion.Y != 0;
                 Estimator.Update(dt, p.X, p.Y, p.Z, p.Yaw, p.Pitch, p.Roll, air);
                 SimTuning a = Arms;
-                remote.WheelRadius = Profile.WheelRadius;
-                remote.FromEntity(p.X, p.Y, p.Z, p.Yaw, Estimator.Pitch, Estimator.Lean, Estimator.Dip, a.WheelFront, a.WheelRear);
+                SetModel(remote);
+                remote.FromEntity(p.X, p.Y, p.Z, p.Yaw, Estimator.Pitch, Estimator.Lean, Estimator.Dip, a.WheelFront, a.WheelRear, air);
                 remote.Speed = (float)Estimator.Speed;
                 remote.VelY = (float)Estimator.VelY;
-                remote.Airborne = air;
                 remote.OnWater = FeetInLiquid;
                 remote.Throttle = Rider != null && Math.Abs(Estimator.Speed) > 0.5 ? 0.6f : 0f;
                 remote.RearSlip = 0;
@@ -422,11 +463,100 @@ namespace DirtBike
 
         // ------------------------------------------------------------------ interaction
 
+        /// <summary>Selection box index of the cargo space (0 = the rest of the vehicle).</summary>
+        const int StorageBox = 1;
+
+        /// <summary>
+        /// A vehicle with a cargo space is picked as it is drawn: an oriented body, and the storage box in it as selection
+        /// box 1 (right clicking that opens it, anything else mounts). The axis-aligned selection box would be a square
+        /// around a 3-block long vehicle and could not tell its ends apart. Vehicles without storage use the engine's test.
+        /// </summary>
+        public override bool IntersectsRay(Ray ray, AABBIntersectionTest interesectionTester, out double intersectionDistance, ref int selectionBoxIndex)
+        {
+            StorageSpec s = storage?.Spec;
+            if (s == null) return base.IntersectsRay(ray, interesectionTester, out intersectionDistance, ref selectionBoxIndex);
+            intersectionDistance = 0;
+
+            // the ray in the drawn body's frame: x forward, y up, z left, blocks (the model's x points to the rear)
+            BikePose pose = Pose;
+            pose.BodyPoint(0, 0, 0, out double ox, out double oy, out double oz);
+            pose.BodyPoint(-1, 0, 0, out double fx, out double fy, out double fz);
+            pose.BodyPoint(0, 1, 0, out double ux, out double uy, out double uz);
+            pose.BodyPoint(0, 0, 1, out double lx, out double ly, out double lz);
+            fx -= ox; fy -= oy; fz -= oz; ux -= ox; uy -= oy; uz -= oz; lx -= ox; ly -= oy; lz -= oz;
+            oy += Pos.InternalY - Pos.Y; // dimension offset
+            double rx = ray.origin.X - ox, ry = ray.origin.Y - oy, rz = ray.origin.Z - oz;
+            Vec3d d = ray.dir;
+            double pf = rx * fx + ry * fy + rz * fz, pu = rx * ux + ry * uy + rz * uz, pl = rx * lx + ry * ly + rz * lz;
+            double df = d.X * fx + d.Y * fy + d.Z * fz, du = d.X * ux + d.Y * uy + d.Z * uz, dl = d.X * lx + d.Y * ly + d.Z * lz;
+
+            SimTuning a = Arms;
+            double hw = a.FootprintHalfWidth + 0.05, top = SelectionBox.Y2, nose = a.NoseOffset, tail = Math.Min(a.TailOffset, s.Fwd0);
+            // who sits in it rides it: the cargo space is for people standing outside
+            bool open = !LocalPlayerMounted;
+            double best = double.PositiveInfinity;
+            int index = 0;
+            void Test(double f0, double f1, double u0, double u1, double l0, double l1, int box)
+            {
+                double t = RayBox(pf, pu, pl, df, du, dl, f0, f1, u0, u1, l0, l1);
+                if (t < best) { best = t; index = box; }
+            }
+            if (open)
+            {
+                Test(s.Fwd0, s.Fwd1, s.Up0, s.Up1, s.Left0, s.Left1, StorageBox);
+                // the body around it: in front, above and below (not behind, it would cover the box from there)
+                Test(s.Fwd1, nose, 0, top, -hw, hw, 0);
+                if (s.Up1 < top) Test(tail, s.Fwd1, s.Up1, top, -hw, hw, 0);
+                if (s.Up0 > 0.05) Test(tail, s.Fwd1, 0, s.Up0, -hw, hw, 0);
+            }
+            else Test(tail, nose, 0, top, -hw, hw, 0);
+            if (best > 1) return false; // the ray's direction is as long as the player's reach
+
+            interesectionTester.hitPosition.Set(ray.origin.X + d.X * best, ray.origin.Y + d.Y * best, ray.origin.Z + d.Z * best);
+            interesectionTester.hitOnBlockFace = BlockFacing.FromVector(-d.X, -d.Y, -d.Z);
+            selectionBoxIndex = index;
+            intersectionDistance = Pos.SquareDistanceTo(ray.origin);
+            return true;
+        }
+
+        /// <summary>Where a ray p + t d (t >= 0) enters a box from outside; infinity when it misses or starts inside.</summary>
+        static double RayBox(double px, double py, double pz, double dx, double dy, double dz,
+            double x0, double x1, double y0, double y1, double z0, double z1)
+        {
+            double near = double.NegativeInfinity, far = double.PositiveInfinity;
+            if (!Slab(px, dx, x0, x1, ref near, ref far) || !Slab(py, dy, y0, y1, ref near, ref far) || !Slab(pz, dz, z0, z1, ref near, ref far)) return double.PositiveInfinity;
+            return near >= 0 && near <= far ? near : double.PositiveInfinity;
+        }
+
+        static bool Slab(double p, double d, double lo, double hi, ref double near, ref double far)
+        {
+            if (Math.Abs(d) < 1e-9) return p >= lo && p <= hi;
+            double a = (lo - p) / d, b = (hi - p) / d;
+            near = Math.Max(near, Math.Min(a, b));
+            far = Math.Min(far, Math.Max(a, b));
+            return near <= far;
+        }
+
+        /// <summary>
+        /// Did this interaction go to the cargo space? The server puts the box index of the client's packet into the
+        /// player's entity selection before it calls OnInteract, so both sides decide the same.
+        /// </summary>
+        bool OnStorage(EntityAgent byEntity)
+        {
+            EntitySelection es = (byEntity as EntityPlayer)?.EntitySelection;
+            return storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox && byEntity.MountedOn?.Entity != this;
+        }
+
         public override void OnInteract(EntityAgent byEntity, ItemSlot itemslot, Vec3d hitPosition, EnumInteractMode mode)
         {
             if (mode == EnumInteractMode.Interact && byEntity.Controls.ShiftKey && !(Seatable?.AnyMounted() ?? false))
             {
                 TryPickup(byEntity);
+                return;
+            }
+            if (mode == EnumInteractMode.Interact && OnStorage(byEntity))
+            {
+                storage.Use(byEntity);
                 return;
             }
             Physics?.Wake();
@@ -445,6 +575,16 @@ namespace DirtBike
                     (plr as IServerPlayer)?.SendIngameError("noaccess", Lang.Get("dirtbike:pickup-claimed"));
                     return;
                 }
+            }
+            if (storage != null)
+            {
+                // the item has no room for the cargo: it stays in the vehicle until somebody empties it
+                if (!storage.IsEmpty)
+                {
+                    ((byEntity as EntityPlayer)?.Player as IServerPlayer)?.SendIngameError("notempty", Lang.Get("dirtbike:pickup-notempty"));
+                    return;
+                }
+                storage.CloseForAll(); // nobody can put anything in between here and Die
             }
             // the item has the entity's code (dirtbike-red, enduro-blue, atv-green ...)
             Item item = World.GetItem(new AssetLocation(Code.Domain, Code.Path));
@@ -468,6 +608,14 @@ namespace DirtBike
 
         public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
         {
+            if (storage != null && es != null && es.SelectionBoxIndex == StorageBox)
+            {
+                return new WorldInteraction[]
+                {
+                    new WorldInteraction { ActionLangCode = "dirtbike:interact-storage", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = "dirtbike:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                };
+            }
             return new WorldInteraction[]
             {
                 new WorldInteraction { ActionLangCode = "dirtbike:interact-ride", MouseButton = EnumMouseButton.Right },

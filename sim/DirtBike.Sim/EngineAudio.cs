@@ -6,7 +6,8 @@ namespace DirtBike.Sim
     /// One vehicle's engine sound set (0.303): which rpm each recorded loop was made at, the gearbox and the
     /// overrun behaviour. Read from the entity type's <c>attributes.vehicle.engine</c>; the defaults are the dirt bike.
     /// File names under <see cref="Sounds"/>: idle, on-&lt;rpm&gt;, off-&lt;rpm&gt;, limiter (loops), start, stop,
-    /// start2..startN (variants), shift, pop1..popN (one-shots). tools/esim_engine.py and tools/gen_sounds.py make them.
+    /// start2..startN (variants), shift, pop1..popN, blowoff (one-shots). A vehicle with one gear or a belt drive needs no
+    /// shift, an electric one no limiter. tools/esim_engine.py, tools/gen_sounds.py and tools/gen_electric.py make them.
     /// </summary>
     public sealed class EngineSpec
     {
@@ -57,6 +58,20 @@ namespace DirtBike.Sim
         /// on-load loop and the overrun loop nearest it, and the overrun's RMS over the on-load's. Interpolated over rpm.
         /// </summary>
         public float[] XfadeLoad = new float[0], XfadeLoadRatio = new float[0];
+        /// <summary>
+        /// A belt drive instead of a gearbox (the UTV): no gear changes; the ratio slides so that the engine stays at the
+        /// revs the throttle and the work ask for. Gears then holds the two ends, the lowest and the highest ratio, as
+        /// road speed at the redline (the last one above 1: an overdrive).
+        /// </summary>
+        public bool Cvt;
+        /// <summary>
+        /// An electric motor geared straight to the wheels (the golf cart): no clutch revs at launch, no free-revving
+        /// off the throttle in the air, no limiter (the limiter layer is never heard and needs no file). Idle is then
+        /// only the rpm below which the motor's sound fades into the controller's hum.
+        /// </summary>
+        public bool Electric;
+        /// <summary>Volume of the turbo's blow-off (the one-shot "blowoff") when the throttle shuts on full boost; 0: none.</summary>
+        public float BlowOff;
 
         /// <summary>The rpm the engine sounds at for a game rpm (see <see cref="SoundRedline"/>).</summary>
         public float SoundRpm(float rpm) =>
@@ -154,6 +169,10 @@ namespace DirtBike.Sim
         public int ShiftedBy;            // +1 up, -1 down, 0 none
         public int PopVariant = -1;      // 0-based, -1 none
         public float PopPitch, PopVolume;
+        public float BlowOffVolume;      // > 0: the turbo blows off (Spec.BlowOff)
+
+        // belt drive and turbo (unused by the geared vehicles)
+        float lastSpeed = float.NaN, accel, hunt, spool;
 
         float shiftTimer, sinceShift = 10, overrunTime = 10, hadLoad, slip;
         bool wasFree;
@@ -177,6 +196,7 @@ namespace DirtBike.Sim
         {
             ShiftedBy = 0;
             PopVariant = -1;
+            BlowOffVolume = 0;
             if (!(dt > 0)) return;
             dt = Math.Min(dt, 0.1f);
             float idle = Spec.IdleRpm, red = Spec.RedlineRpm;
@@ -197,7 +217,10 @@ namespace DirtBike.Sim
             if (free)
             {
                 target = thr > 0.3f ? red * 1.02f : idle * 1.15f;
+                if (Spec.Electric) target = thr > 0.3f ? red * 0.97f : Clamp(WheelRpm(Gear, v, top), idle, red);
+                lastSpeed = float.NaN;
             }
+            else if (Spec.Cvt) target = BeltRpm(dt, thr, v, top, inp);
             else
             {
                 if (wasFree)
@@ -215,7 +238,7 @@ namespace DirtBike.Sim
                 }
                 float wheel = WheelRpm(Gear, v, top);
                 // slipping clutch: the engine holds launch revs until the wheel catches up
-                float clutch = idle + thr * 0.42f * (red - idle);
+                float clutch = idle + (Spec.Electric ? 0f : thr * 0.42f * (red - idle));
                 target = Math.Max(wheel, clutch);
                 if (target > red) target = red * 1.02f;
             }
@@ -226,6 +249,7 @@ namespace DirtBike.Sim
             // a gear change slides the revs to the new gear over ~0.2 s (clutch and driveline take it up) instead of
             // snapping them
             float rate = free ? (target > Rpm ? 7f : 3.5f) : sinceShift < 0.4f ? 8f : 20f;
+            if (Spec.Cvt && !free) rate = target > Rpm ? 5f : thr > 0.1f ? 2.2f : 3f;   // the sheaves take their time
             Rpm += (target - Rpm) * Exp1(dt, rate);
             Rpm = Clamp(Rpm, idle * 0.85f, red);
             Phase = (Phase + Spec.SoundRpm(Rpm) / 60.0 / (Spec.Stroke / 2) * dt) % 1e6;
@@ -237,11 +261,51 @@ namespace DirtBike.Sim
             // the exhaust answers the throttle opening in ~80 ms but dies away over ~200 ms when it shuts (the pipe
             // stays full and hot for a moment)
             Load += (loadTarget - Load) * Exp1(dt, shifting ? 18f : sinceShift < 0.4f ? 8f : loadTarget > Load ? 12f : 5f);
-            bool atLimiter = Rpm >= red * 0.985f && thr > 0.5f && target >= red;
+            bool atLimiter = Rpm >= red * 0.985f && thr > 0.5f && target >= red && !Spec.Electric;
             Limiter += ((atLimiter ? 1f : 0f) - Limiter) * Exp1(dt, 14f);
 
             Pops(dt, thr, red);
+            if (Spec.BlowOff > 0) Turbo(dt, thr, idle, red);
             Mix();
+        }
+
+        /// <summary>
+        /// The rpm a belt drive (CVT) holds the engine at. Working hard (gaining speed, climbing, wheels spinning, boost)
+        /// it keeps the revs near the power peak while the vehicle gathers speed; at a steady speed it shifts out and
+        /// lets them sink; on the overrun it shifts back a little for engine braking. Always within what the two ends of
+        /// the belt's range allow at this road speed, with the clutch slipping at launch.
+        /// </summary>
+        float BeltRpm(float dt, float thr, float v, float top, in EngineInput inp)
+        {
+            float idle = Spec.IdleRpm, red = Spec.RedlineRpm, span = red - idle;
+            float sp = Math.Abs(inp.Speed);
+            if (!float.IsNaN(lastSpeed)) accel += (Clamp((sp - lastSpeed) / dt, -30f, 30f) - accel) * Exp1(dt, 4f);
+            lastSpeed = sp;
+            float work = Math.Max(accel / (0.25f * top), Math.Max(inp.EngineLoad, 2f * slip));
+            if (inp.Boosting) work = Math.Max(work, 0.75f);
+            work = Clamp(work, 0, 1);
+            float road = Clamp(v / top, 0, 1);
+            hunt = (hunt + dt) % 1000f;   // the belt hunts a little round the revs it wants (a held speed is not a drone)
+            float want = idle + span * (float)Math.Pow(thr, 0.6) * (0.48f + 0.30f * work + 0.16f * road)
+                              * (1f + 0.007f * (float)(Math.Sin(hunt * 2.9) + Math.Sin(hunt * 4.7 + 1)));
+            want = Math.Max(want, idle + 0.38f * span * Clamp(road / 0.3f, 0, 1));
+            int last = Spec.Gears.Length - 1;
+            float lo = WheelRpm(last, v, top), hi = Math.Max(lo, WheelRpm(0, v, top));
+            float clutch = idle + thr * 0.42f * span;
+            float t = Math.Max(clutch, Clamp(want, lo, hi));
+            return t > red ? red * 1.02f : t;
+        }
+
+        /// <summary>The turbo spools up with load and revs; shutting the throttle on boost blows it off.</summary>
+        void Turbo(float dt, float thr, float idle, float red)
+        {
+            float want = Clamp(Load * ((Rpm - idle) / (red - idle) - 0.15f) / 0.55f, 0, 1);
+            if (thr < 0.15f && spool > 0.4f)
+            {
+                BlowOffVolume = Spec.BlowOff * spool;
+                spool = 0;
+            }
+            else spool += (want - spool) * Exp1(dt, want > spool ? 1.8f : 1.2f);
         }
 
         void Pops(float dt, float thr, float red)
@@ -367,6 +431,7 @@ namespace DirtBike.Sim
         {
             Rpm = Spec.IdleRpm; Load = 0; Limiter = 0; Gear = 0;
             shiftTimer = 0; sinceShift = 10; overrunTime = 10; hadLoad = 0; slip = 0; wasFree = false;
+            lastSpeed = float.NaN; accel = 0; hunt = 0; spool = 0;
             Mix();
         }
     }

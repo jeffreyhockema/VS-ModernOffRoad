@@ -11,7 +11,7 @@ namespace DirtBike
     public class DirtBikeClientConfig
     {
         public const string FileName = "dirtbike-client.json";
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
         /// <summary>Format version of this file. Leave it alone.</summary>
         public int ConfigVersion;
 
@@ -28,7 +28,11 @@ namespace DirtBike
         public float EngineVolume = 0.55f;
         public float ObstacleSoundVolume = 1f;
         public bool Particles = true;
+        /// <summary>Amount of wheel and engine effects: 0 = light, 1 = normal, 2 = rich.</summary>
+        public int EffectsLevel = 1;
+        public bool TyreTracks = true;
         public bool CameraShake = true;
+        public bool DynamicLights = true;
         public bool ShowSpeedometer = true;
         public float MaxLeanDegrees = 38;
 
@@ -41,6 +45,8 @@ namespace DirtBike
             CameraCollision = c.CameraCollision, CameraSeeThrough = c.CameraSeeThrough,
             CameraSeeThroughRadius = c.CameraSeeThroughRadius, EngineVolume = c.EngineVolume,
             ObstacleSoundVolume = c.ObstacleSoundVolume, Particles = c.Particles, CameraShake = c.CameraShake,
+            EffectsLevel = c.EffectsLevel, TyreTracks = c.TyreTracks,
+            DynamicLights = c.DynamicLights,
             ShowSpeedometer = c.ShowSpeedometer, MaxLeanDegrees = c.MaxLeanDegrees,
         };
 
@@ -54,6 +60,8 @@ namespace DirtBike
                 if (CameraSeeThroughRadius == 1.3) CameraSeeThroughRadius = 2.0;
                 if (CameraCollision == "none") CameraCollision = "terrain";
             }
+            // 2: EffectsLevel, TyreTracks (and DynamicLights) are new. They have their defaults already; the new version
+            // number gets the file written again, so that they show up in it.
             ConfigVersion = CurrentVersion;
             return true;
         }
@@ -67,6 +75,8 @@ namespace DirtBike
             c.CameraCollision = CameraCollision ?? "terrain"; c.CameraSeeThrough = CameraSeeThrough;
             c.CameraSeeThroughRadius = CameraSeeThroughRadius; c.EngineVolume = EngineVolume;
             c.ObstacleSoundVolume = ObstacleSoundVolume; c.Particles = Particles; c.CameraShake = CameraShake;
+            c.EffectsLevel = EffectsLevel; c.TyreTracks = TyreTracks;
+            c.DynamicLights = DynamicLights;
             c.ShowSpeedometer = ShowSpeedometer; c.MaxLeanDegrees = MaxLeanDegrees;
         }
     }

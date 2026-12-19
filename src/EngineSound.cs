@@ -18,6 +18,13 @@ namespace DirtBike
         const float SpeedOfSound = 343f;  // blocks are metres
         const float MasterGain = 1.5f;    // the layers are mastered with headroom; EngineVolume 0.55 is the old level
 
+        /// <summary>Moments of the engine that also show (VehicleEffects): the pops of a closed throttle, gear changes.</summary>
+        public enum EngineCue { Shift, Pop }
+
+        /// <summary>Raised together with the sound: entity id (as given to the constructor), cue, loudness 0..1.</summary>
+        public static event Action<int, EngineCue, float> Cue;
+
+        readonly int id;
         readonly ICoreClientAPI capi;
         readonly EngineSpec spec;
         readonly EngineAudio model;
@@ -33,6 +40,7 @@ namespace DirtBike
         {
             this.capi = capi;
             this.spec = spec;
+            id = seed;
             model = new EngineAudio(spec, seed);
             layers = new ILoadedSound[spec.LayerCount];
             failed = new bool[spec.LayerCount];
@@ -150,11 +158,20 @@ namespace DirtBike
             }
 
             if (model.ShiftedBy != 0)
+            {
                 OneShot("shift", pose.X, pose.BaseY, pose.Z, 0.95f + 0.1f * (float)capi.World.Rand.NextDouble(), 20,
                         f.Volume * MasterGain * (model.ShiftedBy > 0 ? 0.35f : 0.22f));   // a muted thunk under the engine: the revs falling carry the shift
+                Cue?.Invoke(id, EngineCue.Shift, 1f);
+            }
             if (model.PopVariant >= 0)
+            {
                 OneShot("pop" + (model.PopVariant + 1), pose.X, pose.BaseY, pose.Z, model.PopPitch * doppler, 48,
                         f.Volume * MasterGain * model.PopVolume);
+                Cue?.Invoke(id, EngineCue.Pop, model.PopVolume);
+            }
+            if (model.BlowOffVolume > 0)
+                OneShot("blowoff", pose.X, pose.BaseY, pose.Z, (0.94f + 0.12f * (float)capi.World.Rand.NextDouble()) * doppler, 24,
+                        f.Volume * MasterGain * model.BlowOffVolume);
         }
 
         /// <summary>Engine cycles in loop i (every loop is a whole number of cycles at its rpm, starting at the same crank angle).</summary>

@@ -180,8 +180,9 @@ def raster(quads, V, f, W, H, texs):
 
 
 @njit(parallel=True, fastmath=True, cache=True)
-def _shadow(P, N, C, AX, rad, sun, eps):
-    """1 where the ray from P to the sun hits no quad (corner C, inverse edge frame AX, rad = reach from the corner)."""
+def _shadow(P, N, C, AX, rad, sun, eps, UV, tk, tex, tw, th, toff):
+    """1 where the ray from P to the sun hits no quad (corner C, inverse edge frame AX, rad = reach from the corner).
+    Transparent texels let the light through, as in the game's shadow pass."""
     lit = np.ones(P.shape[0])
     for i in prange(P.shape[0]):
         ox, oy, oz = P[i, 0] + N[i, 0] * eps, P[i, 1] + N[i, 1] * eps, P[i, 2] + N[i, 2] * eps
@@ -203,6 +204,11 @@ def _shadow(P, N, C, AX, rad, sun, eps):
             s = AX[j, 0, 0] * x + AX[j, 0, 1] * y + AX[j, 0, 2] * z
             r = AX[j, 1, 0] * x + AX[j, 1, 1] * y + AX[j, 1, 2] * z
             if 0 <= s <= 1 and 0 <= r <= 1:
+                k = tk[j]
+                iu = min(max(int(UV[j, 0, 0] + s * (UV[j, 1, 0] - UV[j, 0, 0]) + r * (UV[j, 2, 0] - UV[j, 0, 0])), 0), tw[k] - 1)
+                iv = min(max(int(UV[j, 0, 1] + s * (UV[j, 1, 1] - UV[j, 0, 1]) + r * (UV[j, 2, 1] - UV[j, 0, 1])), 0), th[k] - 1)
+                if tex[toff[k] + (iv * tw[k] + iu) * 4 + 3] < 3:
+                    continue
                 lit[i] = 0.0
                 break
     return lit
@@ -256,7 +262,9 @@ def frame_image(quads, texs, W, H, yaw, pitch, dist, center, radius, fov=28.0, s
     rad = np.sqrt((E ** 2).sum((1, 2))) + 1e-3
     far = np.hypot(Pw[:, 0] - center[0], Pw[:, 2] - center[2]) > radius * 5
     lit = np.ones(len(Pw))
-    lit[~far] = _shadow(Pw[~far], n[~far], C, AX, rad, sun, 0.06)
+    tw, th = np.array([t.shape[1] for t in texs]), np.array([t.shape[0] for t in texs])
+    lit[~far] = _shadow(Pw[~far], n[~far], C, AX, rad, sun, 0.06, np.array([q[1] for q in quads[:nq]], float), Kq[:nq],
+                        np.concatenate([t.reshape(-1) for t in texs]), tw, th, np.concatenate([[0], np.cumsum(tw * th * 4)[:-1]]))
     nb = np.maximum(np.maximum(0.34, 0.5 + 0.5 * (n @ sun)), n[:, 1] * 0.95)
     b = np.minimum(nb, np.where(lit > 0, 1.0, 0.56)) * (0.22 if night else 1.0)
     gl = np.clip(Gl[ii] / 255.0, 0, 1)
@@ -292,11 +300,26 @@ def find_game(rel):
 _SERAPH = []
 
 
+def _hang(els):
+    """Moves the face and hair (elements with stepParentName) under the element they belong to, as the game does."""
+    by = {}
+
+    def walk(es):
+        for e in es:
+            by[e["name"]] = e
+            walk(e.get("children") or [])
+    walk(els)
+    for e in [e for e in els if e.get("stepParentName") in by]:
+        els.remove(e)
+        by[e["stepParentName"]].setdefault("children", []).append(e)
+
+
 def rider_quads(texs, fwd, up, left, anim, frame=0):
     """The game's player model at (forward, up, left) blocks, placed like DirtBikeSeat places it."""
     if not _SERAPH:
         _SERAPH.extend([json.load(open(find_game("shapes/entity/humanoid/seraph.json"), encoding="utf-8")),
                         load_tex(find_game("textures/entity/humanoid/seraph-naked.png"))])
+        _hang(_SERAPH[0]["elements"])
     s, t = _SERAPH
     if anim and anim.lower() not in {a["code"].lower() for a in s["animations"]}:
         raise SystemExit(f"no player animation '{anim}'")

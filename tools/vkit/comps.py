@@ -38,7 +38,7 @@ def wire_wheel(g, c, r, width, rim_r, knobs=20, knob=0.55, spokes=12, rim=M.ALU,
     """Motorcycle wheel: knobby tyre, alloy rim, crossed wire spokes, hub."""
     tyre(g, c, r, width, rim_r, knobs, knob, sides=sides)
     g.ring(c, "z", rim_r + 0.12, 0.55, width * 0.66, rim, sides=sides, name="rim")
-    g.ring(c, "z", rim_r + 0.30, 0.28, width * 0.80, rim, sides=sides, name="rimlip")
+    g.ring(c, "z", rim_r + 0.30, 0.28, width * 0.84, rim, sides=sides, name="rimlip")
     g.cyl(c, "z", hub_r, hub_w, hub, sides=12, name="hub")
     g.cyl(c, "z", hub_r * 1.35, hub_w * 0.16, hub, sides=12, name="hubflange")
     cx, cy, cz = c

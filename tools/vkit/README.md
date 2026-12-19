@@ -13,6 +13,9 @@ Give every part in absolute rest-pose coordinates, whatever group it is in.
 path, coil, radial`; `sym=True` adds the mirrored twin (shares its texture). `v.mirror(g, lambda n: ...)` mirrors a whole joint.
 comps: `wire_wheel, alloy_wheel, tyre, brake_disc, shock, spring, spring_group, shock_pose, lamp, bolt_row`.
 
+skin.py: `skin(g, points, facets, mat, out=...)` covers low-poly facets (fenders, shrouds, seats, frame spars) with thin panels cut to
+outline, with bevelled creases and rims; `grid(rows, cols)` lists the facets of a point lattice. Used throughout vehicles/dirtbike.py.
+
 ## Materials (mats.py)
 Use the shared library (PAINT, PAINT2, ACCENT, STEEL, ALU, FRAME, SEAT ...) or `MAT.but(name=..., pattern=..., graphics=...)`.
 Patterns get the 3D position, so stripes run across panels. Painted materials go to the per-colour sheet: `graphics=f(ctx)`
@@ -35,5 +38,9 @@ Unused ones may be left out; the renderer skips missing animations.
 | `brake` | 2 | `v.toggle`: group `BrakeOn` (bright brake lamp) hidden / shown |
 
 The travel in px is the same number as in the entity json: `vehicle.suspension: { front: px, rear: px }`.
+Headlight position and brake lamp position are read from the `LightsOn*` / `BrakeOn*` groups, wheel positions from the groups
+`wheelspinfront` / `wheelspinrear` turn. Overrides and light colour: `vehicle.lights` (see LightSpec in src/VehicleLights.cs), `vehicle.track`.
+Items show the rest pose, i.e. everything lit: give the itemtype shape `ignoreElements: ["LightsOn*", "BrakeOn*"]`. Bare names
+(a trailing * is a prefix match) work at any depth; never a path: `Body/LightsOn` would drop the whole Body.
 Wheels nest as suspension group > steering group > spinning wheel group, so the animations never touch the same joint.
 At most 16 animations; a few dozen groups (each animated group is a joint, limit 46 on weak GPUs, groups below it ride along).

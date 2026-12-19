@@ -73,6 +73,9 @@ namespace SimHarness
             s.XfadeLoad = Arr("xfadeLoad", s.XfadeLoad);
             s.XfadeLoadRatio = Arr("xfadeLoadRatio", s.XfadeLoadRatio);
             s.Starts = (int)Num("starts", s.Starts);
+            s.Cvt = Regex.IsMatch(b, @"\bcvt\s*:\s*true\b");
+            s.Electric = Regex.IsMatch(b, @"\belectric\s*:\s*true\b");
+            s.BlowOff = Num("blowOff", s.BlowOff);
             s.Validate();
             return s;
         }
@@ -90,7 +93,7 @@ namespace SimHarness
         sealed class Frame { public float T, Speed, Rpm, Load, Limiter; public int Gear; public float[] W, P; public bool Air; }
 
         /// <summary>The scripted rides of --engine-trace (--scenario name).</summary>
-        public static readonly string[] ScenarioNames = { "lap", "idle", "fullthrottle", "gentle", "cruise", "blips", "uphill", "airborne", "downshift" };
+        public static readonly string[] ScenarioNames = { "lap", "idle", "fullthrottle", "gentle", "cruise", "blips", "uphill", "airborne", "downshift", "drive" };
 
         public static string ScenarioText(string name) => name switch
         {
@@ -102,6 +105,7 @@ namespace SimHarness
             "blips" => "six short throttle blips from a standstill, rolling at walking pace",
             "uphill" => "full throttle up a long 1-in-6 stepped climb (engine under load)",
             "airborne" => "boost over two kickers: throttle held, released and blipped in the air, then land and pull away",
+            "drive" => "20 s: start, pull away, cruise, boost, off the throttle, brake to a stop, idle",
             "downshift" => "boost to high speed, roll off (engine braking through the gears), then brake to a stop and idle",
             _ => null,
         };
@@ -118,6 +122,7 @@ namespace SimHarness
             {
                 "uphill" => new FnTerrain("uphill", (x, z) => x < 20 ? 0 : Math.Floor((x - 20) / 6.0)),
                 "airborne" => new FnTerrain("kickers", (x, z) => x >= 150 && x < 156 ? x - 149 : x >= 330 && x < 336 ? x - 329 : 0),
+                "drive" => new FnTerrain("flat", (x, z) => 0),
                 _ => Lap(),
             };
             var ride = new Ride(terrain, tuning, 0.5, 0.5, Scenarios.East);
@@ -207,6 +212,20 @@ namespace SimHarness
                     else if (t > mark + 2.5) phase = End;
                     return i;
                 },
+                "drive" => (t, s) =>
+                {
+                    var i = new BikeInput();
+                    if (t < 1.8) return i;
+                    if (t < 5.5) i.Forward = true;                                                // pull away
+                    else if (t < 9) i.Forward = Hold(s.Speed, normal * 0.75f);                    // cruise
+                    else if (t < 13) i.Forward = i.Sprint = true;                                 // boost
+                    else if (t >= 15.5)                                                           // rolled off since 13 s; brake
+                    {
+                        if (phase == 0) { i.Backward = s.Speed > 0.5f; if (s.Speed <= 0.5f) { phase = 1; mark = t; } }
+                        else if (t > mark + 1.5) phase = End;
+                    }
+                    return i;
+                },
                 _ => (t, s) =>   // lap
                 {
                     var i = new BikeInput();
@@ -243,6 +262,7 @@ namespace SimHarness
                 float t = (float)ride.T;
                 float fade = spec.StartFade(t);
                 if (eng.ShiftedBy != 0) events.Add((t, "shift", 1f, eng.ShiftedBy > 0 ? 0.35f : 0.22f));   // as EngineSound
+                if (eng.BlowOffVolume > 0) events.Add((t, "blowoff", 1f, eng.BlowOffVolume));
                 if (eng.PopVariant >= 0) events.Add((t, "pop" + (eng.PopVariant + 1), eng.PopPitch, eng.PopVolume));
                 frames.Add(new Frame
                 {
@@ -307,14 +327,17 @@ namespace SimHarness
         {
             var bad = new List<string>();
             EngineSpec spec = Spec(vehicle);
-            var names = Enumerable.Range(0, spec.LayerCount).Select(spec.LayerName).Concat(new[] { "start", "stop", "shift" })
+            var names = Enumerable.Range(0, spec.LayerCount).Select(spec.LayerName)
+                                  .Where(nm => nm != "limiter" || !spec.Electric).Concat(new[] { "start", "stop" })
+                                  .Concat(spec.Gears.Length > 1 && !spec.Cvt ? new[] { "shift" } : new string[0])
+                                  .Concat(spec.BlowOff > 0 ? new[] { "blowoff" } : new string[0])
                                   .Concat(Enumerable.Range(2, Math.Max(0, spec.Starts - 1)).Select(i => "start" + i))
                                   .Concat(Enumerable.Range(1, spec.Pops).Select(i => "pop" + i));
             foreach (string nm in names)
                 if (!File.Exists(FilePath(spec, nm))) bad.Add("missing " + nm + ".ogg");
 
             var (frames, events, _) = RunScenario(vehicle, "lap");
-            // every scenario finishes and keeps the mix at constant power
+            // every scenario finishes and keeps the mix at constant power, within the 3 dB correlation corrections (as below)
             foreach (string sc in ScenarioNames.Where(x => x != "lap"))
             {
                 var (fr, _, _) = RunScenario(vehicle, sc);
@@ -322,7 +345,7 @@ namespace SimHarness
                 foreach (Frame f in fr.Where(f => f.T > spec.StartTime + 0.1f))
                 {
                     float pw = f.W.Sum(w => w * w);
-                    if (!(pw > 0.9f && pw < 1.1f) || float.IsNaN(f.Rpm)) { bad.Add($"{sc}: mix power {pw:F2} at {f.T:F1} s"); break; }
+                    if (!(pw > 0.49f && pw < 2.01f) || float.IsNaN(f.Rpm)) { bad.Add($"{sc}: mix power {pw:F2} at {f.T:F1} s"); break; }
                 }
             }
             float maxPitchDev = 0, minPow = 9, maxPow = 0, maxRpm = 0;
@@ -344,10 +367,10 @@ namespace SimHarness
             if (minPow < 0.49f || maxPow > 2.01f) bad.Add($"mix power {minPow:F2}..{maxPow:F2}");
             if (maxRpm > spec.RedlineRpm + 1) bad.Add($"rpm {maxRpm:F0} above redline");
             if (maxPitchDev > Math.Log(1.4)) bad.Add($"pitch factor {Math.Exp(maxPitchDev):F2}");
-            if (maxGear < spec.Gears.Length - 1) bad.Add($"top gear {maxGear + 1} of {spec.Gears.Length} never reached");
+            if (maxGear < spec.Gears.Length - 1 && !spec.Cvt) bad.Add($"top gear {maxGear + 1} of {spec.Gears.Length} never reached");
             if (skipped) bad.Add("gear skipped while riding");
             int shifts = events.Count(e => e.sound == "shift");
-            summary = $"{vehicle}: {spec.LayerCount} layers, {shifts} shifts, top gear {maxGear + 1}/{spec.Gears.Length}, max rpm {maxRpm:F0}/{spec.RedlineRpm:F0}, pitch <= x{Math.Exp(maxPitchDev):F2}, power {minPow:F2}..{maxPow:F2}";
+            summary = $"{vehicle}: {spec.LayerCount} layers, {shifts} shifts, {(spec.Cvt ? "belt drive" : $"top gear {maxGear + 1}/{spec.Gears.Length}")}, max rpm {maxRpm:F0}/{spec.RedlineRpm:F0}, pitch <= x{Math.Exp(maxPitchDev):F2}, power {minPow:F2}..{maxPow:F2}";
             return bad;
         }
     }
@@ -357,7 +380,7 @@ namespace SimHarness
         static void S1_EngineSound()
         {
             var parts = new List<string>(); var bad = new List<string>();
-            foreach (string v in Vehicles.Names)
+            foreach (string v in Vehicles.Names.Union(new[] { "golfcart", "utv" }))
             {
                 bad.AddRange(EngineTrace.Check(v, out string sum).Select(b => v + ": " + b));
                 parts.Add(sum);

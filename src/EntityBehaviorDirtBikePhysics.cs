@@ -426,6 +426,7 @@ namespace DirtBike
                 sim.ObstacleWobble = 0;
                 return;
             }
+            obstacleField.SetBody(tuning);
             obstacleField.Update(entity.World.BlockAccessor, entity.Pos.Dimension, c.X, c.Y, c.Z, c.Yaw, c.Speed, foliage, dt);
             sim.ObstacleResistance = obstacleField.Resistance;
             sim.ObstacleSpeedCap = obstacleField.SpeedCap;

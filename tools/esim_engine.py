@@ -100,11 +100,32 @@ VEHICLES = {
         post_eq=((80, 160, -2), (160, 250, -3), (350, 600, 3), (800, 1500, 4), (1500, 3000, 3), (3000, 5000, 2),
                  (6000, 10000, 0)),
     ),
+    "utv": dict(
+        script="turbo1000.mr", node="turbo1000", ir="minimal_muffling_02", idle_throttle=0.0,
+        loop_s=6.0,                        # the belt drive holds the revs: one loop is heard for longer than with gears
+        cycle_var=(0.05, 0.15), idle_var=0.8,
+        levels=dict(on=(-9.0, 0.0), off_drop=(8.0, 6.5), idle=-15.5, limiter=-1.0, gain_db=1.5),
+        intake=dict(db=-14.0, band=(120, 600), res=(700, 2.0), top_db=3.0),   # a big airbox and long ducts behind the seats
+        # clatter kept low under the bodywork; the primary sheave and the belt give the rotation more of a whir
+        mech=dict(valve=(-22.0, -30.0), valve_band=(900, 3500), rot=-25.0, rot_band=(180, 1500), decay=(0.004, 0.012),
+                  gear_teeth=19),
+        eq="atv",
+        # the turbine and the big silencer swallow the rasp and leave the low throb
+        post_eq=((50, 120, 3), (120, 220, 0), (320, 600, 3), (800, 1500, -2), (1500, 3000, -4), (3000, 5000, -6),
+                 (6000, 10000, -8)),
+        # off the throttle and at idle the muffled exhaust is all boom: give the burble its middle back
+        off_eq=((300, 700, 5), (1000, 3500, 6)), idle_eq=((300, 700, 5), (1000, 3500, 6)),
+        # whistle: the compressor's tone, locked to the crank (order: cycles per crank turn) so that the loops agree on
+        # its pitch; its level and the rushing air's re the loop on full boost; blow-off peak level
+        compression=0.25,                  # a better Vorbis quality: so little treble that the default left a step at the wrap
+        align_load=True,                   # under a belt the throttle crossfade is heard at held revs
+        turbo=dict(order=41, tone=-25.0, air=-25.0, blowoff=0.26),
+    ),
 }
 
 
-def vehicle(name, **override):
-    """VEHICLES[name] plus the engine block of assets/dirtbike/entities/<name>.json (idle, redline, stroke, on, off)."""
+def vehicle_block(name):
+    """The engine block of assets/dirtbike/entities/<name>.json (idle, redline, stroke, on, off)."""
     import re
     txt = open(os.path.join(ENTITIES, name + ".json"), encoding="utf-8").read()
     blk = txt[txt.index("engine: {"):]
@@ -112,8 +133,13 @@ def vehicle(name, **override):
     blk = re.sub(r"//[^\n]*", "", blk)
     num = lambda k: float(re.search(k + r"\s*:\s*([0-9.]+)", blk).group(1))
     arr = lambda k: [int(x) for x in re.search(k + r"\s*:\s*\[([^\]]*)\]", blk).group(1).split(",")]
-    v = dict(VEHICLES[name], name=name, idle=int(num("idle")), redline=int(num("redline")),
-             stroke=int(num("stroke")), on=arr("on"), off=arr("off"))
+    return dict(name=name, idle=int(num("idle")), redline=int(num("redline")),
+                stroke=int(num("stroke")), on=arr("on"), off=arr("off"))
+
+
+def vehicle(name, **override):
+    """VEHICLES[name] plus the json's engine block."""
+    v = dict(VEHICLES[name], **vehicle_block(name))
     v["rev_limit"] = v["redline"] + 100
     v.update(override)
     return v
@@ -628,6 +654,52 @@ def starter_motor(v, fr, caught, n):
             + 0.9 * click / (np.max(np.abs(click)) + 1e-12))
 
 
+def turbo_whistle(v, k, n, cycles, rpm, i):
+    """What the turbocharger adds to on-load loop k (the simulation has none): a soft tone at `order` cycles per crank
+    turn, wavering a little, in a band of rushing air, coming in as the boost builds (nothing below a quarter of the rev
+    range). Periodic over the loop; neighbouring loops (i) a quarter period apart, so they crossfade at equal power.
+    Re a loop RMS of 1."""
+    p = v["turbo"]
+    boost = float(np.clip(((rpm - v["idle"]) / (v["redline"] - v["idle"]) - 0.15) / 0.55, 0, 1))
+    rng = np.random.default_rng(int(hashlib.sha1((v["name"] + k + "turbo").encode()).hexdigest()[:8], 16))
+    t = np.arange(n) / n
+
+    def slow(hz, depth):
+        """A slow random waver, periodic over the loop."""
+        m = np.arange(1, max(2, int(hz * n / SR)) + 1)
+        y = sum(np.sin(2 * np.pi * (j * t + a)) * g for j, a, g in zip(m, rng.random(len(m)), rng.normal(0, 1, len(m))))
+        return depth * y / (np.std(y) + 1e-12)
+    turns = cycles * v["stroke"] / 2 if k != "limiter" else round(rpm / 60 * n / SR)
+    ph = 2 * np.pi * p["order"] * turns * t + slow(3.0, 0.9) + i * np.pi / 2
+    tone = np.sqrt(2) * np.sin(ph) * 10 ** (slow(5.0, 1.2) / 20)
+    f0 = p["order"] * rpm / 60
+    sp = np.fft.rfft(rng.normal(0, 1, n))
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1.0)
+    air = np.fft.irfft(sp * np.exp(-0.5 * (np.log(f / f0) / 0.35) ** 2), n)
+    air /= _rms(air)
+    return boost * (10 ** (p["tone"] / 20) * tone * boost + 10 ** (p["air"] / 20) * air * 10 ** (slow(4.0, 0.8) / 20))
+
+
+def blow_off(v):
+    """The recirculation valve opening when the throttle shuts on boost: a breath of air through a hose, its band
+    sliding down as the pressure goes, with a slight flutter. Peak turbo.blowoff."""
+    rng = np.random.default_rng(int(hashlib.sha1((v["name"] + "blowoff").encode()).hexdigest()[:8], 16))
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    x = rng.normal(0, 1, n)
+    fc = 700 + 2600 * np.exp(-t / 0.13)
+    out, lp, bp = np.zeros(n), 0.0, 0.0
+    for i in range(n):                       # a state-variable band-pass whose centre slides
+        g = 2 * np.sin(np.pi * fc[i] / SR)
+        lp += g * bp
+        bp += g * (x[i] - lp - 1.1 * bp)
+        out[i] = bp
+    env = np.clip(t / 0.012, 0, 1) ** 2 * np.exp(-t / 0.13) * (1 + 0.25 * np.sin(2 * np.pi * 27 * t * (1 - 0.3 * t)) * np.exp(-t / 0.2))
+    out = signal.sosfilt(signal.butter(2, (250, 6000), "band", fs=SR, output="sos"), out * env)
+    out *= np.clip((0.6 - t) / 0.1, 0, 1)
+    return out * v["turbo"]["blowoff"] / np.max(np.abs(out))
+
+
 def _play(buf, pitch, n):
     pos = (np.arange(n) * pitch) % len(buf)
     i0 = np.floor(pos).astype(int)
@@ -682,6 +754,26 @@ def align_low(full, chains):
                 best = np.arctan2(c2, c1)
                 th[kb][j] = float(min((np.angle(np.exp(1j * (best + s))) for s in (np.pi / 2, -np.pi / 2)), key=abs))
     return th
+
+
+def align_load(full, th, on_keys, off_keys):
+    """The throttle crossfade after align_low: turning every overrun loop and the idle by the same angle keeps them in
+    step with each other, so that angle is free to bring the overrun as near to uncorrelated with the on-load loops as
+    one angle can (least squares over the on-load loops, per band). Changes th (vehicle option `align_load`)."""
+    near = [(k, min(off_keys, key=lambda o: abs(np.log(full[o][2] / full[k][2])))) for k in on_keys]
+    for j, band in enumerate(ALIGN_BANDS):
+        c = []
+        for ka, kb in near:
+            (ya, ca, ra), (yb, cb, rb) = full[ka], full[kb]
+            la, lb = low_band(rotate_low(ya, th[ka]), band), low_band(rotate_low(yb, th[kb]), band)
+            hb = low_band(rotate_low(rotate_low(yb, th[kb]), np.pi / 2, band), band)
+            c.append((_pair({ka: (la, ca, ra), kb: (lb, cb, rb)}, ka, kb, ra)[0],
+                      _pair({ka: (la, ca, ra), kb: (hb, cb, rb)}, ka, kb, ra)[0]))
+        c = np.array(c)
+        a = np.linspace(0, np.pi, 181)[:-1]
+        best = a[np.argmin(((c[:, :1] * np.cos(a) + c[:, 1:] * np.sin(a)) ** 2).sum(axis=0))]
+        for k in off_keys:
+            th[k][j] = float(np.angle(np.exp(1j * (th[k][j] + best))))
 
 
 def _pair(out, ka, kb, at):
@@ -769,7 +861,9 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         if v.get("post_eq"):
             g = g + post_curve(c, v["post_eq"])
             print("  + vehicle EQ:", " ".join(f"{cc:.0f}:{gg:+.1f}" for cc, gg in zip(c[::3], post_curve(c, v["post_eq"])[::3])))
-        lp = {k: (eq_loop(y, c, g + (off_curve(c, v, r) if k.startswith("off-") else 0)), cy, r) for k, (y, cy, r) in lp.items()}
+        g_idle = g + post_curve(c, v["idle_eq"]) if v.get("idle_eq") else g       # idle, start and stop
+        lp = {k: (eq_loop(y, c, g_idle if k == "idle" else g + (off_curve(c, v, r) if k.startswith("off-") else 0)), cy, r)
+              for k, (y, cy, r) in lp.items()}
     # the intake, mixed under the exhaust: one gain per vehicle, so that at its loudest (re the exhaust) on full
     # throttle it sits intake.db under the exhaust; everywhere else the simulation decides how loud it is (closed
     # throttle: the plate chokes the flow and the intake goes nearly quiet; low revs: slower air, weaker pulses)
@@ -844,9 +938,15 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         mech[k] = mech[k][0] * mfac[k][0] + mech[k][1] * mfac[k][1]
         mech_db[k] = 20 * np.log10(_rms(mech[k]) / _rms(y) + 1e-12)
     print("  mechanical re exhaust+intake (dB):", " ".join(f"{k}:{d:+.0f}" for k, d in mech_db.items()))
+    if v.get("turbo"):
+        for i, k in enumerate(on_keys + ["limiter"]):
+            y, cy, r = both[k]
+            mech[k] = mech[k] + turbo_whistle(v, k, len(y), cy, r, i) * _rms(y)
     full = {k: (y + mech[k], cy, r) for k, (y, cy, r) in both.items()}
     chains = ([f"on-{r}" for r in v["on"]], ["idle"] + [f"off-{r}" for r in v["off"]])
     theta = align_low(full, chains) if ALIGN_BANDS else {k: 0.0 for k in full}
+    if ALIGN_BANDS and v.get("align_load"):
+        align_load(full, theta, *chains)
     print("  band phase turns (deg, per ALIGN_BANDS):", " ".join(f"{k}:{'/'.join(f'{x:+.0f}' for x in np.degrees(t))}"
                                                                for k, t in theta.items() if np.any(t)))
     pick0 = {"both": lambda k: full[k][0], "exhaust": lambda k: lp[k][0], "intake": lambda k: ink[k],
@@ -862,7 +962,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
     for k, (y, cy, r) in both.items():
         z = gs.softlimit(pick(k) * scale[k] * gain)
         out[k] = (z, cy, r)
-        gs.write(os.path.join(d, k + ".ogg"), z)
+        gs.write(os.path.join(d, k + ".ogg"), z, v.get("compression"))
         print(f"  {k:10s} {r:6.0f} rpm  cycles {cy:3d}  natural {natural[k]:6.1f} dB  intake {rel[k]:+5.0f} dB  rms {20 * np.log10(_rms(z) + 1e-12):5.1f} dB"
               f"  peak {np.max(np.abs(z)):.2f}  {len(z) / SR:.2f} s")
     # start: the starter cranks with the throttle cracked open, the engine catches and flares, and the dyno eases it
@@ -877,7 +977,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         xi = intake_audio(v, fr, len(x)) * k_in
         vt, rot = mechanical_audio(v, fr, len(x), on=False)
         if tm:
-            x = eq_oneshot(x, c, g)
+            x = eq_oneshot(x, c, g_idle)
         return x, xi, vt * mfac["idle"][0] + rot * mfac["idle"][1]
     catches = []
     for si, (seed, crack) in enumerate(START_VARIANTS):
@@ -907,6 +1007,8 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
     for i, z in enumerate(afterfire(v, c, g if tm else None)):
         gs.write(os.path.join(d, f"pop{i + 1}.ogg"), z * (0 if parts in ("intake", "mech") else 1))
     print("  pops rendered through the exhaust response")
+    if v.get("turbo"):
+        gs.write(os.path.join(d, "blowoff.ogg"), blow_off(v) * (0 if parts in ("intake", "exhaust") else 1))
     if parts == "both" and out_dir is None:
         rho = xfade_rho(out, v)
         write_xfade(name, rho)
@@ -915,7 +1017,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         with open(os.path.join(ESIM, f"{name}-build.json"), "w") as f:   # what the layers were made from
             json.dump(dict(engine=v["script"], ir=v["ir"], levels=lv, cycle_var=v.get("cycle_var"), idle_var=v.get("idle_var"),
                            cycle_corr=v.get("cycle_corr", CYCLE_CORR), low_var=v.get("low_var"),
-                           post_eq=v.get("post_eq"), off_eq=v.get("off_eq"), intake=v["intake"], intake_re_exhaust_db=rel,
+                           turbo=v.get("turbo"), post_eq=v.get("post_eq"), off_eq=v.get("off_eq"), intake=v["intake"], intake_re_exhaust_db=rel,
                            intake_top_lift_db=top_lift, mech=mv, mech_re_exhaust_db=mech_db, start_catch_s=catches,
                            crossfade=rho, align_bands=ALIGN_BANDS,
                            band_phase_deg={k: [float(x) for x in np.degrees(t)] for k, t in theta.items()},

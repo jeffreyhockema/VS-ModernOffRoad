@@ -1,0 +1,112 @@
+{
+	code: "utv",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 650,
+	hitboxSize: { x: 1.6, y: 1.9 },
+	selectionBoxSize: { x: 3.4, y: 2.0 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Sport side-by-side: the fastest four-wheeler, long travel, big jumps, two bucket seats, a small cargo bed.
+		vehicle: {
+			scale: {
+				MaxSpeed: 1.11, BoostMaxSpeed: 1.09,
+				Acceleration: 1.1, BoostAcceleration: 1.1,
+				EnginePower: 1.35, BoostEnginePower: 1.25,
+				StepHeight: 1.2,
+				JumpMaxVelocity: 0.92,
+				TurnRateLowSpeed: 0.85, TurnRateHighSpeed: 0.96,
+				LateralGripBoost: 0.97,
+				MaxSlipAngleDegrees: 1.2,
+				SideForceCoefficient: 0.45,
+				RideSmoothness: 0.85,
+				SuspensionTravel: 1.5, SuspensionFrequency: 0.8,
+				AirPitchAuthority: 0.6, AirPitchResponse: 0.8
+			},
+			set: {
+				WheelFront: 1.15, WheelRear: -1.1,
+				NoseOffset: 1.75, TailOffset: -1.55,
+				FootprintHalfWidth: 0.85,
+				// the roll cage: fits under a 2-high opening
+				ChassisHeight: 1.8, MinHeadroom: 1.6,
+				CgHeight: 0.32, WheelieMaxDegrees: 6,
+				LeanFactor: -0.14,
+				CrossSlopeTilt: 0.95,
+				MinGrip: 0.55
+			},
+			wheelRadius: 0.375,
+			// 3.5 blocks long and two high: further back, higher, looking at the cage instead of the bonnet
+			camera: { distance: 1.3, height: 0.6, lookUp: 0.4, minDistance: 3.6 },
+			// the cargo bed over the engine; box in model pixels
+			storage: { slots: 16, title: "dirtbike:storage-utv", box: { x1: 19.5, y1: 12, z1: -5.6, x2: 34.4, y2: 22.5, z2: 21.6 } },
+			suspension: { front: 5, rear: 5.5 },
+			// LED lamps: cool white, reaching further (see LightSpec)
+			lights: { color: "#e6efff", far: 13, range: 15 },
+			exhaust: { x: 34.2, y: 12.6, z: 8 },
+			// 1000 cc turbo parallel twin, 270-degree crank (tools/esim/engines/turbo1000.mr, rendered by
+			// tools/esim_engine.py), with a belt drive: gears = the lowest and highest ratio (road speed at the redline, as a
+			// fraction of the boost top speed); the revs follow the load instead of stepping through gears
+			engine: {
+				sounds: "dirtbike:sounds/engine/utv/",
+				stroke: 4, idle: 1250, redline: 8500, crossfade: 0.3,
+				on: [1800, 2400, 3200, 4300, 5700, 7700],
+				off: [1750, 2600, 4000, 5600, 7500],
+				xfadeOn: [0.00, 0.02, 0.07, 0.00, -0.02], xfadeOnRatio: [1.23, 1.23, 1.23, 1.21, 1.25],
+				xfadeOff: [0.01, -0.12, -0.02, -0.04, 0.18], xfadeOffRatio: [0.85, 1.36, 1.42, 1.32, 1.30],
+				xfadeLoad: [-0.35, 0.21, -0.14, -0.01, -0.05, 0.11], xfadeLoadRatio: [0.40, 0.44, 0.36, 0.42, 0.45, 0.47],
+				gears: [0.30, 1.9], cvt: true, blowOff: 0.7,
+				shiftTime: 0.10, popRate: 0.35, pops: 16, starts: 3, startTime: 1.8
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.3,
+					attributes: { riderPos: { x: 0.05, y: 0.206, z: 0.385 }, animation: "sitidle2" }
+				},
+				{
+					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.3,
+					attributes: { riderPos: { x: 0.05, y: 0.206, z: -0.385 }, animation: "sitidle2" }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "dirtbike:entity/utv" },
+		textures: {
+			"paint": { base: "dirtbike:entity/vehicle/utv-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" },
+			{ code: "dirtbikestorage" }
+		],
+		animations: [
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "seatable" },
+			{ code: "dirtbikestorage" }
+		]
+	},
+	sounds: { }
+}

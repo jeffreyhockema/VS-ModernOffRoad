@@ -36,7 +36,8 @@
 				CgHeight: 0.5
 			},
 			wheelRadius: 0.4,
-			exhaust: { x: 25.7, y: 15.1, z: 4.4 },
+			suspension: { front: 4, rear: 4 },
+			exhaust: { x: 29.3, y: 12.7, z: 3.4 },
 			// big four-stroke parallel twin, 270-degree crank (tools/esim/engines/twin890.mr, rendered by tools/esim_engine.py)
 			engine: {
 				sounds: "dirtbike:sounds/engine/enduro/",
@@ -56,11 +57,11 @@
 			seats: [
 				{
 					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
-					attributes: { riderPos: { x: -0.32, y: 0.49, z: 0 }, animation: "rideelk-idle" }
+					attributes: { riderPos: { x: -0.25, y: 0.47, z: 0 }, animation: "rideelk-idle" }
 				},
 				{
 					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.45,
-					attributes: { riderPos: { x: -0.86, y: 0.51, z: 0 }, animation: "rideelk-idle" }
+					attributes: { riderPos: { x: -0.72, y: 0.55, z: 0 }, animation: "rideelk-idle" }
 				}
 			]
 		}
@@ -70,7 +71,7 @@
 		size: 1,
 		shape: { base: "dirtbike:entity/enduro" },
 		textures: {
-			"plastic": { base: "dirtbike:entity/dirtbike/plastic-{color}" }
+			"paint": { base: "dirtbike:entity/vehicle/enduro-paint-{color}" }
 		},
 		behaviors: [
 			{ code: "dirtbikephysics" },
@@ -80,7 +81,11 @@
 		animations: [
 			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
 			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
-			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" }
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfront", animation: "suspfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprear", animation: "susprear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
 		]
 	},
 	server: {

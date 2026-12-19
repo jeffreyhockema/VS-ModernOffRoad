@@ -75,7 +75,7 @@ namespace DirtBike
         const double RayOriginUp = 0.8;
         /// <summary>"terrain" collision never pulls the eye closer to the look-at point than this (it stays behind
         /// the rider instead of ending up on the front fender).</summary>
-        const double MinTerrainDistance = 2.5;
+        double minTerrainDistance = 2.5;
         /// <summary>"terrain" collision: the eye is kept this far above the ground under it by raising the view
         /// (soft, eased) and never closer than the hard value (instant).</summary>
         const double FloorSoftClearance = 1.0, FloorHardClearance = 0.35;
@@ -335,10 +335,16 @@ namespace DirtBike
             }
         }
 
-        void ApplyParams(DirtBikeConfig cfg)
+        static readonly ChaseCameraParams Defaults = new ChaseCameraParams();
+
+        void ApplyParams(DirtBikeConfig cfg, CameraSpec vehicle)
         {
-            prm.Distance = Clamp(cfg.CameraDistance, 1.5, 8);
-            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5);
+            // the player's framing, plus what this vehicle's size needs on top (nothing for the bikes and the quad)
+            prm.Distance = Clamp(cfg.CameraDistance, 1.5, 8) + vehicle.Distance;
+            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5) + vehicle.Height;
+            prm.TargetUp = Defaults.TargetUp + vehicle.LookUp;
+            prm.TargetAhead = Defaults.TargetAhead + vehicle.LookAhead;
+            minTerrainDistance = vehicle.MinDistance;
             prm.SpeedFovDeg = Clamp(cfg.SpeedFov, 0, 40);
             double lag = cfg.CameraLag;
             // legacy alias: a pre-2.1 file that changed ChaseCameraStrength but has the default CameraLag
@@ -352,7 +358,7 @@ namespace DirtBike
         {
             PlayerCamera cam = Cam;
             if (!driving) StartDriving(player, cam);
-            ApplyParams(cfg);
+            ApplyParams(cfg, bike.Profile.Camera);
 
             // The pose of this frame: identical to the renderer's latch at 0.4 (see the class comment).
             BikePose pose = bike.CameraPose;
@@ -436,7 +442,7 @@ namespace DirtBike
                             // the eye goes where the ray is still clear, expressed as a distance from the look-at point
                             double clear = Math.Max(0, hitT - 0.5);   // keep the near plane (and its corners) out of the ground
                             double px = ox + ux * clear - tx, py = oy + uy * clear - ty, pz = oz + uz * clear - tz;
-                            lim = Math.Max(MinTerrainDistance, Math.Sqrt(px * px + py * py + pz * pz));
+                            lim = Math.Max(minTerrainDistance, Math.Sqrt(px * px + py * py + pz * pz));
                         }
                     }
                     activeFilter = null;

@@ -35,6 +35,7 @@ namespace DirtBike
         {
             api.RegisterEntity("EntityDirtBike", typeof(EntityDirtBike));
             api.RegisterEntityBehaviorClass("dirtbikephysics", typeof(EntityBehaviorDirtBikePhysics));
+            api.RegisterEntityBehaviorClass(EntityBehaviorVehicleStorage.Code, typeof(EntityBehaviorVehicleStorage));
             api.RegisterItemClass("ItemDirtBike", typeof(ItemDirtBike));
             api.RegisterMountable(DirtBikeSeat.MountableClassName, DirtBikeSeat.ResolveMountable);
 
@@ -42,7 +43,8 @@ namespace DirtBike
             api.Network.RegisterChannel(ChannelName)
                 .RegisterMessageType<DirtBikeConfig>()
                 .RegisterMessageType<ObstacleBreakMsg>()
-                .RegisterMessageType<DismountRequestMsg>();
+                .RegisterMessageType<DismountRequestMsg>()
+                .RegisterMessageType<LightModeMsg>();
         }
 
         /// <summary>Server: tells the rider's client about the blocks its bike just broke (it plays the sound / debris itself).</summary>
@@ -57,6 +59,13 @@ namespace DirtBike
         {
             var ch = capi?.Network.GetChannel(ChannelName);
             if (ch != null && ch.Connected) ch.SendPacket(new DismountRequestMsg { BikeId = bikeId });
+        }
+
+        /// <summary>Driver's client: the light switch (VehicleLights) was turned.</summary>
+        public void SendLightMode(long bikeId, int mode)
+        {
+            var ch = capi?.Network.GetChannel(ChannelName);
+            if (ch != null && ch.Connected) ch.SendPacket(new LightModeMsg { BikeId = bikeId, Mode = mode });
         }
 
         void OnDismountRequest(IServerPlayer from, DismountRequestMsg msg)
@@ -116,6 +125,7 @@ namespace DirtBike
             sapiRef = api;
             serverChannel = api.Network.GetChannel(ChannelName);
             serverChannel.SetMessageHandler<DismountRequestMsg>(OnDismountRequest);
+            serverChannel.SetMessageHandler<LightModeMsg>((from, msg) => VehicleLights.ApplyOnServer(api.World, from?.Entity, msg));
             api.Event.PlayerJoin += player => serverChannel.SendPacket(Config, player);
         }
 
@@ -126,6 +136,8 @@ namespace DirtBike
         BikeRenderClock.FrameEndMarker frameEndMarker;
         BikeChaseCamera chaseCamera;
         OcclusionCutaway cutaway;
+        /// <summary>Headlights and brake lamps of all vehicles (client).</summary>
+        public VehicleLights Lights { get; private set; }
 
         public override void StartClientSide(ICoreClientAPI api)
         {
@@ -153,6 +165,11 @@ namespace DirtBike
             OcclusionCutaway.Apply(api);
             cutaway = new OcclusionCutaway(api, this);
             api.Event.RegisterRenderer(cutaway, EnumRenderStage.Before, "dirtbike-cutaway");
+            // Headlights: after the camera (0.0), before the game collects the dynamic lights (0.1), see VehicleLights
+            Lights = new VehicleLights(api, this);
+            api.Event.RegisterRenderer(Lights, EnumRenderStage.Before, "dirtbike-lights");
+            api.Input.RegisterHotKey(VehicleLights.HotkeyCode, Lang.Get("dirtbike:hotkey-lights"), GlKeys.L, HotkeyType.CharacterControls);
+            api.Input.SetHotKeyHandler(VehicleLights.HotkeyCode, _ => Lights?.CycleMode() ?? false);
             api.Event.LeaveWorld += OnLeaveWorld;
 
             api.Event.RegisterGameTickListener(UpdateSpeedometer, 50);
@@ -244,6 +261,7 @@ namespace DirtBike
             // gives back the camera mode, FOV and zoom before the world goes away
             chaseCamera?.Shutdown();
             cutaway?.Shutdown();
+            Lights?.Shutdown();
         }
 
         public override void Dispose()
@@ -264,6 +282,12 @@ namespace DirtBike
                     cutaway = null;
                 }
                 OcclusionCutaway.Remove();
+                if (Lights != null)
+                {
+                    capi.Event.UnregisterRenderer(Lights, EnumRenderStage.Before);
+                    Lights.Dispose();
+                    Lights = null;
+                }
                 capi.Event.LeaveWorld -= OnLeaveWorld;
                 if (enterMarker != null) capi.Event.UnregisterRenderer(enterMarker, EnumRenderStage.Before);
                 if (exitMarker != null) capi.Event.UnregisterRenderer(exitMarker, EnumRenderStage.Before);

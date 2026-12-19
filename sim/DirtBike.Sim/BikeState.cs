@@ -51,6 +51,8 @@ namespace DirtBike.Sim
         public bool Boosting, OnGround, OnWater, Airborne, UnloadedAhead, AtRest;
         /// <summary>Planing across water at speed (design 4b): the wheels are on the surface, spray, no engine thrust.</summary>
         public bool Skimming;
+        /// <summary>The rider is braking: the control against the direction of travel is held (brake lamp). Not used by the model.</summary>
+        public bool Braking;
         /// <summary>The chassis is submerged deeper than ShallowDepth (and not skimming): the host dismounts the rider;
         /// the engine is drowned, the bike sinks to the bed and rests there.</summary>
         public bool InDeepWater;

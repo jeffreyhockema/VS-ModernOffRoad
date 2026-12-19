@@ -99,7 +99,7 @@ namespace DirtBike.Sim
         bool haveSeatRef;
 
         float steer, throttle, jumpCharge;
-        bool groundMode, launched, prevJump, atRest, unloadedAhead, boosting, onWater;
+        bool groundMode, launched, prevJump, atRest, unloadedAhead, boosting, braking, onWater;
         double airTime, noContact, sinceJump = 10, coyote, climbRate, restTimer, restCheck, lipComp;
         double tanSlope, chord, supportSlope, crossSlope, rearSlip, slipAngle, yawRateCmd;
         readonly double[] g = new double[2], gPrev = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
@@ -147,7 +147,7 @@ namespace DirtBike.Sim
             yaw = BikeState.WrapPi(yawRad); if (yaw < 0) yaw += 2 * Math.PI;
             pitch = pitchRate = lean = leanRate = 0;
             steer = throttle = jumpCharge = 0;
-            launched = prevJump = atRest = unloadedAhead = boosting = onWater = false;
+            launched = prevJump = atRest = unloadedAhead = boosting = braking = onWater = false;
             skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; liquidAtBike = double.NaN; waterDepthAtBike = submerged = 0;
             airTime = 0; noContact = 0; sinceJump = 10; coyote = 0; climbRate = 0; restTimer = 0; restCheck = 0; lipComp = 0;
             tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = 0;
@@ -229,6 +229,7 @@ namespace DirtBike.Sim
             steer += (steerTarget - steer) * (float)(1 - Math.Exp(-dt * t.SteerResponsiveness));
             throttle += ((input.Forward ? 1f : 0f) - throttle) * (float)(1 - Math.Exp(-dt * 6));
             boosting = input.Sprint && input.Forward;
+            braking = input.Backward != input.Forward && (input.Backward ? Cur.Speed > 0.3f : Cur.Speed < -0.3f);
 
             // ---- jump: hold to preload, release to launch (tap = small hop)
             bool released = prevJump && !input.Jump;
@@ -1006,6 +1007,40 @@ namespace DirtBike.Sim
 
         // ================================================================== collision (3.4)
 
+        /// <summary>
+        /// Sample points of the collision footprint: nose, middle and tail on both sides. Blocks are 1 wide, so a vehicle
+        /// wider than that also needs its centre line (side step 1 instead of 2) and a long one rows in between (5 rows):
+        /// otherwise a tree trunk or a fence post fits between two points and the vehicle drives through it. The two
+        /// bikes and the quad keep their 6 points.
+        /// </summary>
+        static void Footprint(SimTuning t, out int rows, out int side)
+        {
+            side = t.FootprintHalfWidth > 0.56f ? 1 : 2;
+            rows = side == 1 && Math.Max(t.NoseOffset, -t.TailOffset) > 1 ? 5 : 3;
+        }
+
+        /// <summary>
+        /// Row k of the footprint: its offset along the heading and the height of the wheel line there. A wide vehicle's
+        /// bumpers stand well ahead of its axles: climbing, the nose is higher than the front wheel (the approach angle), or
+        /// it would butt into the next but one step of a staircase the wheels are climbing.
+        /// </summary>
+        static void FootprintRow(SimTuning t, int k, int side, double sinP, double wf, double wm, double wr, out double off, out double wy)
+        {
+            if (side == 1)
+            {
+                wf += Math.Max(0, (t.NoseOffset - t.WheelFront) * sinP);
+                wr += Math.Max(0, (t.TailOffset - t.WheelRear) * sinP);
+            }
+            switch (k)
+            {
+                case 0: off = t.NoseOffset; wy = wf; break;
+                case 1: off = 0; wy = wm; break;
+                case 2: off = t.TailOffset; wy = wr; break;
+                case 3: off = 0.5 * t.NoseOffset; wy = 0.5 * (wf + wm); break;
+                default: off = 0.5 * t.TailOffset; wy = 0.5 * (wr + wm); break;
+            }
+        }
+
         bool BlockedAt(double px, double pz, double hx, double hz)
         {
             SimTuning t = Tuning;
@@ -1015,11 +1050,11 @@ namespace DirtBike.Sim
             double wm = 0.5 * (wf + wr);
             bool air = !groundMode;
             double nx = hz, nz = -hx, hw = t.FootprintHalfWidth;
-            for (int k = 0; k < 3; k++)
+            Footprint(t, out int rows, out int side);
+            for (int k = 0; k < rows; k++)
             {
-                double off = k == 0 ? t.NoseOffset : k == 1 ? 0 : t.TailOffset;
-                double wy = k == 0 ? wf : k == 1 ? wm : wr;
-                for (int s = -1; s <= 1; s += 2)
+                FootprintRow(t, k, side, sinP, wf, wm, wr, out double off, out double wy);
+                for (int s = -1; s <= 1; s += side)
                 {
                     double qx = px + hx * off + nx * hw * s, qz = pz + hz * off + nz * hw * s;
                     if (Surface.Blocks(qx, qz, wy, air, vy)) return true;
@@ -1043,11 +1078,11 @@ namespace DirtBike.Sim
             double wm = 0.5 * (wf + wr);
             bool air = !groundMode;
             double nx = hz, nz = -hx, hw = t.FootprintHalfWidth;
-            for (int k = 0; k < 3; k++)
+            Footprint(t, out int rows, out int side);
+            for (int k = 0; k < rows; k++)
             {
-                double off = k == 0 ? t.NoseOffset : k == 1 ? 0 : t.TailOffset;
-                double wy = k == 0 ? wf : k == 1 ? wm : wr;
-                for (int s = -1; s <= 1; s += 2)
+                FootprintRow(t, k, side, sinP, wf, wm, wr, out double off, out double wy);
+                for (int s = -1; s <= 1; s += side)
                 {
                     double ox = hx * off + nx * hw * s, oz = hz * off + nz * hw * s;
                     double tx = px + ox, tz = pz + oz;
@@ -1085,11 +1120,11 @@ namespace DirtBike.Sim
             bool air = !groundMode;
             double ax = Math.Sin(yawBefore), az = Math.Cos(yawBefore), bx = Math.Sin(yaw), bz = Math.Cos(yaw);
             double hw = t.FootprintHalfWidth;
-            for (int k = 0; k < 3; k++)
+            Footprint(t, out int rows, out int side);
+            for (int k = 0; k < rows; k++)
             {
-                double off = k == 0 ? t.NoseOffset : k == 1 ? 0 : t.TailOffset;
-                double wy = k == 0 ? wf : k == 1 ? wm : wr;
-                for (int s = -1; s <= 1; s += 2)
+                FootprintRow(t, k, side, sinP, wf, wm, wr, out double off, out double wy);
+                for (int s = -1; s <= 1; s += side)
                 {
                     double tx = lx + bx * off + bz * hw * s, tz = lz + bz * off - bx * hw * s;
                     if (!Surface.Blocks(tx, tz, wy, air, vy)) continue;
@@ -1387,6 +1422,7 @@ namespace DirtBike.Sim
             p.Sink = 0.5f * (p.Sink + pf.Sink); p.Roughness = 0.5f * (p.Roughness + pf.Roughness);
             s.Surface = p;
             s.Boosting = boosting;
+            s.Braking = braking;
             s.OnGround = groundMode && (force[0] > 0 || force[1] > 0);
             s.OnWater = onWater;
             s.Skimming = SkimActive;

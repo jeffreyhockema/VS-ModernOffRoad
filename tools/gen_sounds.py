@@ -421,10 +421,11 @@ def render_shift(e, ref, rng):
 
 # ====================================================================== output
 
-def write(path, x):
+def write(path, x, compression=None):
+    """compression: 0 (best) .. 1; None is the encoder's default."""
     # written in blocks: libsndfile's Vorbis encoder overflows its stack on one big write (long previews)
     x = np.clip(x, -1, 1).astype(np.float32)
-    with sf.SoundFile(path, "w", SR, 1, format="OGG", subtype="VORBIS") as f:
+    with sf.SoundFile(path, "w", SR, 1, format="OGG", subtype="VORBIS", compression_level=compression) as f:
         for i in range(0, len(x), 16384):
             f.write(x[i:i + 16384])
 
@@ -563,10 +564,10 @@ def preview(trace_path, out_path):
     ts = np.arange(n) / SR
     out = np.zeros(n)
     for layer in meta["layers"]:
-        buf, sr = sf.read(os.path.join(d, layer + ".ogg"))
         w = np.interp(ts, t, data[:, col["w_" + layer]], right=0)
         if np.max(w) < 1e-4:
-            continue
+            continue              # never heard (an electric vehicle has no limiter file)
+        buf, sr = sf.read(os.path.join(d, layer + ".ogg"))
         p = np.interp(ts, t, data[:, col["p_" + layer]], right=1)
         pos = np.cumsum(p) % len(buf)
         i0 = np.floor(pos).astype(int)

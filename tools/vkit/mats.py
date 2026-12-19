@@ -70,13 +70,14 @@ class Mat:
     """
 
     def __init__(self, name, color=None, paint=None, pattern=None, graphics=None, grain=0.03, mottle=0.04, edge=0.12, wear=0.0,
-                 wear_color=(150, 150, 152), dirt=1.0, ao=1.0, glow=0, reflect=None, asym=False, alpha=None, density=None):
+                 wear_color=(150, 150, 152), dirt=1.0, ao=1.0, glow=0, reflect=None, asym=False, alpha=None, density=None, seamless=False):
         self.name, self.color, self.paint = name, color, paint
         self.pattern, self.graphics = pattern, graphics
         self.grain, self.mottle, self.edge, self.wear, self.wear_color = grain, mottle, edge, wear, wear_color
         self.dirt, self.ao, self.glow, self.reflect, self.asym = dirt, ao, glow, reflect, asym
         self.alpha = alpha          # f(ctx) -> 0/1 mask: texels with 0 are cut out (grilles, glass streaks)
         self.density = density
+        self.seamless = seamless    # no bevel highlight where the surface runs on into a neighbouring box (panelled bodywork)
 
     def but(self, **kw):
         """A copy with some settings changed."""

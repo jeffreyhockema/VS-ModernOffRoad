@@ -17,7 +17,7 @@ namespace SimHarness
     /// </summary>
     static class Vehicles
     {
-        public static readonly string[] Names = { "dirtbike", "enduro", "atv" };
+        public static readonly string[] Names = { "dirtbike", "enduro", "atv", "golfcart", "utv" };
 
         static string EntitiesDir
         {
@@ -96,7 +96,8 @@ namespace SimHarness
                 var acc = new Ride(Terrains.Flat(Mat.Soil), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => new BikeInput { Forward = true } };
                 acc.Run(8);
                 int i20 = acc.S.FindIndex(s => s.HSpeed >= 20); double t20 = i20 < 0 ? double.NaN : acc.S[i20].T;
-                Console.WriteLine($"  top {F(top, 1)} / boost {F(boost, 1)} b/s, 0->20 in {F(t20)} s");
+                int i10 = acc.S.FindIndex(s => s.HSpeed >= 10); double t10 = i10 < 0 ? double.NaN : acc.S[i10].T;
+                Console.WriteLine($"  top {F(top, 1)} / boost {F(boost, 1)} b/s, 0->10 in {F(t10)} s, 0->20 in {F(t20)} s");
                 }
                 if (Want("air")) {
 

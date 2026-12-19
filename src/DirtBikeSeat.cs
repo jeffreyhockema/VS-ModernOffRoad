@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using DirtBike.Sim;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -173,17 +175,24 @@ namespace DirtBike
             IBlockAccessor ba = world.BlockAccessor;
             var bike = Bike;
             EntityPos bpos = bike?.Pos ?? Passenger.Pos;
-            float yaw = bpos.Yaw;
-            // Try left side, right side, behind, then on top of where the bike is. The wheel line can sit up to half a
+            double hx = Math.Sin(bpos.Yaw), hz = Math.Cos(bpos.Yaw);
+            // clear of the body: 1.1 beside and 1.6 behind a bike or a quad, further for the wide, long ones
+            SimTuning body = bike?.Physics?.Tuning;
+            double side = Math.Max(1.1, (body?.FootprintHalfWidth ?? 0) + 0.55);
+            double behind = Math.Max(1.6, -(body?.TailOffset ?? 0) + 0.5), front = (body?.NoseOffset ?? 1) + 0.5;
+            // out of one's own door: the driver sits left and steps out left, the passenger beside them to the right, each in
+            // line with the seat. On a bike everybody sits in the middle: left first.
+            bool sideBySide = Math.Abs(riderPos.Z) > 0.1f;
+            double own = sideBySide && riderPos.Z < 0 ? -side : side, at0 = sideBySide ? riderPos.X : 0;
+            Vec3d Spot(double forward, double left, double up) => bpos.XYZ.Add(hx * forward + hz * left, up, hz * forward - hx * left);
+            // Try the near side, the far side, behind, then on top of where the bike is. The wheel line can sit up to half a
             // block inside a block top near step edges (smooth "dirt" ground), so each spot is also tried higher up.
-            Vec3d[] candidates =
-            {
-                bpos.XYZ.Add(Math.Cos(yaw) * 1.1, 0.05, -Math.Sin(yaw) * 1.1),
-                bpos.XYZ.Add(-Math.Cos(yaw) * 1.1, 0.05, Math.Sin(yaw) * 1.1),
-                bpos.XYZ.Add(-Math.Sin(yaw) * 1.6, 0.05, -Math.Cos(yaw) * 1.6),
-                bpos.XYZ.Add(0, 0.05, 0),
-                bpos.XYZ.Add(0, 1.05, 0),
-            };
+            var candidates = new List<Vec3d> { Spot(at0, own, 0.05), Spot(at0, -own, 0.05), Spot(-behind, 0, 0.05) };
+            if (sideBySide) candidates.Add(Spot(front, 0, 0.05));
+            candidates.Add(Spot(0, 0, 0.05));
+            candidates.Add(Spot(0, 0, 1.05));
+            // a roofed one parked in a tight garage: better on the roof than in the wall
+            if (sideBySide) candidates.Add(Spot(0, 0, 2.05));
             // pass 0 wants solid ground within 1.5 blocks below (no stepping off a ledge into a drop), pass 1 takes any free spot
             for (int pass = 0; pass < 2; pass++)
             {

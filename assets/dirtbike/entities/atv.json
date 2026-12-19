@@ -34,7 +34,9 @@
 				MinGrip: 0.5
 			},
 			wheelRadius: 0.3,
-			exhaust: { x: 23.6, y: 9.5, z: 3.7 },
+			// wheel travel each way from ride height, model px (the suspension animations use the same numbers)
+			suspension: { front: 3, rear: 3 },
+			exhaust: { x: 23.2, y: 12.2, z: 4.5 },
 			// 450 cc four-stroke single (thumper)
 			engine: {
 				sounds: "dirtbike:sounds/engine/atv/",
@@ -56,7 +58,7 @@
 			seats: [
 				{
 					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
-					attributes: { riderPos: { x: -0.28, y: 0.37, z: 0 }, animation: "rideelk-idle" }
+					attributes: { riderPos: { x: -0.22, y: 0.32, z: 0 }, animation: "rideelk-idle" }
 				}
 			]
 		}
@@ -66,7 +68,7 @@
 		size: 1,
 		shape: { base: "dirtbike:entity/atv" },
 		textures: {
-			"plastic": { base: "dirtbike:entity/dirtbike/plastic-{color}" }
+			"paint": { base: "dirtbike:entity/vehicle/atv-paint-{color}" }
 		},
 		behaviors: [
 			{ code: "dirtbikephysics" },
@@ -76,7 +78,12 @@
 		animations: [
 			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
 			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
-			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" }
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprear", animation: "susprear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
 		]
 	},
 	server: {

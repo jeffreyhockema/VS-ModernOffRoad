@@ -1,4 +1,5 @@
 using System;
+using DirtBike.Sim;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -109,6 +110,22 @@ namespace DirtBike
             return s;
         }
 
+        // the volume: half width, reach ahead and behind the centre, and the share a block in it counts for
+        double halfW = 0.3, ahead = 1.1, behind = 0.7;
+        float share = 1;
+
+        /// <summary>
+        /// Fits the volume to a wide vehicle (golf cart, UTV). Its blocks then count for less, so that a thicket slows it
+        /// about as much as it slows a bike instead of three times as much. The bikes and the quad keep the bike's volume.
+        /// </summary>
+        public void SetBody(SimTuning t)
+        {
+            if (t.FootprintHalfWidth <= 0.56f) { halfW = 0.3; ahead = 1.1; behind = 0.7; share = 1; return; }
+            halfW = 0.85 * t.FootprintHalfWidth;
+            ahead = t.NoseOffset + 0.1; behind = 0.7;
+            share = (float)(0.6 * 1.8 / (2 * halfW * (ahead + behind)));
+        }
+
         /// <param name="x">Bike centre (world), z likewise; y is the wheel line.</param>
         /// <param name="speed">Signed speed along the heading (b/s).</param>
         /// <param name="foliageDrag">The FoliageDrag config: overall scale of the resistance (0 = no resistance).</param>
@@ -121,8 +138,8 @@ namespace DirtBike
 
             // the volume sits ahead of the centre in the direction of travel (the heading when almost stopped)
             bool reverse = speed < -0.5f;
-            double u0 = reverse ? -1.1 : -0.7, u1 = reverse ? 0.7 : 1.1;
-            scan.Collect(x, z, yaw, u0, u1, 0.3, y + 0.15, y + 1.7, 0.05f);
+            double u0 = reverse ? -ahead : -behind, u1 = reverse ? behind : ahead;
+            scan.Collect(x, z, yaw, u0, u1, halfW, y + 0.15, y + 1.7, 0.05f);
             pos.SetDimension(dimension);
 
             float domW = 0;
@@ -133,7 +150,7 @@ namespace DirtBike
                 if (b == null || b.Id == 0) continue;
                 ObstacleClass c = ObstacleClassifier.Class(b, ba, pos);
                 if (c == ObstacleClass.None || c == ObstacleClass.Hard) continue;
-                float w = scan.W[i];
+                float w = scan.W[i] * share;
                 Weight[(int)c] += w;
                 if (c != ObstacleClass.Grass && c != ObstacleClass.Protected)
                 {

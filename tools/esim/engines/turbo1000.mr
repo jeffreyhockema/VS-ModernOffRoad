@@ -1,0 +1,207 @@
+// UTV: 1000 cc four-stroke parallel twin for a turbo sport side-by-side (93 x 73.5 mm), 270-degree crank like the real
+// ones: the cylinders fire 270 then 450 degrees apart, a deep uneven throb. Engine Simulator has no turbocharger, so the
+// parts of it that make the sound are built in: two short equal headers into a big damped volume (the turbine housing
+// and the single large silencer), a tight outlet (the turbine in the way), mild low-overlap turbo cams, lower
+// compression and a heavy crank with the CVT's clutch on it. The whistle and the blow-off are added by
+// tools/esim_engine.py. For the headless renderer in tools/esim (Engine Simulator by AngeTheGreat, MIT).
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+
+label cycle(2 * 360 * units.deg)
+label fire2(270 * units.deg)       // cylinder 2 fires 270 crank degrees after cylinder 1
+
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+}
+
+private node turbotwin_camshafts {
+    input lobe_profile;
+    input lobe_separation: 114 * units.deg;
+    input base_radius: 600 * units.thou;
+    output intake_cam: _intake;
+    output exhaust_cam: _exhaust;
+
+    camshaft_parameters params(advance: 0 * units.deg, base_radius: base_radius)
+    camshaft _intake(params, lobe_profile: lobe_profile)
+    camshaft _exhaust(params, lobe_profile: lobe_profile)
+
+    label rot360(360 * units.deg)
+    _exhaust
+        .add_lobe(rot360 - lobe_separation)
+        .add_lobe(rot360 - lobe_separation + fire2)
+    _intake
+        .add_lobe(rot360 + lobe_separation)
+        .add_lobe(rot360 + lobe_separation + fire2)
+}
+
+public node turbo1000 {
+    alias output __out: engine;
+    input rev_limit: 8600 * units.rpm;
+    input exhaust_ir: ir_lib.minimal_muffling_02;     // tools/esim_engine.py passes each vehicle's own
+
+    engine engine(
+        name: "1000 turbo parallel twin, 270 crank (UTV)",
+        starter_torque: 75 * units.lb_ft,
+        starter_speed: 500 * units.rpm,
+        redline: 8500 * units.rpm,
+        fuel: fuel(
+            max_burning_efficiency: 1.0,
+            max_turbulence_effect: 5.5,
+            max_dilution_effect: 1000.0,
+            burning_efficiency_randomness: 0.2
+        ),
+        hf_gain: 0.00121,
+        noise: 0.229,
+        jitter: 0.42,
+        simulation_frequency: 50000
+    )
+
+    wires wires()
+
+    crankshaft c0(
+        throw: 73.5 * units.mm / 2,
+        flywheel_mass: 10 * units.lb,
+        mass: 12 * units.lb,
+        friction_torque: 7.0 * units.lb_ft,
+        moment_of_inertia: 0.22986844776863666 * 0.38,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: constants.pi / 2
+    )
+
+    rod_journal rj0(angle: 0.0 * units.deg)
+    rod_journal rj1(angle: fire2)
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+
+    piston_parameters piston_params(
+        mass: 370 * units.g,
+        compression_height: 1.0 * units.inch,
+        wrist_pin_position: 0.0,
+        displacement: 0.0
+    )
+
+    connecting_rod_parameters cr_params(
+        mass: 340.0 * units.g,
+        moment_of_inertia: 0.0015,
+        center_of_mass: 0.0,
+        length: 134 * units.mm
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: 93.0 * units.mm,
+        deck_height: 73.5 * units.mm / 2 + 134 * units.mm + 1.0 * units.inch
+    )
+
+    intake intake(
+        plenum_volume: 5.0 * units.L,
+        plenum_cross_section_area: 20.0 * units.cm2,
+        intake_flow_rate: k_carb(600.0),
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.998,
+        velocity_decay: 0.5
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(560.0),
+        primary_tube_length: 14.0 * units.inch,
+        primary_flow_rate: k_carb(400.0),
+        velocity_decay: 0.5,
+        volume: 9.0 * units.L
+    )
+
+    exhaust_system exhaust0(
+        es_params,
+        audio_volume: 1.0,
+        impulse_response: exhaust_ir
+    )
+
+    cylinder_bank b0(bank_params, angle: 0 * units.deg)
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire2,
+            primary_length: 2.0 * units.inch,
+            sound_attenuation: 0.92
+        )
+
+    engine.add_cylinder_bank(b0)
+    engine.add_crankshaft(c0)
+
+    harmonic_cam_lobe lobe(
+        duration_at_50_thou: 228 * units.deg,
+        gamma: 1.0,
+        lift: 380 * units.thou,
+        steps: 100
+    )
+
+    turbotwin_camshafts camshaft(lobe_profile: lobe)
+
+    b0.set_cylinder_head(
+        generic_small_engine_head(
+            chamber_volume: 48 * units.cc,
+            intake_camshaft: camshaft.intake_cam,
+            exhaust_camshaft: camshaft.exhaust_cam,
+            flow_attenuation: 2.2,
+            intake_runner_cross_section_area: 18.0 * units.cm2,
+            exhaust_runner_cross_section_area: 15.0 * units.cm2
+        )
+    )
+
+    function timing_curve(1000 * units.rpm)
+    timing_curve
+        .add_sample(0000 * units.rpm, 12 * units.deg)
+        .add_sample(1000 * units.rpm, 12 * units.deg)
+        .add_sample(2000 * units.rpm, 18 * units.deg)
+        .add_sample(3000 * units.rpm, 26 * units.deg)
+        .add_sample(4000 * units.rpm, 32 * units.deg)
+        .add_sample(6000 * units.rpm, 34 * units.deg)
+        .add_sample(10000 * units.rpm, 34 * units.deg)
+
+    engine.add_ignition_module(
+        ignition_module(timing_curve: timing_curve, rev_limit: rev_limit, limiter_duration: 0.08 * units.sec)
+            .connect_wire(wires.wire1, 0.0 * units.deg)
+            .connect_wire(wires.wire2, fire2))
+}
+
+public node turbo1000_transmission {
+    alias output __out: transmission;
+    // a CVT in the game (one ratio here: the renders hold the crank on the dyno or rev it free, never in gear)
+    transmission transmission(max_clutch_torque: 140 * units.lb_ft)
+    transmission.add_gear(2.0)
+}
+
+public node turbo1000_vehicle {
+    alias output __out:
+        vehicle(
+            mass: 750 * units.kg,
+            drag_coefficient: 0.6,
+            cross_sectional_area: (60 * units.inch) * (60 * units.inch),
+            diff_ratio: 3.0,
+            tire_radius: 15 * units.inch,
+            rolling_resistance: 200 * units.N
+        );
+}
+
+public node main {
+    set_engine(turbo1000())
+    set_transmission(turbo1000_transmission())
+    set_vehicle(turbo1000_vehicle())
+}

@@ -146,6 +146,11 @@ def _r(v):
 def _surface(r, p, a, hid, expo, dirt, dirt_height, ao_strength, rng):
     """Evaluates one face: everything except the variant colour."""
     m, n_ = r["m"], len(r["P"])
+    if p.occ and hid.any() and not hid.all():           # skins: covered texels look like the nearest open one, no dark seams
+        from scipy.ndimage import distance_transform_edt
+        g = hid.reshape(r["th"], r["tw"])
+        iy, ix = distance_transform_edt(g, return_distances=False, return_indices=True)
+        a, hid = a.reshape(g.shape)[iy, ix].ravel(), np.zeros_like(hid)
     a = np.where(hid, 0.35, a if p.ao else 1.0)
     c = M.Ctx()
     c.P, c.n, c.st, c.size, c.face, c.part = r["P"], r["n"], np.stack([r["s"], r["t"]], 1), (r["w"], r["h"]), r["f"], p
@@ -252,7 +257,8 @@ def bake(veh, density=4.0, dirt=0.5, dirt_height=14.0, ao_strength=0.85, rays=48
             ids[key] = -(len(ids) + 1) if iso else len(ids) + 1
         G.append(ids[key])
     G = np.array(G)
-    C, H, R = np.array([p.c for p in parts]), np.array([p.h for p in parts]), np.array([p.R for p in parts])
+    occ = [(p.c + p.R @ np.array(c, float), np.array(h, float), p.R, g) for p, g in zip(parts, G) for c, h in (p.occ or [((0, 0, 0), p.h)])]
+    C, H, R, OG = (np.array([o[k] for o in occ]) for k in range(4))
 
     # ---- one bake rectangle per face of every part that does not borrow another part's texture
     here = {id(p) for p in parts}
@@ -286,7 +292,7 @@ def bake(veh, density=4.0, dirt=0.5, dirt_height=14.0, ao_strength=0.85, rays=48
     P = np.concatenate([r["P"] + r["n"] * EPS for r in recs])
     N = np.concatenate([np.repeat(r["n"][None], len(r["P"]), 0) for r in recs])
     gr = np.concatenate([np.full(len(r["P"]), G[r["pi"]]) for r in recs])
-    ao, ins = _occlusion(P, N, gr, C, H, R, G, _dirs(rays), maxd, True)
+    ao, ins = _occlusion(P, N, gr, C, H, R, OG, _dirs(rays), maxd, True)
 
     # edge probes: 5 points just outside each edge of each face; inside another box = the edge is buried, not a bevel
     Q, qg = [], []
@@ -294,11 +300,11 @@ def bake(veh, density=4.0, dirt=0.5, dirt_height=14.0, ao_strength=0.85, rays=48
     for r in recs:
         o, sd, td, w, h = r["o"], r["sd"], r["td"], r["w"], r["h"]
         for base, al, b in ((o, sd * w, -td), (o + td * h, sd * w, td), (o, td * h, -sd), (o + sd * w, td * h, sd)):
-            Q.append(base + k5[:, None] * al + b * 0.06 + r["n"] * 0.04)
+            Q.append(base + k5[:, None] * al + b * 0.06 + r["n"] * (-0.05 if r["m"].seamless else 0.04))
             qg += [G[r["pi"]]] * 5
     Q = np.concatenate(Q)
-    _, qi = _occlusion(Q, np.repeat([[0.0, 1.0, 0.0]], len(Q), 0), np.array(qg), C, H, R, G, _dirs(1), 0.01, False)
-    _, qj = _occlusion(Q, np.repeat([[0.0, -1.0, 0.0]], len(Q), 0), np.array(qg), C, H, R, G, _dirs(1), 0.01, False)
+    _, qi = _occlusion(Q, np.repeat([[0.0, 1.0, 0.0]], len(Q), 0), np.array(qg), C, H, R, OG, _dirs(1), 0.01, False)
+    _, qj = _occlusion(Q, np.repeat([[0.0, -1.0, 0.0]], len(Q), 0), np.array(qg), C, H, R, OG, _dirs(1), 0.01, False)
     expo = 1.0 - (qi | qj).reshape(-1, 4, 5).astype(float)
 
     packs = {"base": _Pack(width), "paint": _Pack(width)}

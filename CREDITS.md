@@ -6,12 +6,14 @@ The third-party work below keeps its own licence.
 
 ## Engine sounds
 
-The engine loops, starts, stops and afterfire pops in `assets/dirtbike/sounds/engine/` are rendered with
+The petrol engines' loops, starts, stops and afterfire pops in `assets/dirtbike/sounds/engine/` are rendered with
 [Engine Simulator](https://github.com/ange-yaghi/engine-sim) by AngeTheGreat (Ange Yaghi), including its exhaust
-impulse responses, under the MIT licence below. The source patches in `tools/esim/patches/` are changes to that project
+impulse responses, under the MIT licence below. The golf cart's electric drive (`tools/gen_electric.py`), the gear
+changes (`tools/gen_sounds.py`), and the UTV's turbo whistle and blow-off are synthesised by this mod's own scripts,
+without recordings or third-party material. The source patches in `tools/esim/patches/` are changes to that project
 and are under the same licence.
 
-Their tone is matched to "Quad - Accelerations" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
+The petrol engines' tone is matched to "Quad - Accelerations" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
 Earlier versions of the ATV's sound (0.303.0-pre.4 to pre.7) were built from that recording and "Quad - stopped" by the
 same author (CC0). The recordings themselves are not included.
 

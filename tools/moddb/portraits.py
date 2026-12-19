@@ -1,0 +1,26 @@
+"""Vehicle portraits for the ModDB page: offline renders of the models (tools/vkit/render.py), not screenshots.
+
+    python tools/moddb/portraits.py [names]
+
+Writes docs/moddb/img/11-dirtbike.jpg .. 15-golfcart.jpg (1280x720), and 10-lineup.jpg from lineup.png if that exists."""
+import os
+import subprocess
+import sys
+
+from PIL import Image
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+IMG = os.path.join(REPO, "docs", "moddb", "img")
+SHOTS = {"dirtbike": ("11", "blue", "hero", "1.35"), "enduro": ("12", "orange", "hero", "1.25"), "atv": ("13", "red", "hero", "1.2"),
+         "utv": ("14", "green", "hero", "1.3"), "golfcart": ("15", "yellow", "hero", "1.1")}
+
+for n in sys.argv[1:] or SHOTS:
+    num, color, view, zoom = SHOTS[n]
+    tmp = os.path.join(IMG, f"_{n}.png")
+    subprocess.run([sys.executable, os.path.join(REPO, "tools", "vkit", "render.py"), n, "--views", view, "--color", color,
+                    "--pose", "steer=14", "--zoom", zoom, "--size", "1280x720", "--out", tmp], check=True, cwd=REPO)
+    Image.open(tmp).convert("RGB").save(os.path.join(IMG, f"{num}-{n}.jpg"), quality=90)
+    os.remove(tmp)
+lineup = os.path.join(IMG, "lineup.png")
+if os.path.exists(lineup):
+    Image.open(lineup).convert("RGB").save(os.path.join(IMG, "10-lineup.jpg"), quality=90)

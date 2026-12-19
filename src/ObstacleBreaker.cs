@@ -126,12 +126,16 @@ namespace DirtBike
             visited.Clear();
             int n = 0;
 
+            // the swept front: a bike's, or the real one of a wide vehicle (golf cart, UTV)
+            var body = (bike as EntityDirtBike)?.Physics?.Tuning;
+            bool wide = body != null && body.FootprintHalfWidth > 0.56f;
+            double halfW = wide ? 0.9 * body.FootprintHalfWidth : 0.35, front = wide ? body.NoseOffset : 1.0;
             int steps = Math.Max(1, (int)Math.Ceiling(d / 0.5));
             for (int s = 1; s <= steps && n < MaxPerUpdate; s++)
             {
                 double t = (double)s / steps;
                 double cx = fx + dx * t, cz = fz + dz * t, cy = sy + (ey - sy) * t;
-                scan.Collect(cx, cz, p.Yaw, -0.3, 1.0, 0.35, cy + 0.2, cy + 1.7, 0.4f);
+                scan.Collect(cx, cz, p.Yaw, -0.3, front, halfW, cy + 0.2, cy + 1.7, 0.4f);
                 for (int i = 0; i < scan.Count && n < MaxPerUpdate; i++)
                 {
                     int x = scan.X[i], y = scan.Y[i], z = scan.Z[i];

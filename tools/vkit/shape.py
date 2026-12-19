@@ -61,7 +61,7 @@ def frame_along(d, up=(0, 1, 0), roll=0.0):
 
 class Part:
     """One box: centre c, half size h, rotation R (absolute), material(s)."""
-    __slots__ = ("name", "c", "h", "R", "mat", "face_mats", "skip", "src", "flip", "density", "ao")
+    __slots__ = ("name", "c", "h", "R", "mat", "face_mats", "skip", "src", "flip", "density", "ao", "occ")
 
     def __init__(self, name, c, h, R, mat, face_mats=None, skip=(), density=None, ao=True):
         self.name, self.c, self.h, self.R, self.mat = name, v3(c), np.abs(v3(h)), R, mat
@@ -70,12 +70,14 @@ class Part:
         self.src, self.flip = None, False   # texture shared with another part (mirror / instance)
         self.density = density
         self.ao = ao
+        self.occ = None     # occlusion stand-ins for a box with a cut-out outline: [(centre, half size)] in the box's own axes
 
     def mat_of(self, face):
         return self.face_mats.get(face, self.mat)
 
     def copy(self, name=None, share=True):
         p = Part(name or self.name, self.c.copy(), self.h.copy(), self.R.copy(), self.mat, self.face_mats, self.skip, self.density, self.ao)
+        p.occ = self.occ
         if share:
             p.src, p.flip = (self.src or self), self.flip
         return p
@@ -89,6 +91,8 @@ class Part:
         p.face_mats = {sw.get(f, f): m for f, m in self.face_mats.items()}
         p.skip = {sw.get(f, f) for f in self.skip}
         p.flip = not self.flip
+        if self.occ:
+            p.occ = [((c[0], c[1], -c[2]), h) for c, h in self.occ]
         if any(getattr(m, "asym", False) for m in [self.mat, *self.face_mats.values()] if m is not None):
             p.src, p.flip = None, False     # lettering must not be mirrored: bake it on its own
         return p

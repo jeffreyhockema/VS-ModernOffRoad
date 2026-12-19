@@ -13,6 +13,8 @@
 	attributes: {
 		shouldSwivelFromMotion: false,
 		vehicle: {
+			suspension: { front: 4, rear: 4 },
+			exhaust: { x: 23.6, y: 14.1, z: 4.7 },
 			// Engine sound: 250 cc four-stroke motocross single. Loops rendered at these rpm (tools/esim_engine.py:
 			// Engine Simulator runs tools/esim/engines/mx250.mr on a dyno); gears = road speed at the redline in each
 			// gear, as a fraction of the boost top speed.
@@ -35,11 +37,11 @@
 				{
 					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
 					// riderPos: where the rider's origin sits, in blocks: x = forward, y = up, z = left
-					attributes: { riderPos: { x: -0.3, y: 0.44, z: 0 }, animation: "rideelk-idle" }
+					attributes: { riderPos: { x: -0.3, y: 0.4, z: 0 }, animation: "rideelk-idle" }
 				},
 				{
 					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.45,
-					attributes: { riderPos: { x: -0.74, y: 0.46, z: 0 }, animation: "rideelk-idle" }
+					attributes: { riderPos: { x: -0.74, y: 0.415, z: 0 }, animation: "rideelk-idle" }
 				}
 			]
 		}
@@ -49,7 +51,7 @@
 		size: 1,
 		shape: { base: "dirtbike:entity/dirtbike" },
 		textures: {
-			"plastic": { base: "dirtbike:entity/dirtbike/plastic-{color}" }
+			"paint": { base: "dirtbike:entity/vehicle/dirtbike-paint-{color}" }
 		},
 		behaviors: [
 			{ code: "dirtbikephysics" },
@@ -59,7 +61,11 @@
 		animations: [
 			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
 			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
-			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" }
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfront", animation: "suspfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprear", animation: "susprear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
 		]
 	},
 	server: {
