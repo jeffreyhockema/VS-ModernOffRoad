@@ -571,7 +571,7 @@ def nose(b, on):
     d = (lo - li) / np.linalg.norm(lo - li)
     dn = np.array([.3, -1, .25])
     plate(b, li - d * .2 + [.1, .2, 0], lo + d * .35 + [.1, .2, 0], li + dn * 2.3, 1.0, BLK, out=(-1, 0, 0), sym=True, name="lampsocket")
-    for grp, m, m2, e, th in ((b, M.LAMP.but(name="ledlens", pattern=_leds(5)), M.LAMP, -.06, .3), (on, M.LAMP_ON.but(name="ledon", pattern=_leds(5)), M.LAMP_ON, -.16, .09)):
+    for grp, m, m2, e, th in ((b, M.LAMP.but(name="ledlens", pattern=_leds(5)), M.LAMP, -.06, .3), (on, M.LAMP_ON.but(name="ledon", pattern=M.lit(_leds(5))), M.LAMP_ON, -.16, .09)):
         q = np.array([e, 0, 0])
         plate(grp, li + q, lo + q, li + q + dn * 1.25, th, m, out=(-1, 0, 0), under=None, sym=True, name="lens", density=6)
         q = q + dn * 1.6
@@ -826,11 +826,11 @@ def lights(b, on):
     b.box(P(3.5, 29.85, -7.6), P(4.6, 31.1, 7.6), M.BLACKMETAL.but(name="barfins", pattern=lambda c: np.where((c.P[:, 2] / .8) % 1 < .4, .6, 1.1)), name="barhousing")
     b.box(P(3.35, 29.7, 7.35), P(4.8, 31.25, 7.85), M.DARKMETAL, sym=True, name="barend")
     b.beam(P(4.3, 30.0, 6.2), P(6.0, 29.9, 6.2), .6, .7, M.DARKMETAL, sym=True, name="barfoot")
-    for grp, m, x, w in ((b, M.LAMP.but(name="barlens", pattern=_leds(10)), 3.31, .25), (on, M.LAMP_ON.but(name="baron", pattern=_leds(10)), 3.2, .1)):
+    for grp, m, x, w in ((b, M.LAMP.but(name="barlens", pattern=_leds(10)), 3.31, .25), (on, M.LAMP_ON.but(name="baron", pattern=M.lit(_leds(10))), 3.2, .1)):
         grp.box(P(x, 30.0, .1), P(x + w, 30.95, 7.25), m, sym=True, name="barlens", density=6)
     # cube lamps at the foot of the A pillars
     c = P(-2.4, 19.4, 9.9)
-    C.lamp(b, on, c, 1.5, 1.5, depth=1.2, lens=M.LAMP.but(name="cube", pattern=_leds(2, 2)), lens_on=M.LAMP_ON.but(name="cubeon", pattern=_leds(2, 2)), sym=True)
+    C.lamp(b, on, c, 1.5, 1.5, depth=1.2, lens=M.LAMP.but(name="cube", pattern=_leds(2, 2)), lens_on=M.LAMP_ON.but(name="cubeon", pattern=M.lit(_leds(2, 2))), sym=True)
     b.box(c + [.2, -1.6, -.3], c + [.8, -.8, .3], M.DARKMETAL, sym=True, name="cubefoot")
 
 

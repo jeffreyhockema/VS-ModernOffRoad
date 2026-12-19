@@ -239,8 +239,13 @@ def _lamp(c):
     return 1.06 - 0.34 * smooth(r, 0.25, 1.2) - 0.12 * ((r * 4) % 1 < 0.3)
 
 
+def lit(pattern):
+    """A lamp pattern with the light on: washed out, since night light tints and darkens even glowing faces in game."""
+    return lambda c: 0.64 + 0.4 * pattern(c)
+
+
 LAMP = Mat("lamp", (212, 214, 208), pattern=_lamp, grain=0.02, edge=0.0, ao=0.4, dirt=0.3)                     # lens, light off
-LAMP_ON = Mat("lampon", (255, 246, 214), pattern=_lamp, grain=0.01, edge=0.0, ao=0.0, dirt=0.0, glow=220)      # lens, light on
+LAMP_ON = Mat("lampon", (255, 251, 234), pattern=lit(_lamp), grain=0.01, edge=0.0, ao=0.0, dirt=0.0, glow=255) # lens, light on
 TAIL = Mat("tail", (150, 22, 20), pattern=_lamp, grain=0.03, edge=0.0, ao=0.4, dirt=0.3)
 TAIL_ON = Mat("tailon", (236, 40, 30), pattern=_lamp, grain=0.01, edge=0.0, ao=0.0, dirt=0.0, glow=110)
 BRAKE_ON = Mat("brakeon", (255, 74, 52), pattern=_lamp, grain=0.01, edge=0.0, ao=0.0, dirt=0.0, glow=255)

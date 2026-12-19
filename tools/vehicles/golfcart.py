@@ -277,7 +277,7 @@ def face(b, on):
     b.cyl(c + (0.55, 0, 0), "x", 1.72, 2.2, SKIN, sides=16, name="lampbucket", sym=True)
     b.ring(c + (-0.62, 0, 0), "x", 1.66, 0.36, 0.5, M.CHROME, sides=16, name="bezel", sym=True)
     b.cyl(c + (-0.5, 0, 0), "x", 1.36, 0.3, M.LAMP.but(name="roundlamp", color=(246, 248, 242), ao=0, pattern=round_lamp(c[1], c[2], .15)), sides=16, name="lens", sym=True, density=6)
-    on.cyl(c + (-0.6, 0, 0), "x", 1.34, 0.24, M.LAMP_ON.but(name="roundlampon", pattern=round_lamp(c[1], c[2], 0.10)), sides=16, name="lenson", sym=True, density=6)
+    on.cyl(c + (-0.6, 0, 0), "x", 1.34, 0.24, M.LAMP_ON.but(name="roundlampon", pattern=M.lit(round_lamp(c[1], c[2], 0.10))), sides=16, name="lenson", sym=True, density=6)
     # badge plate on the hood's front slope
     p0, p1 = v3((-9.15, 11.55, 8)), v3((-10.35, 10.25, 8))
     down = (p1 - p0) / np.linalg.norm(p1 - p0)

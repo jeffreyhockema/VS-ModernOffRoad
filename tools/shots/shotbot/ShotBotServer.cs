@@ -26,6 +26,7 @@ namespace ShotBot;
 ///   /shot mow radius height             clears grass, flowers and loose stones around the player (not leaves, not crops)
 ///   /shot info radius                   lists the vehicles within radius
 ///   /shot fill code|air dx1 dy1 dz1 dx2 dy2 dz2   fills a box relative to the player's block (ramps, clearing)
+///   /shot cargo radius code n           puts n of an item or block into the storage of every vehicle within radius (info lists it)
 ///   /shot wear radius DressType code|none   dresses every bot within radius (e.g. Face game:clothes-face-snow-goggles)
 /// Bots may ride the vehicles because a Harmony patch lets DirtBikeSeat.CanMount accept a bot (screenshot rig only).
 /// </summary>
@@ -86,6 +87,7 @@ public class ShotBotServerSystem : ModSystem
                 case "info": return Info(me, w);
                 case "wear": return Wear(me, w);
                 case "fill": return Fill(me, w);
+                case "cargo": return Cargo(me, w);
             }
         }
         catch (Exception e)
@@ -355,6 +357,37 @@ public class ShotBotServerSystem : ModSystem
         return TextCommandResult.Success($"filled {n}");
     }
 
+    static IInventory CargoOf(Entity e)
+    {
+        object b = e.SidedProperties?.Behaviors?.FirstOrDefault(x => x.GetType().Name == "EntityBehaviorVehicleStorage");
+        return b?.GetType().GetField("inv", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(b) as IInventory;
+    }
+
+    TextCommandResult Cargo(Entity me, string[] w)
+    {
+        if (w.Length < 4) return TextCommandResult.Error("usage: /shot cargo radius code n");
+        var loc = new AssetLocation(w[2]);
+        CollectibleObject c = (CollectibleObject)sapi.World.GetItem(loc) ?? sapi.World.GetBlock(loc);
+        if (c == null) return TextCommandResult.Error("unknown item " + w[2]);
+        int n = 0;
+        foreach (Entity e in Around(me, w, 1, IsVehicle))
+        {
+            IInventory inv = CargoOf(e);
+            ItemSlot slot = inv?.FirstOrDefault(s => s.Empty);
+            if (slot == null) continue;
+            slot.Itemstack = new ItemStack(c, (int)D(w[3]));
+            slot.MarkDirty();
+            n++;
+        }
+        return TextCommandResult.Success($"loaded {n}");
+    }
+
+    static string CargoText(Entity e)
+    {
+        IInventory inv = CargoOf(e);
+        return inv == null ? "-" : inv.Count + " slots: " + string.Join(", ", inv.Where(s => !s.Empty).Select(s => s.StackSize + " " + s.Itemstack.Collectible?.Code));
+    }
+
     static IInventory GearOf(Entity e) => e.SidedProperties?.Behaviors?
         .Select(b => b.GetType().GetProperty("Inventory", BindingFlags.Public | BindingFlags.Instance)?.GetValue(b) as IInventory)
         .FirstOrDefault(i => i != null);
@@ -364,7 +397,7 @@ public class ShotBotServerSystem : ModSystem
         var lines = Around(me, w, 1, IsVehicle).Select(e =>
         {
             IMountableSeat seat = e.GetInterface<IMountable>()?.Seats?.FirstOrDefault(s => s != null && s.CanControl);
-            return $"{e.Code} id {e.EntityId} at {e.Pos.X:0.0} {e.Pos.Y:0.0} {e.Pos.Z:0.0} yaw {e.Pos.Yaw * GameMath.RAD2DEG:0} rider {seat?.Passenger?.Code?.Path ?? "-"}";
+            return $"{e.Code} id {e.EntityId} at {e.Pos.X:0.0} {e.Pos.Y:0.0} {e.Pos.Z:0.0} yaw {e.Pos.Yaw * GameMath.RAD2DEG:0} rider {seat?.Passenger?.Code?.Path ?? "-"} cargo {CargoText(e)}";
         });
         return TextCommandResult.Success(string.Join("\n", lines.DefaultIfEmpty("no vehicles")));
     }
