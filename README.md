@@ -211,7 +211,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/dirtbike_0.500.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/dirtbike_0.500.0-pre.2.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -307,6 +307,7 @@ Current status (dirt bike): 74 of the 76 checks pass. The two failures are the s
 
 ## Changelog
 
+- **0.500.0-pre.2**: the enduro has a new front: one round headlight in a low mask on the forks instead of the tall fairing with its screen and two lamps. Lit headlamps on all vehicles are brighter.
 - **0.500.0-pre.1**: two new vehicles. The **golf cart** is a quiet electric runabout (11 blocks/s, 15 boosted), the cheapest thing to craft, with a roof, two seats and 12 storage slots next to the golf bags. The **sport UTV** is the new top tier: a turbocharged side-by-side, the fastest on four wheels (31 / 48), with long-travel suspension, two bucket seats and a 16-slot cargo bed. Right-click the bags or the bed to open the storage. Wide vehicles collide with their whole footprint, you get out on your own side, and the chase camera frames each vehicle by its size. The three older vehicles ride exactly as before.
   - **New models.** All five vehicles are modelled from over a thousand parts each, with baked shading, wear and race graphics in six colours.
   - **Moving suspension.** Forks, swingarms, A-arms and shocks follow every wheel.

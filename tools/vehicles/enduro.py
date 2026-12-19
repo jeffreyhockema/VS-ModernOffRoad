@@ -1,4 +1,4 @@
-"""The enduro: an 800-900 cc parallel-twin adventure rally bike. Frame-mounted fairing tower, low-slung tank flanks, luggage."""
+"""The enduro: an 800-900 cc parallel-twin adventure rally bike. One round headlight in a low mask on the forks, low-slung tank flanks, luggage."""
 import math
 
 import numpy as np
@@ -14,6 +14,10 @@ U = np.array([math.sin(math.radians(RAKE)), math.cos(math.radians(RAKE)), 0.0]) 
 HEAD = (0.74, 18.5, 8.0)            # point on the steering axis (2 px trail)
 PIVOT = (12.5, 8.3)                 # swingarm
 TRAVEL = 4.0
+LEAN = 22.0                         # headlight mask: middle of its face, the direction up along it, its outside
+MASK = np.array([-5.1, 21.3, 8.0])
+MUP = np.array([math.sin(math.radians(LEAN)), math.cos(math.radians(LEAN)), 0.0])
+MOUT = np.array([-MUP[1], MUP[0], 0.0])
 
 
 def L(x, y, w=0.0):
@@ -118,18 +122,13 @@ def _tail(c):
     return out
 
 
-def _tower(c):
-    """Side of the fairing: a slanted white number field, an accent line and a block of the second colour behind it."""
-    x, y = c.P[:, 0], c.P[:, 1]
-    k = x + 0.5 * (y - 21)
-    side = np.abs(c.n[2]) > .8
-    out = np.zeros(len(x), int)
-    if side:
-        out[(k > -0.55) & (k < -0.2)] = 3
-        out[(k >= -0.2) & (y > 19.6)] = 2
-        box = (k > -4.15) & (k < -0.85) & (y > 20.0) & (y < 23.2)
-        out[box] = 5
-        out[box & M.lettering("42", (-2.75, 21.6), .40)(c)] = 6
+def _mask(c):
+    """Headlight mask: a panel in the second colour around the lamp, an accent line along its edge."""
+    t, w = (c.P - MASK) @ MUP, np.abs(c.P[:, 2] - 8)
+    k = w - .22 * np.abs(t + .3)
+    out = np.zeros(len(t), int)
+    out[(k < 1.62) & (t > -2.2)] = 2
+    out[(k >= 1.62) & (k < 1.82) & (t > -2.2)] = 3
     return out
 
 
@@ -145,11 +144,9 @@ SHELL = M.PAINT.but(name="shell", seamless=True, wear=0.05)
 UNDER = M.PLASTIC_BLACK.but(name="under", density=2)
 LIV = SHELL.but(name="livery", graphics=_livery, asym=True, density=10)
 TAILP = SHELL.but(name="tailpaint", graphics=_tail, density=8)
-TOWER = SHELL.but(name="tower", graphics=_tower, density=10, asym=True)
+MASKP = SHELL.but(name="mask", graphics=_mask, density=10)
 TANKTOP = SHELL.but(name="tanktop", graphics=_tanktop, density=8)
 GOLD = M.Mat("gold", (186, 142, 62), grain=0.04, edge=0.18, reflect="medium")
-CARBON = M.Mat("carbon", (44, 46, 52), pattern=lambda c: np.where(((c.P[:, 0] + c.P[:, 1]) * 1.6 % 1 < .5) ^ ((c.P[:, 2] - c.P[:, 1]) * 1.6 % 1 < .5), 0.82, 1.12),
-               grain=0.03, edge=0.18)
 RAD = M.Mat("radiator", (84, 88, 94), pattern=lambda c: np.where((c.P[:, 1] / 0.5) % 1 < 0.5, 0.45, 1.1), grain=0.05, edge=0.1)
 CASE = M.ALU.but(name="case", pattern=M.brushed(0, 0.06), grain=0.03, wear=0.03, color=(172, 175, 179))
 BAG = M.Mat("bag", (54, 58, 54), pattern=lambda c: 0.88 + 0.24 * M.vnoise(c.P * [1, 1, .45], 1.3, 8), grain=0.07, mottle=0.08, edge=0.12)
@@ -162,20 +159,18 @@ CRANK = M.CASTALU.but(name="crank", color=(136, 139, 145), ao=0.65)
 CRASH = M.Mat("crash", (46, 47, 52), grain=0.03, edge=0.24, wear=0.2, reflect="weak")
 
 
-def lens_mat(name, cx, cy, r, on):
-    """Round LED lens on one flat face: circle cut out with alpha, three projector eyes and a ring."""
+def lens_mat(name, t0, r, on):
+    """Round lens on one flat face of the mask: circle cut out with alpha; a ring of light round a dark reflector and one projector eye."""
     def rr(c):
-        return np.hypot(c.P[:, 2] - 8 - cx, (c.P[:, 1] - cy) * 1.03)
+        return np.hypot(c.P[:, 2] - 8, (c.P - MASK) @ MUP - t0)
 
     def pat(c):
         q = rr(c) / r
-        z, y = (c.P[:, 2] - 8 - cx) / r, (c.P[:, 1] - cy) / r
-        eye = np.minimum.reduce([np.hypot(z - .42 * math.cos(t), y - .42 * math.sin(t)) for t in (math.pi / 2, math.pi * 7 / 6, math.pi * 11 / 6)])
         if on:
-            return np.where(q > .84, 1.0, np.where(eye < .34, 1.05, 0.84))
-        return np.where(q > .84, 1.12, np.where(eye < .16, 1.2, np.where(eye < .34, 0.8, 0.36)))
-    b = M.LAMP_ON if on else M.LAMP
-    return b.but(name=name, pattern=pat, alpha=lambda c: rr(c) < r, density=9)
+            return np.where(q > .80, 1.05, np.where(q < .46, 1.05, 0.86))
+        flute = np.where(np.abs(c.P[:, 2] - 8) / .34 % 1 < .3, .9, 1.0)
+        return np.where(q > .80, 1.12, np.where(q < .22, 1.25, np.where(q < .46, .74, np.where(q < .54, .34, .56 * flute))))
+    return (M.LAMP_ON if on else M.LAMP).but(name=name, pattern=pat, alpha=lambda c: rr(c) < r, density=10)
 
 
 def _tft(c):
@@ -210,17 +205,6 @@ SADDLE = M.SEAT.but(name="saddle", pattern=_saddle, density=8, seamless=True, co
 SEATSIDE = M.SEAT.but(name="seatside", pattern=None, color=(36, 36, 40), seamless=True)
 
 
-def _smoke(c):
-    """Smoked screen: dark tint, lighter towards the top, one broad and one thin reflection running across all panes."""
-    y, z = c.P[:, 1], c.P[:, 2] - 8
-    k = z - .7 * (y - 27)
-    m = 0.82 + 0.5 * M.smooth(y, 25.5, 29.0)
-    m = np.where((k > -.75) & (k < -.1), m * 1.75 + .25, m)
-    return np.where((k > .25) & (k < .42), m * 1.5 + .2, m)
-
-
-SMOKE = M.Mat("smoke", (46, 52, 61), pattern=_smoke, grain=0.01, mottle=0.02, edge=0.0, ao=0.3, dirt=0.2, density=8, reflect="medium", seamless=True)
-SMOKERIM = M.Mat("smokerim", (104, 114, 126), grain=0.02, edge=0.1, ao=0.3, dirt=0.2, reflect="medium")
 RAILS = M.Mat("rails", (112, 116, 123), grain=0.04, edge=0.2, wear=0.0, ao=0.6, reflect="weak")
 TFT = M.Mat("tft", (26, 40, 52), pattern=_tft, grain=0, mottle=0, edge=0, ao=0.1, dirt=0, glow=90, density=10)
 
@@ -236,7 +220,7 @@ def build():
     wf = low.group("WheelFront", L(*AXF), (0, 0, -RAKE))
     swing = v.group("Swingarm", L(*PIVOT))
     wr = swing.group("WheelRear", L(*AXR))
-    on = body.group("LightsOn", L(-5, 21))
+    on, tl = steer.group("LightsOn", L(-5, 21), (0, 0, -RAKE)), body.group("LightsOnTail", L(30, 17))
     brk = body.group("BrakeOn", L(30, 17))
     wheels(wf, wr)
     front(steer, low)
@@ -245,9 +229,9 @@ def build():
     engine(body)
     exhaust(body)
     tank(body)
-    tower(body, on)
+    mask(steer, on)
     seat(body)
-    tail(body, on, brk)
+    tail(body, tl, brk)
     luggage(body)
     spr, st, sb = swingarm(body, swing)
 
@@ -264,7 +248,7 @@ def build():
         bn = np.array([PIVOT[0] + q[0] * math.cos(t) - q[1] * math.sin(t), PIVOT[1] + q[0] * math.sin(t) + q[1] * math.cos(t), sb[2]])
         return {"Swingarm": dict(rot=(0, 0, a)), "ShockSpring": C.shock_pose(spr, st, sb, st, bn)}
     v.susp("susprear", TRAVEL, rear)
-    v.toggle("lights", "LightsOn")
+    v.toggle("lights", "LightsOn", "LightsOnTail")
     v.toggle("brake", "BrakeOn")
     return v, dict(isolate=("WheelFront", "WheelRear"), dirt=0.3)
 
@@ -516,57 +500,39 @@ def tank(b):
     b.cyl(L(6.1, 20.16, 0), "y", .62, .16, M.DARKMETAL, sides=8, name="fillerlock")
 
 
-def tower(b, on):
-    """Rally fairing: tall lamp mask with stacked lamps, side cowls, clear screen and the navigation tower behind it."""
-    b.path([L(.5, 17.4, .5), L(-2.6, 18.9, 1.2), L(-4.6, 19.6, 1.3)], .42, FRAMEP, name="carrier", sym=True)
-    # lamp mask, leaning back
-    lean = 14
-    o = L(-6.0, 22.0)
-    tl = (0, 0, -lean)
-    b.box(o + (.1, -3.0, -1.75), o + (1.2, 3.1, 1.75), M.PLASTIC_BLACK, rot_=tl, pivot=tuple(o), name="lampbox")
-    ca, sa = math.cos(math.radians(lean)), math.sin(math.radians(lean))
-    for k, dy in enumerate((1.45, -1.25)):
-        cy = o[1] + dy * ca
-        r = 1.22
-        b.ring(o + (dy * sa, dy * ca, 0), (ca, -sa, 0), 1.5, .26, .5, M.BLACKMETAL.but(name="bez", color=(58, 60, 66)), sides=12, name="bezel", skip=("down",))
-        b.box(o + (-.10, dy - r, -r), o + (.12, dy + r, r), None, rot_=tl, pivot=tuple(o), name="lens", face_mats={"west": lens_mat(f"lens{k}", 0, cy, r, False)})
-        on.box(o + (-.16, dy - r, -r), o + (.0, dy + r, r), None, rot_=tl, pivot=tuple(o), name="lenson", face_mats={"west": lens_mat(f"lenson{k}", 0, cy, r, True)})
-    # painted surround: brow, chin, cheeks with running-light strips
-    surround = M.PAINT.but(name="mask", graphics=lambda c: np.where(c.P[:, 1] > 24.6, 2, 0))
-    b.box(o + (-.12, 3.0, -1.6), o + (.9, 4.1, 1.6), surround, rot_=tl, pivot=tuple(o), name="brow")
-    b.box(o + (-.14, -3.95, -1.5), o + (.9, -2.95, 1.5), surround, rot_=tl, pivot=tuple(o), name="chin")
-    cheek = [[L(-5.0, 25.7, 1.55), L(-4.0, 25.2, 2.5), L(-2.2, 24.3, 2.65), L(-1.0, 22.9, 2.7), L(.25, 21.1, 2.85)],
-             [L(-5.85, 22.6, 1.8), L(-4.75, 22.4, 2.95), L(-2.4, 22.0, 3.0), L(-1.1, 21.3, 3.05), L(.5, 20.2, 3.15)],
-             [L(-6.5, 19.7, 1.65), L(-5.35, 19.6, 2.85), L(-2.9, 19.4, 3.15), L(-1.2, 19.3, 3.35), L(.6, 19.0, 3.45)],
-             [L(-6.75, 18.75, 1.4), L(-5.6, 18.6, 2.5), L(-3.2, 18.5, 3.4), None, None]]
-    shell(b, cheek, TOWER, name="cheek", back=UNDER)
-    nrm = np.array([-.72, .12, .68])
-    mid = [(r[0] + r[1]) / 2 + nrm * .07 for r in cheek[:3]]
-    A, B = mid[0] * .6 + mid[1] * .4, mid[1] * .2 + mid[2] * .8
-    off, lit = M.LAMP.but(name="drl", pattern=None), M.LAMP_ON.but(name="drlon", pattern=None, glow=160)
-    for p, q in ((A, mid[1]), (mid[1], B)):
-        b.beam(p, q, .42, .16, off, up=nrm, name="drl", sym=True)
-        on.beam(p + nrm * .04, q + nrm * .04, .42, .16, lit, up=nrm, name="drlon", sym=True)
-    b.box(L(-5.1, 18.95, -2.5), L(-1.9, 19.25, 2.5), M.PLASTIC_BLACK, name="belly")
-    # screen: short smoked bubble with a bevelled rim
-    S = [[(-4.95, 25.75, 0), (-4.15, 27.2, 0), (-3.05, 28.5, 0)], [(-4.9, 25.7, 1.45), (-4.1, 27.15, 1.45), (-3.0, 28.4, 1.35)],
-         [(-3.95, 25.25, 2.5), (-3.2, 26.75, 2.4), (-2.4, 27.8, 2.1)], [(-2.3, 24.4, 2.68), (-1.95, 25.9, 2.6), (-1.75, 27.0, 2.3)]]
-    shell(b, [[L(*q) for q in r] for r in S], SMOKE, full=True, name="screen", along=(0, 0, 1), th=.18, ew=.2, crease=70, rimmat=SMOKERIM, back=SMOKE)
-    b.box(L(-4.78, 26.05, .95), L(-4.5, 26.35, 1.25), M.DARKMETAL, name="screw", sym=True)
-    # navigation tower
-    n = L(-1.1, 22.6)
-    r = (0, 0, -16)
-    kw = dict(rot_=r, pivot=tuple(n))
-    b.box(n + (-.3, -2.6, -1.7), n + (0, 3.0, 1.7), CARBON, name="navplate", **kw)
-    b.box(n + (0, -.9, -1.55), n + (.55, 1.35, 1.55), M.PLASTIC_BLACK, name="tft", **kw)
-    b.box(n + (.5, -.7, -1.38), n + (.58, 1.18, 1.38), None, name="tftglass", face_mats={"east": TFT}, **kw)
-    b.box(n + (0, 1.6, -1.5), n + (.7, 2.8, 1.5), M.DARKMETAL, name="roadbook", **kw)
-    roll = M.WHITE.but(name="roll", pattern=lambda c: np.where(((c.st[:, 1] / .4) % 1 < .3) & (((c.st[:, 0] * 3.1) % 1) < .7), .45, 1.0), density=9)
-    b.box(n + (.66, 1.8, -1.15), n + (.74, 2.6, 1.15), roll, name="roll", **kw)
-    lcd = M.Mat("lcd", (150, 168, 132), grain=.03, edge=0, pattern=lambda c: np.where((c.st[:, 0] * 4 % 1 < .5) & (np.abs(c.st[:, 1] - .25) < .13), .35, 1))
-    for s in (-1, 1):
-        b.box(n + (0, -2.1, s * .85 - .55), n + (.45, -1.15, s * .85 + .55), M.PLASTIC_GREY, name="ico", **kw)
-        b.box(n + (.42, -1.9, s * .85 - .4), n + (.49, -1.4, s * .85 + .4), None, name="icolcd", face_mats={"east": lcd}, **kw)
+def mask(g, on):
+    """Headlight mask on the forks: one round lamp, a short brow, and a small instrument behind it. Turns with the bars."""
+    def Q(t, w, f=0.0):
+        return MASK + MUP * t + MOUT * f + [0, 0, w]
+    # rows from the centre line outwards, points from the chin up to the brow: (t up the face, w out, f forward)
+    S = [[(-3.0, 0, .05), (-2.0, 0, .30), (1.75, 0, .30), (2.75, 0, .42), (3.35, 0, .22)],
+         [(-2.9, .95, 0), (-2.0, 1.5, .22), (1.75, 1.6, .20), (2.7, 1.45, .30), (3.25, 1.25, .12)],
+         [(-2.6, 1.6, -.5), (-1.75, 2.3, -.35), (1.6, 2.55, -.38), (2.35, 2.25, -.32), (2.8, 1.95, -.42)],
+         [(-2.2, 1.85, -1.6), (-1.4, 2.55, -1.75), (1.35, 2.85, -1.75), (2.0, 2.6, -1.6), (2.4, 2.3, -1.5)]]
+    shell(g, [[Q(*q) for q in r] for r in S], MASKP, full=True, name="mask", th=.2, ew=.2, crease=24, back=UNDER)
+    # lamp: housing, bezel, lens
+    t0, r = -.15, 1.5
+    c = Q(t0, 0, .30)
+    rot = dict(rot_=(0, 0, -LEAN), pivot=tuple(c))
+    g.cyl(c - MOUT * .1, MOUT, 1.62, .5, M.PLASTIC_BLACK, sides=16, name="lampbox")
+    g.ring(c + MOUT * .2, MOUT, 1.78, .28, .5, M.BLACKMETAL.but(name="bez", color=(62, 64, 70)), sides=16, name="bezel", skip=("down",))
+    g.box(c + (-.30, -r, -r), c + (-.16, r, r), None, name="lens", face_mats={"west": lens_mat("lens", t0, r, False)}, **rot)
+    on.box(c + (-.36, -r, -r), c + (-.24, r, r), None, name="lenson", face_mats={"west": lens_mat("lenson", t0, r, True)}, **rot)
+    # rubber straps round the fork tubes
+    for s, t in ((12.2, -1.5), (14.0, .4)):
+        g.path([fork(s, 2.15, .75), Q(t, 2.35, -1.5)], .34, M.RUBBER, h=.5, name="strap", sym=True)
+        g.cyl(fork(s, 2.15), U, .78, .5, M.RUBBER, sides=8, name="strapring", sym=True)
+    # indicators on short stalks
+    a = Q(-.6, 2.5, -1.2)
+    g.beam(a, a + (.1, 0, .8), .2, .2, M.RUBBER, name="indstalk", sym=True)
+    g.box(a + (-.3, -.28, .7), a + (.35, .28, 1.7), M.PLASTIC_BLACK, name="indbox", sym=True)
+    g.box(a + (-.42, -.2, .8), a + (-.28, .2, 1.6), M.INDICATOR, name="ind", sym=True)
+    # instrument on the bar clamp, facing the rider
+    n = L(-.5, 20.95)
+    kw = dict(rot_=(0, 0, 38), pivot=tuple(n))
+    g.beam(L(1.2, 19.9, .7), n + (.1, -.3, .7), .28, .28, M.DARKMETAL, name="dashmount", sym=True)
+    g.box(n + (-.3, -.85, -1.5), n + (.2, .85, 1.5), M.PLASTIC_BLACK, name="dash", **kw)
+    g.box(n + (.15, -.68, -1.32), n + (.25, .68, 1.32), None, name="tftglass", face_mats={"east": TFT}, **kw)
 
 
 def seat(b):
@@ -601,7 +567,7 @@ def tail(b, on, brk):
     shell(b, sh, M.PLASTIC_BLACK, full=True, name="rearfender", back=UNDER)
     pl = M.WHITE.but(name="numplate", density=9, pattern=lambda c: np.where(M.stamp(M.text_mask("FALX"), (0, 14.6, 9.28), (0, 0, -1), (0, -1, 0), .17)(c), .2, 1.0))
     plate(b, L(29.8, 15.4, 1.45), L(29.8, 15.4, -1.45), L(30.7, 13.0, 1.45), L(30.7, 13.0, -1.45), .12, pl, name="numplate", sym=False)
-    # tail lamp (dim lens, running light, brake), indicators front and rear
+    # tail lamp (dim lens, running light, brake), rear indicators
     t = L(28.7, 17.1)
     b.box(t + (-1.0, -.55, -1.5), t + (0, .5, 1.5), M.BLACKMETAL, name="tailhousing")
     b.box(t + (-.2, -.36, -1.3), t + (.08, .34, 1.3), M.TAIL, name="taillens")
@@ -611,9 +577,6 @@ def tail(b, on, brk):
     b.beam(L(x, y, w), L(x + .3, y - .1, w + 1.2), .26, .3, M.RUBBER, name="stalk", sym=True)
     b.box(L(x - .2, y - .4, w + 1.1), L(x + .55, y + .25, w + 2.2), M.PLASTIC_BLACK, name="indhouse", sym=True)
     b.box(L(x + .5, y - .3, w + 1.2), L(x + .68, y + .15, w + 2.1), M.INDICATOR, name="ind", sym=True)
-    b.beam(L(-4.4, 20.2, 2.7), L(-4.3, 20.2, 3.6), .26, .3, M.RUBBER, name="stalk", sym=True)
-    b.box(L(-4.75, 19.9, 3.5), L(-4.0, 20.5, 4.5), M.PLASTIC_BLACK, name="indhouse", sym=True)
-    b.box(L(-4.88, 20.0, 3.6), L(-4.7, 20.4, 4.4), M.INDICATOR, name="ind", sym=True)
 
 
 def pannier(b, s, y0, y1, x0, x1, w0=5.25, w1=8.9):
