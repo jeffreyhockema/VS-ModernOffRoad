@@ -30,7 +30,7 @@ The other vehicles scale the server's config: a server that makes the dirt bike 
 proportion. Their own differences live in `attributes.vehicle` of `assets/morvehicles/entities/<vehicle>.json`.
 
 **Getting one**
-- Creative: search "Dirt Bike", "Enduro", "Sport ATV", "Dune Buggy", "Sport UTV", "Utility UTV", "Snowmobile", "Golf Cart" or "Trailer" (six colors each).
+- Creative: open the "Modern Off-Road Vehicles" tab, or search "Dirt Bike", "Enduro", "Sport ATV", "Dune Buggy", "Sport UTV", "Utility UTV", "Snowmobile", "Golf Cart" or "Trailer" (six colors each).
 - Survival (3×3 grid). In every recipe the leather (normal) color picks the paint, and plain leather gives red:
   ```
   Dirt Bike         Enduro            Sport ATV         Snowmobile
@@ -344,6 +344,7 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
 ## Changelog
 
 - **0.600.0-pre.1**: the mod is now called **Modern Off-Road Vehicles** and its mod id is `morvehicles` (was `dirtbike`). Old worlds and settings are converted on the first start; **delete the old `dirtbike` zip** and back up first (see Updating from Dirt Bike above).
+  - **Creative tab**: all vehicles and trailers are in their own "Modern Off-Road Vehicles" tab of the creative inventory.
   - **Dune buggy** (29 / 45 blocks/s): light, two seats, a loose tail, and at home on sand.
   - **Utility UTV** (20 / 29): two seats, a 24-slot bed, and the best pull for a trailer.
   - **Snowmobile** (34 / 53 on snow): skis and a driven track. The fastest of all on snow, which it rides on top of, sure-footed on ice, slow on bare ground.

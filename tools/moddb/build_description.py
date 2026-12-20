@@ -219,7 +219,7 @@ def build(img_base, links):
     out.append(section("Getting started", '<div style="padding: 16px 20px 10px;">\n'
                        '<div style="display: flex; flex-wrap: wrap; gap: 18px;">\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n'
-                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> search for a vehicle\'s name, or for "Trailer".</p>\n'
+                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> open the "Modern Off-Road Vehicles" tab.</p>\n'
                        '<p style="margin: 0 0 6px;"><strong>Survival:</strong> craft one in a 3&times;3 grid. The leather\'s colour picks the paint; plain leather gives red.</p>\n'
                        + recipes +
                        '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips</p>\n</div>\n'
