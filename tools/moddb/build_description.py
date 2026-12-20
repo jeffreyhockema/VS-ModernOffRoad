@@ -87,12 +87,37 @@ def build(img_base, links):
                'Install on the server and on every client, with the same version for everyone. No other mods required.</p>')
     out.append("</div>")
 
+    out.append('<div style="margin: 20px 32px; background: #fdecea; border: 2px solid #c0392b; border-radius: 12px; overflow: hidden;">\n'
+               '<div style="padding: 12px 20px; background: #c0392b; color: #ffffff; font-weight: 800; font-size: 1.15em; letter-spacing: 0.02em;">'
+               '&#9888; Updating from Dirt Bike (0.500 or older)? Delete the old zip</div>\n<div style="padding: 14px 20px 8px;">\n'
+               '<p style="margin: 0 0 10px;">The mod was called Dirt Bike, and its mod id has changed from <code>dirtbike</code> to <code>morvehicles</code>, '
+               '<strong>so this download does not replace the old one</strong>. Your vehicles, their cargo and your settings carry over:</p>\n'
+               '<p style="margin: 0 0 6px;">1. Back up your world.</p>\n'
+               '<p style="margin: 0 0 6px;">2. <strong>Delete <code>dirtbike_*.zip</code> from your Mods folder</strong>, then add this version. The two must not be installed together.</p>\n'
+               '<p style="margin: 0 0 10px;">3. Start your world. Parked vehicles, their cargo, vehicle items in chests and inventories, and your settings are converted on the first start.</p>\n'
+               '<p style="margin: 0 0 6px;">Do not go back to the old version afterwards, or open the world without the mod: the vehicles would be lost. '
+               'Servers with <code>DisableAutoRemap</code> switched on need <code>/fixmapping applyall</code> once, then a restart.</p>\n</div>\n</div>')
+
     out.append('<div style="margin: 20px 32px; background: #fff1d6; border: 1px solid #e0a93a; border-radius: 12px; overflow: hidden;">\n'
                f'<div style="padding: 12px 20px; background: #e7a537; color: {DARK}; font-weight: 800; font-size: 1.05em; letter-spacing: 0.02em;">'
                f'Pre-release {e(ver)}, for testers</div>\n<div style="padding: 14px 20px 6px;">\n'
                '<p style="margin: 0 0 10px;"><strong>Back up your world</strong> and expect the handling and the engine sounds to keep '
                'changing until 1.0. Most wanted feedback: how the vehicles feel on your terrain, the trailers, the engine sounds, and '
-               'multiplayer. Worlds and settings from the older "Dirt Bike" versions carry over. Tell us in the comments.</p>\n</div>\n</div>')
+               'multiplayer. Tell us in the comments.</p>\n</div>\n</div>')
+
+    out.append(section(f"New in {ver}", '<div style="padding: 16px 20px 10px;">\n' + ul([
+        "<strong>Dune buggy</strong> (29 / 45 blocks/s): light, two seats, a loose tail, at home on sand.",
+        "<strong>Utility UTV</strong> (20 / 29): two seats, a 24-slot bed, and the best pull for a trailer.",
+        "<strong>Snowmobile</strong> (34 / 53 on snow): skis and a driven track. Fastest of all on snow, sure-footed on ice, slow on bare ground.",
+        "<strong>Two trailers:</strong> the utility trailer (16 slots) hitches to the ATV, golf cart, buggy, snowmobile and both UTVs; "
+        "the cargo trailer (40 slots) to the two UTVs.",
+        "<strong>Creative tab:</strong> every vehicle and trailer is in its own \"Modern Off-Road Vehicles\" tab.",
+        "<strong>Sport UTV:</strong> a spare wheel and a 6-slot tool locker replace the 16-slot cargo bed. "
+        "<strong>Golf cart:</strong> the golf bags and clubs are gone; a 6-slot cargo basket (was 12) takes their place. "
+        "Cargo already in the old slots is kept and can still be taken out.",
+        "Headlights come on a little earlier at dusk, the paint no longer shines in patches in low sun, "
+        "and a rider gets off safely if their vehicle is removed.",
+    ]) + "\n</div>"))
 
     out.append(section("Eight ways to ride", f'<div style="{GRID}">\n' + "\n".join([
         card("10-lineup.jpg", "All the vehicles and trailers", "The whole garage",
@@ -225,15 +250,6 @@ def build(img_base, links):
                        '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips</p>\n</div>\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n' + ctable + "\n</div>\n</div>\n</div>"))
 
-    out.append(section("Updating from Dirt Bike (0.500 and older)", '<div style="padding: 16px 20px 10px;">\n'
-                       '<p style="margin: 0 0 10px;">The mod was called Dirt Bike and its mod id was <code>dirtbike</code>. It is now <code>morvehicles</code>. '
-                       'Your vehicles, their cargo and your settings carry over:</p>\n'
-                       '<p style="margin: 0 0 6px;">1. Back up your world.</p>\n'
-                       '<p style="margin: 0 0 6px;">2. <strong>Delete the old <code>dirtbike</code> zip</strong> from the Mods folder. The two versions must not be installed together.</p>\n'
-                       '<p style="margin: 0 0 6px;">3. Install this version and start the world. Everything is converted on the first start.</p>\n\n'
-                       '<p style="margin: 0 0 6px;">Do not go back to the old version afterwards: the vehicles would be lost. Servers with <code>DisableAutoRemap</code> '
-                       'switched on need <code>/fixmapping applyall</code> once, then a restart.</p>\n</div>'))
-
     out.append(section("Servers and other mods", '<div style="padding: 16px 20px 10px;">\n'
                        '<p style="margin: 0 0 10px;">Physics settings are in <code>ModConfig/morvehicles.json</code>, which the server sends to every '
                        'player. The other vehicles scale with it, so a server that makes the dirt bike faster makes them faster too. '
@@ -260,7 +276,7 @@ def build(img_base, links):
 
 GITHUB = "https://github.com/jeffreyhockema/VS-ModernOffRoad"
 GITHUB_RAW = "https://raw.githubusercontent.com/jeffreyhockema/VS-ModernOffRoad/main/"
-SUMMARY = "Dirt bikes, ATV, dune buggy, UTVs, snowmobile and golf cart, with trailers: ride blocky hills like smooth dirt."
+SUMMARY = "Ride dirt bikes, ATVs, UTVs, a dune buggy, snowmobile and golf cart, and tow trailers full of cargo."
 GALLERY = [  # the images for ModDB's own image gallery, in upload order, with their captions
     ("hero.jpg", "Across the fields"),
     ("04-ride-together.jpg", "Riding together"),
