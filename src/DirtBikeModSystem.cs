@@ -34,6 +34,7 @@ namespace DirtBike
         public override void Start(ICoreAPI api)
         {
             api.RegisterEntity("EntityDirtBike", typeof(EntityDirtBike));
+            api.RegisterEntity("EntityTrailer", typeof(EntityTrailer));
             api.RegisterEntityBehaviorClass("dirtbikephysics", typeof(EntityBehaviorDirtBikePhysics));
             api.RegisterEntityBehaviorClass(EntityBehaviorVehicleStorage.Code, typeof(EntityBehaviorVehicleStorage));
             api.RegisterItemClass("ItemDirtBike", typeof(ItemDirtBike));
@@ -143,6 +144,7 @@ namespace DirtBike
         {
             capi = api;
             api.RegisterEntityRendererClass("DirtBikeRenderer", typeof(DirtBikeRenderer));
+            api.RegisterEntityRendererClass("TrailerRenderer", typeof(TrailerRenderer));
             LoadClientConfig(api);
             api.Network.GetChannel(ChannelName).SetMessageHandler<DirtBikeConfig>(OnServerConfig);
             api.Network.GetChannel(ChannelName).SetMessageHandler<ObstacleBreakMsg>(OnObstacleBreaks);

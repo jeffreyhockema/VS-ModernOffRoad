@@ -26,6 +26,8 @@ namespace DirtBike
 
         // cosmetic animation state
         double wheelAngleF, wheelAngleR;
+        /// <summary>Crawler track: how far it is between two lugs, 0..1.</summary>
+        double crawled;
         float rearWheelSpeed, steerVis;
 
         // suspension: presentation only, see SuspensionMath
@@ -38,6 +40,8 @@ namespace DirtBike
 
         readonly VehicleLights lights;
         VehicleLights.Lamps lamps;
+        /// <summary>Headlights and brake lamps of this vehicle (a trailer lights its own with them).</summary>
+        internal VehicleLights.Lamps Lamps => lamps;
         VehicleEffects effects;
 
         // sound
@@ -53,7 +57,7 @@ namespace DirtBike
             shouldSwivelFromMotion = false;
             glitchAffected = false;
 
-            wheelGround = new WheelGround(api.World);
+            wheelGround = new WheelGround(api.World, VehicleProfile.For(entity.Properties, api.Logger).CrawlerPitch > 0);
             effects = new VehicleEffects(api, bike);
             lights = modSys?.Lights;
             lamps = lights?.Register(bike);
@@ -96,6 +100,8 @@ namespace DirtBike
             effects?.Update(pose, Math.Min(dt, 0.25f), Cfg);
         }
 
+        long eventFrame = -10;
+
         void ConsumeEvents(BikePose pose)
         {
             var phys = bike.Physics;
@@ -116,8 +122,11 @@ namespace DirtBike
             {
                 float impact = bike.Estimator.LandImpact;
                 bike.Estimator.LandImpact = 0;
-                if (impact > 0) OnLanded(pose, impact, mounted);
+                // out of view until now, while its trailer kept the estimate running: that landing is long over
+                bool drawn = BikeRenderClock.Frame - eventFrame <= 1;
+                if (impact > 0 && drawn) OnLanded(pose, impact, mounted);
             }
+            eventFrame = BikeRenderClock.Frame;
         }
 
         void UpdateWheelsAndSteer(BikePose pose, float dt)
@@ -130,6 +139,8 @@ namespace DirtBike
             float wr = Math.Max(0.1f, pose.WheelRadius);
             wheelAngleF = GameMath.Mod(wheelAngleF + speed * dt / wr, GameMath.TWOPI);
             wheelAngleR = GameMath.Mod(wheelAngleR + rearWheelSpeed * dt / wr, GameMath.TWOPI);
+            float pitch = bike.Profile.CrawlerPitch / 16f;
+            if (pitch > 0) crawled = GameMath.Mod(crawled + rearWheelSpeed * dt / pitch, 1.0);
             steerVis += (pose.Steer - steerVis) * Exp1(dt, 12f);
         }
 
@@ -206,66 +217,31 @@ namespace DirtBike
 
         // ================================================================== animations
 
-        // The joints are driven by setting the frame of a permanently running animation of speed 0. Which ones exist is up to
-        // the shape (the entity json does not have to list them). ClientSide: the server never heard of them, and without the
-        // flag every animation packet for this entity would stop them.
-        static readonly string[] JointCodes =
-        {
-            "wheelspinfront", "wheelspinrear", "steer", "suspfront", "susprear", "suspfl", "suspfr", "susprl", "susprr", "lights", "brake",
-        };
-        static readonly AnimationMetaData[] JointMeta = Array.ConvertAll(JointCodes, c => new AnimationMetaData
-        {
-            Code = c, Animation = c, AnimationSpeed = 0, Weight = 1, BlendMode = EnumAnimationBlendMode.Add, ClientSide = true,
-        }.Init());
-        const int SpinF = 0, SpinR = 1, Steer = 2, SuspF = 3, SuspR = 4, SuspFL = 5, SuspFR = 6, SuspRL = 7, SuspRR = 8, LensOn = 9, BrakeOn = 10;
-
-        readonly RunningAnimation[] joints = new RunningAnimation[JointCodes.Length];
-        IAnimator jointsOf;
+        const int SpinF = 0, SpinR = 1, Steer = 2, SuspF = 3, SuspR = 4, SuspFL = 5, SuspFR = 6, SuspRL = 7, SuspRR = 8, LensOn = 9, BrakeOn = 10, Crawler = 11, Loaded = 12;
+        readonly ModelJoints joints = new ModelJoints("wheelspinfront", "wheelspinrear", "steer", "suspfront", "susprear",
+            "suspfl", "suspfr", "susprl", "susprr", "lights", "brake", "track", "loaded");
 
         void UpdateAnimations(BikePose pose)
         {
-            var am = entity.AnimManager;
-            IAnimator animator = am?.Animator;
-            if (animator == null) return;
-            if (animator != jointsOf)
-            {
-                // new animator (shape loaded or reloaded): look the joints up once; null = the shape does not have it
-                for (int i = 0; i < joints.Length; i++) joints[i] = animator.GetAnimationState(JointCodes[i]);
-                jointsOf = animator;
-            }
-            SetFrame(am, SpinF, (float)(wheelAngleF / GameMath.TWOPI * 35.0));
-            SetFrame(am, SpinR, (float)(wheelAngleR / GameMath.TWOPI * 35.0));
-            SetFrame(am, Steer, 10f + steerVis * 10f);
+            if (!joints.Begin(entity.AnimManager)) return;
+            joints.Set(SpinF, (float)(wheelAngleF / GameMath.TWOPI * 35.0));
+            joints.Set(SpinR, (float)(wheelAngleR / GameMath.TWOPI * 35.0));
+            joints.Set(Steer, 10f + steerVis * 10f);
 
             float tf = pose.TravelFront, tr = pose.TravelRear;
             double[] rise = susp.Rise;
-            SetFrame(am, SuspF, SuspensionMath.Frame(0.5 * (rise[0] + rise[1]), tf));
-            SetFrame(am, SuspR, SuspensionMath.Frame(0.5 * (rise[2] + rise[3]), tr));
-            SetFrame(am, SuspFL, SuspensionMath.Frame(rise[0], tf));
-            SetFrame(am, SuspFR, SuspensionMath.Frame(rise[1], tf));
-            SetFrame(am, SuspRL, SuspensionMath.Frame(rise[2], tr));
-            SetFrame(am, SuspRR, SuspensionMath.Frame(rise[3], tr));
+            joints.Set(SuspF, SuspensionMath.Frame(0.5 * (rise[0] + rise[1]), tf));
+            joints.Set(SuspR, SuspensionMath.Frame(0.5 * (rise[2] + rise[3]), tr));
+            joints.Set(SuspFL, SuspensionMath.Frame(rise[0], tf));
+            joints.Set(SuspFR, SuspensionMath.Frame(rise[1], tf));
+            joints.Set(SuspRL, SuspensionMath.Frame(rise[2], tr));
+            joints.Set(SuspRR, SuspensionMath.Frame(rise[3], tr));
 
-            SetFrame(am, LensOn, lamps != null && lamps.Headlights ? 1 : 0);
-            SetFrame(am, BrakeOn, lamps != null && lamps.Brake ? 1 : 0);
-        }
-
-        void SetFrame(IAnimationManager am, int joint, float frame)
-        {
-            RunningAnimation state = joints[joint];
-            if (state == null) return;
-            // Exactly the last frame is the last key frame (the blend towards the next key, which is frame 0 again, is 0
-            // there); anything above it would already turn back.
-            frame = GameMath.Clamp(frame, 0f, state.Animation.QuantityFrames - 1);
-            if (!am.ActiveAnimationsByAnimCode.ContainsKey(JointCodes[joint]))
-            {
-                // the animator resets the frame when it picks the animation up later this frame: hand it the right one
-                JointMeta[joint].StartFrameOnce = frame;
-                am.StartAnimation(JointMeta[joint]);
-            }
-            state.CurrentFrame = frame;
-            state.BlendedWeight = 1f;
-            state.EasingFactor = 1f;
+            joints.Set(LensOn, lamps != null && lamps.Headlights ? 1 : 0);
+            joints.Set(BrakeOn, lamps != null && lamps.Brake ? 1 : 0);
+            // the track has moved on by one lug after frame 10, which looks like frame 0 again
+            joints.Set(Crawler, (float)(10.0 * crawled));
+            joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
         }
 
         // ================================================================== events
@@ -298,40 +274,39 @@ namespace DirtBike
                 return;
             }
 
-            BikePose pose = bike.Pose; // after the physics window: this frame's latch
-            double dimY = entity.Pos.InternalY - entity.Pos.Y;
-
-            // Reference point. When we sit on this bike the camera and our own model are on our seat, so draw the
-            // bike relative to the render-time seat: bike and rider are then rigid by construction. Otherwise the
-            // camera. Differences are taken in double before the cast (world coordinates can be ~500000).
-            double rx, ry, rz;
-            IMountableSeat mySeat = self.MountedOn;
-            if (mySeat != null && mySeat.Entity == entity)
-            {
-                EntityPos sp = mySeat.SeatPosition;
-                rx = sp.X; ry = sp.InternalY; rz = sp.Z;
-            }
-            else
-            {
-                Vec3d cam = self.CameraPos;
-                rx = cam.X; ry = cam.Y; rz = cam.Z;
-            }
-
-            Mat4f.Identity(ModelMat);
-            Mat4f.Translate(ModelMat, ModelMat, (float)(pose.X - rx), (float)(pose.BaseY + dimY - ry), (float)(pose.Z - rz));
-            Mat4f.Mul(ModelMat, ModelMat, pose.Body.Values);
-            float size = entity.Properties.Client.Size;
-            ScaleVec[0] = ScaleVec[1] = ScaleVec[2] = size;
-            Mat4f.Scale(ModelMat, ModelMat, ScaleVec);
-            Mat4f.Translate(ModelMat, ModelMat, -0.5f, 0f, -0.5f);
-
-            Vec3d cameraPos = self.CameraPos;
-            OriginPos.Set((float)(pose.X - cameraPos.X), (float)(pose.BaseY + dimY - cameraPos.Y), (float)(pose.Z - cameraPos.Z));
+            // after the physics window: this frame's latch
+            PlaceModel(bike.Pose, entity, entity, self, ModelMat, OriginPos);
 
             if (isShadowPass)
             {
                 DoRender3DAfterOIT(dt, true);
             }
+        }
+
+        /// <summary>
+        /// Model matrix of a pose. Reference point: when we sit on <paramref name="carrier"/> the camera and our own model are
+        /// on our seat, so everything that belongs to it is drawn relative to the render-time seat: vehicle, trailer and rider
+        /// are then rigid by construction. Otherwise the camera. Differences are taken in double before the cast (world
+        /// coordinates can be ~500000).
+        /// </summary>
+        internal static void PlaceModel(BikePose pose, Entity entity, Entity carrier, EntityPlayer self, float[] modelMat, Vec3f originPos)
+        {
+            double dimY = entity.Pos.InternalY - entity.Pos.Y;
+            Vec3d cam = self.CameraPos;
+            double rx = cam.X, ry = cam.Y, rz = cam.Z;
+            IMountableSeat mySeat = self.MountedOn;
+            if (mySeat != null && carrier != null && mySeat.Entity == carrier)
+            {
+                EntityPos sp = mySeat.SeatPosition;
+                rx = sp.X; ry = sp.InternalY; rz = sp.Z;
+            }
+            Mat4f.Identity(modelMat);
+            Mat4f.Translate(modelMat, modelMat, (float)(pose.X - rx), (float)(pose.BaseY + dimY - ry), (float)(pose.Z - rz));
+            Mat4f.Mul(modelMat, modelMat, pose.Body.Values);
+            ScaleVec[0] = ScaleVec[1] = ScaleVec[2] = entity.Properties.Client.Size;
+            Mat4f.Scale(modelMat, modelMat, ScaleVec);
+            Mat4f.Translate(modelMat, modelMat, -0.5f, 0f, -0.5f);
+            originPos.Set((float)(pose.X - cam.X), (float)(pose.BaseY + dimY - cam.Y), (float)(pose.Z - cam.Z));
         }
 
         // ================================================================== sound

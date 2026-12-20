@@ -19,7 +19,12 @@ namespace DirtBike
     ///     wheelRadius: 0.4,                    // drawn tyre radius, blocks (wheel spin, lean pivot)
     ///     suspension: { front: 4.5, rear: 5 }, // travel of the model's wheels each way from ride height, model pixels (the
     ///                                          // number the shape's susp* animations were made with); missing = rigid wheels
+    ///     surfaces: { Snow: { grip: 1.15, drag: 0.3, sink: 0.04 }, ... },  // SurfaceKind rows of SurfaceMaterials this vehicle replaces
     ///     track: { front: 12, rear: 12 },      // wheel centre to centre line, model pixels (default: read from the model)
+    ///     tread: { front: 1.5, rear: 3.8 },    // half width of the tyre tracks, model pixels (default: from the wheel radius)
+    ///     crawler: { pitch: 2 },               // driven track: lug distance in model pixels (the "track" animation), see VehicleProfile.CrawlerPitch
+    ///     tow: { x: 36, y: 6, class: 2 },      // tow ball in model pixels and the largest trailer class it takes, see TowSpec
+    ///     trailer: { class, length, speed, power, jump, halfWidth, tail, height },  // this is a trailer, see TrailerSpec
     ///     lights: { ... },                     // headlights, see LightSpec
     ///     electric: true,                      // no exhaust (default: the engine block's electric flag)
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
@@ -44,8 +49,18 @@ namespace DirtBike
         public float WheelRadius = 0.35f;
         /// <summary>Wheel travel each way from ride height, model pixels (0 = rigid wheels).</summary>
         public float SuspensionFront, SuspensionRear;
-        /// <summary>Wheel centre to centre line, model pixels (0 = from the model).</summary>
-        public float TrackFront, TrackRear;
+        /// <summary>Wheel centre to centre line, model pixels (NaN = from the model).</summary>
+        public float TrackFront = float.NaN, TrackRear = float.NaN;
+        /// <summary>Half width of the tracks left on the ground, model pixels (0 = from the wheel radius).</summary>
+        public float TreadFront, TreadRear;
+        /// <summary>Lug distance of a crawler track in model pixels; 0 = the vehicle has wheels. With one the front runs on skis.</summary>
+        public float CrawlerPitch;
+        /// <summary>Surfaces that this vehicle rides differently, by SurfaceKind (null = none).</summary>
+        public SurfaceProps?[] Surfaces;
+        /// <summary>The tow ball, null when it cannot pull anything.</summary>
+        public TowSpec Tow;
+        /// <summary>Set when this is a trailer itself.</summary>
+        public TrailerSpec Trailer;
         public LightSpec Lights = new LightSpec();
         /// <summary>Battery electric: no exhaust smoke, no fuel smell.</summary>
         public bool Electric;
@@ -85,7 +100,12 @@ namespace DirtBike
             JsonObject su = v["suspension"];
             p.SuspensionFront = su["front"].AsFloat(0); p.SuspensionRear = su["rear"].AsFloat(0);
             JsonObject tr = v["track"];
-            p.TrackFront = tr["front"].AsFloat(0); p.TrackRear = tr["rear"].AsFloat(0);
+            p.TrackFront = tr["front"].AsFloat(float.NaN); p.TrackRear = tr["rear"].AsFloat(float.NaN);
+            p.TreadFront = v["tread"]["front"].AsFloat(0); p.TreadRear = v["tread"]["rear"].AsFloat(0);
+            p.CrawlerPitch = Math.Max(0, v["crawler"]["pitch"].AsFloat(0));
+            p.Surfaces = ReadSurfaces(v["surfaces"], code, log);
+            p.Tow = TowSpec.Read(v["tow"]);
+            p.Trailer = TrailerSpec.Read(v["trailer"]);
             p.Lights = LightSpec.Read(v["lights"], code, log);
             JsonObject ex = v["exhaust"];
             if (ex.Exists)
@@ -99,6 +119,26 @@ namespace DirtBike
             p.Camera = CameraSpec.Read(v["camera"]);
             p.Storage = StorageSpec.Read(v["storage"], code, log);
             return p;
+        }
+
+        static SurfaceProps?[] ReadSurfaces(JsonObject o, string code, ILogger log)
+        {
+            if (o == null || !o.Exists || !(o.Token is JObject jo)) return null;
+            var rows = new SurfaceProps?[Enum.GetValues(typeof(SurfaceKind)).Length];
+            foreach (KeyValuePair<string, JToken> kv in jo)
+            {
+                if (!Enum.TryParse(kv.Key, true, out SurfaceKind kind) || !Enum.IsDefined(typeof(SurfaceKind), kind))
+                {
+                    log?.Warning("[dirtbike] {0}: vehicle.surfaces has no surface '{1}'; ignored.", code, kv.Key);
+                    continue;
+                }
+                JsonObject r = o[kv.Key];
+                SurfaceProps s = SurfaceMaterials.RowOf(kind);
+                s.Grip = r["grip"].AsFloat(s.Grip); s.Drag = r["drag"].AsFloat(s.Drag);
+                s.Sink = r["sink"].AsFloat(s.Sink); s.Roughness = r["roughness"].AsFloat(s.Roughness);
+                rows[(int)kind] = s;
+            }
+            return rows;
         }
 
         static EngineSpec ReadEngine(JsonObject e, string code, ILogger log)
@@ -161,6 +201,13 @@ namespace DirtBike
         {
             foreach (var (f, v) in scale) f.SetValue(t, (float)f.GetValue(t) * v);
             foreach (var (f, v) in set) f.SetValue(t, v);
+            t.Surfaces = Surfaces;
+            if (Trailer != null)
+            {
+                // a trailer has no ride model; its size is what placing one looks at (ItemDirtBike)
+                t.NoseOffset = Trailer.Length; t.TailOffset = -Trailer.Tail;
+                t.FootprintHalfWidth = Trailer.HalfWidth; t.ChassisHeight = Trailer.Height;
+            }
             // keep the invariants the config clamps guarantee
             if (t.JumpMaxVelocity < t.JumpMinVelocity) t.JumpMaxVelocity = t.JumpMinVelocity;
             if (t.MomentumStepHeight < t.StepHeight) t.MomentumStepHeight = t.StepHeight;
@@ -189,6 +236,45 @@ namespace DirtBike
             s.LookUp = c["lookUp"].AsFloat(0);
             s.LookAhead = c["lookAhead"].AsFloat(0);
             s.MinDistance = Math.Max(1.5f, c["minDistance"].AsFloat(s.MinDistance));
+            return s;
+        }
+    }
+
+    /// <summary>The tow ball of a vehicle type: where it is (blocks in vehicle space: forward, up) and which trailers fit.</summary>
+    public sealed class TowSpec
+    {
+        public float Fwd, Up;
+        /// <summary>1 = the light utility trailer, 2 = also the big cargo trailer.</summary>
+        public int Class;
+
+        public static TowSpec Read(JsonObject c)
+        {
+            if (c == null || !c.Exists) return null;
+            return new TowSpec { Fwd = (8 - c["x"].AsFloat(24)) / 16f, Up = c["y"].AsFloat(6) / 16f, Class = c["class"].AsInt(1) };
+        }
+    }
+
+    /// <summary>What makes an entity type a trailer (EntityTrailer). The origin of its model (x = 8) is the axle. Blocks.</summary>
+    public sealed class TrailerSpec
+    {
+        /// <summary>The smallest tow ball it needs.</summary>
+        public int Class = 1;
+        /// <summary>Axle to coupler.</summary>
+        public float Length = 1.85f;
+        public float CouplerHeight = 0.375f;
+        /// <summary>Shares of the vehicle's top speed, engine force and jump that are left while it pulls this.</summary>
+        public float Speed = 1, Power = 1, Jump = 1;
+        public float HalfWidth = 0.75f, Tail = 0.85f, Height = 1.15f;
+
+        public static TrailerSpec Read(JsonObject c)
+        {
+            if (c == null || !c.Exists) return null;
+            var s = new TrailerSpec();
+            s.Class = c["class"].AsInt(s.Class);
+            s.Length = Math.Max(0.5f, c["length"].AsFloat(s.Length));
+            s.CouplerHeight = c["couplerHeight"].AsFloat(s.CouplerHeight);
+            s.Speed = c["speed"].AsFloat(s.Speed); s.Power = c["power"].AsFloat(s.Power); s.Jump = c["jump"].AsFloat(s.Jump);
+            s.HalfWidth = c["halfWidth"].AsFloat(s.HalfWidth); s.Tail = c["tail"].AsFloat(s.Tail); s.Height = c["height"].AsFloat(s.Height);
             return s;
         }
     }

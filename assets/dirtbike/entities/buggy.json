@@ -1,0 +1,108 @@
+{
+	code: "buggy",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 380,
+	hitboxSize: { x: 1.5, y: 1.6 },
+	selectionBoxSize: { x: 3.0, y: 1.7 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Dune buggy: light, rear engine, loose tail. Quick and playful, happiest on sand, where the fat rear tyres float.
+		vehicle: {
+			scale: {
+				MaxSpeed: 1.05, BoostMaxSpeed: 1.03,
+				Acceleration: 1.1, BoostAcceleration: 1.05,
+				EnginePower: 1.15, BoostEnginePower: 1.1,
+				JumpMaxVelocity: 0.95,
+				TurnRateLowSpeed: 0.95, TurnRateHighSpeed: 1.0,
+				LateralGripBoost: 0.85,
+				MaxSlipAngleDegrees: 1.6,
+				SideForceCoefficient: 0.46,
+				RideSmoothness: 0.9,
+				SuspensionTravel: 1.2, SuspensionFrequency: 0.9,
+				AirPitchAuthority: 0.75, AirPitchResponse: 0.9
+			},
+			set: {
+				WheelFront: 1.05, WheelRear: -1.0,
+				NoseOffset: 1.55, TailOffset: -1.5,
+				FootprintHalfWidth: 0.8,
+				ChassisHeight: 1.6, MinHeadroom: 1.5,
+				CgHeight: 0.3, WheelieMaxDegrees: 10,
+				LeanFactor: -0.12,
+				CrossSlopeTilt: 0.95,
+				MinGrip: 0.5
+			},
+			// the paddle tyres on sand (instead of an ordinary tyre's values, src/SurfaceMaterials.cs)
+			surfaces: {
+				Sand: { grip: 1.05, drag: 0.4, sink: 0.04 }
+			},
+			wheelRadius: 0.375,
+			camera: { distance: 1.0, height: 0.45, lookUp: 0.3, minDistance: 3.4 },
+			suspension: { front: 3, rear: 3.5 },
+			lights: { color: "#ffe2b0" },
+			tow: { x: 36, y: 6, class: 1 },
+			exhaust: { x: 35, y: 13, z: 11.1 },
+			// 1600 cc air-cooled flat four, firing 1-4-3-2 every half turn into one short stinger
+			// (tools/esim/engines/boxer1600.mr, rendered by tools/esim_engine.py), four long gears
+			engine: {
+				sounds: "dirtbike:sounds/engine/buggy/",
+				stroke: 4, idle: 900, redline: 5800, crossfade: 0.3,
+				on: [1200, 1600, 2150, 2900, 3800, 4700, 5600],
+				off: [1200, 1800, 2700, 3900, 5200],
+				xfadeOn: [0.01, 0.01, -0.01, -0.00, 0.05, 0.00], xfadeOnRatio: [1.24, 1.23, 1.24, 1.22, 1.15, 1.13],
+				xfadeOff: [0.17, 0.02, 0.00, 0.04, 0.03], xfadeOffRatio: [0.63, 1.49, 1.44, 1.39, 1.28],
+				xfadeLoad: [-0.42, 0.38, 0.26, -0.15, 0.08, -0.10, -0.13], xfadeLoadRatio: [0.36, 0.44, 0.35, 0.41, 0.46, 0.52, 0.46],
+				gears: [0.28, 0.48, 0.74, 1.06],
+				shiftTime: 0.14, popRate: 0.8, pops: 16, starts: 3, startTime: 1.8
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
+					attributes: { riderPos: { x: 0.05, y: 0.11, z: 0.369 }, animation: "sitidle2" }
+				},
+				{
+					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.45,
+					attributes: { riderPos: { x: 0.05, y: 0.11, z: -0.369 }, animation: "sitidle2" }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "dirtbike:entity/buggy" },
+		textures: {
+			"paint": { base: "dirtbike:entity/vehicle/buggy-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" }
+		],
+		animations: [
+			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "seatable" }
+		]
+	},
+	sounds: { }
+}

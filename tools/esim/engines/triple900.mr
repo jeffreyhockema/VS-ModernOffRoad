@@ -1,0 +1,231 @@
+// Utility UTV: 900 cc (72 x 73.7 mm) liquid-cooled triple with the manners of a small diesel: 120-degree crank, firing 1-3-2
+// every 240 degrees, a heavy crank and flywheel, short low-lift cams, high compression, little breathing (done by 3800 rpm)
+// and a big, tight silencer. Engine Simulator burns a spark-lit charge, so the injection knock is added by
+// tools/esim_engine.py (mech.knock). For the headless renderer in tools/esim (Engine Simulator by AngeTheGreat, MIT).
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+
+label cycle(2 * 360 * units.deg)
+label fire3((1.0 / 3) * cycle)      // the order is 1-3-2: the crank angle at which cylinders 3 and 2 fire
+label fire2((2.0 / 3) * cycle)
+
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+    output wire3: ignition_wire();
+}
+
+private node triple900_camshafts {
+    input intake_lobe;
+    input exhaust_lobe;
+    input intake_center: 108 * units.deg;
+    input exhaust_center: 110 * units.deg;
+    input base_radius: 600 * units.thou;
+    output intake_cam: _intake;
+    output exhaust_cam: _exhaust;
+
+    camshaft_parameters params(advance: 0 * units.deg, base_radius: base_radius)
+    camshaft _intake(params, lobe_profile: intake_lobe)
+    camshaft _exhaust(params, lobe_profile: exhaust_lobe)
+
+    label rot360(360 * units.deg)
+    _exhaust
+        .add_lobe(rot360 - exhaust_center + 0 * units.deg)
+        .add_lobe(rot360 - exhaust_center + fire2)
+        .add_lobe(rot360 - exhaust_center + fire3)
+    _intake
+        .add_lobe(rot360 + intake_center + 0 * units.deg)
+        .add_lobe(rot360 + intake_center + fire2)
+        .add_lobe(rot360 + intake_center + fire3)
+}
+
+public node triple900 {
+    alias output __out: engine;
+    input rev_limit: 3900 * units.rpm;
+    input exhaust_ir: ir_lib.minimal_muffling_02;     // tools/esim_engine.py passes each vehicle's own
+
+    engine engine(
+        name: "900 utility triple (utility UTV)",
+        starter_torque: 80 * units.lb_ft,
+        starter_speed: 350 * units.rpm,
+        redline: 3800 * units.rpm,
+        fuel: fuel(
+            max_burning_efficiency: 1.0,
+            max_turbulence_effect: 3.0,
+            max_dilution_effect: 1000.0,
+            burning_efficiency_randomness: 0.2
+        ),
+        hf_gain: 0.00121,
+        noise: 0.229,
+        jitter: 0.42,
+        simulation_frequency: 36000
+    )
+
+    wires wires()
+
+    crankshaft c0(
+        throw: 73.7 * units.mm / 2,
+        flywheel_mass: 18 * units.lb,
+        mass: 22 * units.lb,
+        friction_torque: 9.0 * units.lb_ft,
+        moment_of_inertia: 0.22986844776863666 * 0.55,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: constants.pi / 2
+    )
+
+    rod_journal rj0(angle: 0.0 * units.deg)
+    rod_journal rj1(angle: fire2)
+    rod_journal rj2(angle: fire3)
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+        .add_rod_journal(rj2)
+
+    piston_parameters piston_params(
+        mass: 430 * units.g,
+        compression_height: 1.0 * units.inch,
+        wrist_pin_position: 0.0,
+        displacement: 0.0
+    )
+
+    connecting_rod_parameters cr_params(
+        mass: 450 * units.g,
+        moment_of_inertia: 0.0018,
+        center_of_mass: 0.0,
+        length: 128 * units.mm
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: 72.0 * units.mm,
+        deck_height: 73.7 * units.mm / 2 + 128 * units.mm + 1.0 * units.inch
+    )
+
+    intake intake(
+        plenum_volume: 2.5 * units.L,
+        plenum_cross_section_area: 12.0 * units.cm2,
+        intake_flow_rate: k_carb(200.0),
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.9972,
+        velocity_decay: 0.5
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(260.0),
+        primary_tube_length: 16.0 * units.inch,
+        primary_flow_rate: k_carb(170.0),
+        velocity_decay: 0.5,
+        volume: 10.0 * units.L
+    )
+
+    exhaust_system exhaust0(
+        es_params,
+        audio_volume: 1.0,
+        impulse_response: exhaust_ir
+    )
+
+    cylinder_bank b0(bank_params, angle: 0 * units.deg)
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1,
+            primary_length: 0.0 * units.inch,
+            sound_attenuation: 1.0
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire2,
+            primary_length: 3.0 * units.inch,
+            sound_attenuation: 0.93
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire3,
+            primary_length: 6.0 * units.inch,
+            sound_attenuation: 0.88
+        )
+
+    engine.add_cylinder_bank(b0)
+    engine.add_crankshaft(c0)
+
+    harmonic_cam_lobe intake_lobe(
+        duration_at_50_thou: 200 * units.deg,
+        gamma: 1.0,
+        lift: 290 * units.thou,
+        steps: 100
+    )
+
+    harmonic_cam_lobe exhaust_lobe(
+        duration_at_50_thou: 204 * units.deg,
+        gamma: 1.0,
+        lift: 290 * units.thou,
+        steps: 100
+    )
+
+    triple900_camshafts camshaft(intake_lobe: intake_lobe, exhaust_lobe: exhaust_lobe)
+
+    b0.set_cylinder_head(
+        generic_small_engine_head(
+            chamber_volume: 26 * units.cc,
+            intake_camshaft: camshaft.intake_cam,
+            exhaust_camshaft: camshaft.exhaust_cam,
+            flow_attenuation: 1.1,
+            intake_runner_cross_section_area: 8.5 * units.cm2,
+            exhaust_runner_cross_section_area: 7.5 * units.cm2
+        )
+    )
+
+    function timing_curve(1000 * units.rpm)
+    timing_curve
+        .add_sample(0000 * units.rpm, 10 * units.deg)
+        .add_sample(1000 * units.rpm, 12 * units.deg)
+        .add_sample(2000 * units.rpm, 18 * units.deg)
+        .add_sample(3000 * units.rpm, 24 * units.deg)
+        .add_sample(5000 * units.rpm, 26 * units.deg)
+
+    engine.add_ignition_module(
+        ignition_module(timing_curve: timing_curve, rev_limit: rev_limit, limiter_duration: 0.09 * units.sec)
+            .connect_wire(wires.wire1, 0.0 * units.deg)
+            .connect_wire(wires.wire2, fire2)
+            .connect_wire(wires.wire3, fire3))
+}
+
+public node triple900_transmission {
+    alias output __out: transmission;
+    // a CVT in the game (one ratio here: the renders hold the crank on the dyno or rev it free, never in gear)
+    transmission transmission(max_clutch_torque: 140 * units.lb_ft)
+    transmission.add_gear(2.0)
+}
+
+public node triple900_vehicle {
+    alias output __out:
+        vehicle(
+            mass: 800 * units.kg,
+            drag_coefficient: 0.6,
+            cross_sectional_area: (55 * units.inch) * (55 * units.inch),
+            diff_ratio: 3.0,
+            tire_radius: 13 * units.inch,
+            rolling_resistance: 200 * units.N
+        );
+}
+
+public node main {
+    set_engine(triple900())
+    set_transmission(triple900_transmission())
+    set_vehicle(triple900_vehicle())
+}

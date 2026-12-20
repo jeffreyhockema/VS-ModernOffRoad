@@ -14,10 +14,10 @@ namespace DirtBike
         const double HalfPatch = 0.35;
         readonly VoxelTerrain terrain;
 
-        public WheelGround(IWorldAccessor world)
+        public WheelGround(IWorldAccessor world, bool onSnow = false)
         {
             // own instance: the ride model's terrain belongs to the physics tick
-            terrain = new VoxelTerrain(world) { AllowWater = false, ReachUp = 0.9, KeepTicks = 15 };
+            terrain = new VoxelTerrain(world) { AllowWater = false, ReachUp = 0.9, KeepTicks = 15, OnSnow = onSnow };
         }
 
         /// <summary>Once per frame, before the queries.</summary>

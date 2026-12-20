@@ -57,6 +57,9 @@ namespace DirtBike
         }
 
         public bool PassThroughLeaves { get; set; }
+        /// <summary>Skis and a track: the ground is the drawn top of the snow. Everything else goes as deep as a foot does (the
+        /// collision box: 2 px into a snow block, 10 px into the thickest loose layer). Set it before the first query.</summary>
+        public bool OnSnow { get; set; }
         public bool AllowWater { get; set; }
         /// <summary>0..1 blend from Hard (0) to the full material table (1).</summary>
         public float TerrainEffect { get; set; } = 1f;
@@ -299,7 +302,7 @@ namespace DirtBike
                 // (ObstacleField) gives them resistance instead
                 if (s != null && s.Id != 0 && !(leavesPass && ObstacleClassifier.PassThrough(s, ba, pos)))
                 {
-                    Cuboidf[] boxes = s.GetCollisionBoxes(ba, pos);
+                    Cuboidf[] boxes = OnSnow && IsSnow(s) ? s.GetSelectionBoxes(ba, pos) : s.GetCollisionBoxes(ba, pos);
                     if (boxes != null && boxes.Length > 0) AddBlockSpans(ci, y, s, boxes);
                 }
 
@@ -331,6 +334,9 @@ namespace DirtBike
             }
             cols[ci].Hi = y - 1;
         }
+
+        static bool IsSnow(Block b) => b.BlockMaterial == EnumBlockMaterial.Snow && b.Code?.Path is string p
+            && (p.StartsWith("snowlayer", StringComparison.Ordinal) || p.StartsWith("snowblock", StringComparison.Ordinal));
 
         void AddBlockSpans(int ci, int y, Block block, Cuboidf[] boxes)
         {

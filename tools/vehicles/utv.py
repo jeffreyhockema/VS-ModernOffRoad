@@ -1,5 +1,5 @@
 """Sport side-by-side (UTV), 1000 cc turbo class: long-travel A-arms in front, trailing arms with radius rods behind,
-caged two-seat cockpit, open engine bay under the cargo bed.
+caged two-seat cockpit, open engine bay under a short bed with the spare wheel and one small locker.
 
 All points are written as P(x, y, h): h = distance from the centre plane towards the vehicle's left (+Z); `sym=True` adds the
 right-hand twin. Axles at x = -10.4 and 25.6, ride height y = 6, wheels 10.5 px out."""
@@ -11,10 +11,13 @@ from vkit import comps as C
 from vkit import mats as M
 from vkit import skin as K
 from vkit.shape import Part, arm_angle, rot, Vehicle
+from vehicles.hitch import tow_ball
 
 TRAVEL_F, TRAVEL_R = 5.0, 5.5          # = vehicle.suspension in assets/dirtbike/entities/utv.json
 FX, RX, WY, WH, WR = -10.4, 25.6, 6.0, 10.5, 6.0
 LOCK = 24
+SPARE, SPARE_LEAN = (25.5, 22.55), 70.0   # spare wheel: centre x, y and its plane's angle to the ground
+TOW = 34.8                             # tow ball x = vehicle.tow in the entity json
 DRIVER = 6.16                          # seat centre, h
 HAND = (3.75, 16.2)                    # the hands of the sitidle2 pose, x / y
 
@@ -61,7 +64,6 @@ CORE = M.Mat("core", (60, 62, 66), pattern=M.fins(0.5, 0.45, 1, 0.5), grain=0.06
 CARBON = M.Mat("carbon", (66, 69, 76), grain=0.02, mottle=0.02, edge=0.14, reflect="mild",
                pattern=lambda c: np.where((np.floor(c.st[:, 0] / 0.5) + np.floor(c.st[:, 1] / 0.5)) % 2 < 1, 0.82, 1.16))
 BELT = M.Mat("belt", (176, 38, 34), pattern=lambda c: np.where((c.st.min(1) / 0.25) % 1 < 0.5, 0.88, 1.06), grain=0.04, edge=0.06, dirt=0.4)
-CANVAS = M.Mat("canvas", (138, 124, 90), grain=0.07, mottle=0.10, edge=0.12, dirt=0.6)
 REDCAN = M.Mat("redcan", (176, 34, 28), grain=0.04, edge=0.2, wear=0.08, dirt=0.6)
 SMOKE = M.GLASS.but(name="smoke", color=(150, 168, 182))
 SEAT = M.SEAT.but(name="pleats", pattern=_pads, color=(92, 94, 101))
@@ -673,6 +675,14 @@ def rear_frame(b):
     for h in (5.2, 7.75):
         b.box(P(18.1, 16.8, h), P(19.7, 18.9, h + .22), CAGE, sym=True, name="shocktab")
     b.beam(P(33.2, 9.9, .9), P(34.1, 9.4, .9), .3, .7, REDCAN, name="towhook")
+    # receiver hung between the lower cross tube and the bumper
+    b.tube(P(29.6, 6.55, -3.6), P(29.6, 6.55, 3.6), .45, CAGE, sides=4, name="hitchcross")
+    for h in (-.8, .8):
+        b.beam(P(28.9, 5.9, h), P(30.2, 5.9, h), .26, 1.5, M.DARKMETAL, name="hitchear")
+    b.tube(P(32.2, 5.4, .75), P(33.2, 9.9, 2.2), .34, CAGE, sides=4, sym=True, name="hitchstay")
+    for h in (-1.1, 1.1):
+        b.box(P(31.2, 4.5, h - .3), P(31.45, 5.3, h + .3), M.STEEL, name="chainloop")
+    tow_ball(b, TOW, (28.9, 32.9), 5.15)
 
 
 def engine(b):
@@ -834,29 +844,64 @@ def lights(b, on):
     b.box(c + [.2, -1.6, -.3], c + [.8, -.8, .3], M.DARKMETAL, sym=True, name="cubefoot")
 
 
-def cargo(b):
-    """Strapped-down gear: a hard case, a fuel can, a bedroll."""
-    k = BLK.but(name="case", color=(52, 54, 60))
-    b.box(P(21.6, 16.2, -6.2), P(26.4, 19.2, 1.2), k, name="case")
-    b.box(P(21.45, 19.15, -6.35), P(26.55, 20.5, 1.35), M.PAINT.but(name="caselid", dirt=.5, graphics=lambda c: np.where(np.abs((c.P[:, 2] - 5.5)) < .5, 2, 0)), name="caselid")
-    for h in (-4.6, -.4):
-        b.box(P(26.4, 18.5, h - .35), P(26.75, 19.9, h + .35), M.STEEL, name="clasp")
-        b.box(P(21.35, 16.3, h - .9), P(26.68, 20.6, h - .55), BELT, name="strap")
-    jerry = REDCAN.but(name="can", pattern=lambda c: np.where(np.abs(np.abs(c.st[:, 0] / c.size[0] - .5) - np.abs(c.st[:, 1] / c.size[1] - .5)) < .07, .7, 1.0))
-    b.box(P(21.8, 16.2, 2.4), P(25.6, 21.0, 5.4), jerry, name="fuelcan")
-    b.box(P(22.6, 21.2, 3.5), P(24.8, 21.8, 4.3), REDCAN, name="canhandle")
-    for x in (22.7, 24.5):
-        b.box(P(x - .2, 20.9, 3.55), P(x + .2, 21.4, 4.25), REDCAN, name="canhandle")
-    b.cyl(P(25.3, 21.0, 3.9), (.6, 1, 0), .5, 1.0, BLK, sides=8, name="canspout")
-    def straps(c):
-        o = np.full((len(c.P), 3), np.nan)
-        h = np.abs(np.abs(c.P[:, 2] - 8) - 3.6)
-        o[h < .5] = (70, 60, 40)
-        o[h < .36] = (176, 38, 34)
-        return 1 + .10 * np.sin(c.P[:, 2] * 2.2), o
-    roll = CANVAS.but(name="roll", pattern=straps)
-    end = CANVAS.but(name="rollend", pattern=lambda c: np.where((np.hypot(c.P[:, 0] - 29.8, c.P[:, 1] - 18.0) / .6) % 1 < .35, .6, 1.05))
-    b.cyl(P(29.8, 18.0, 0), "z", 1.75, 12.2, roll, cap=end, sides=12, name="bedroll")
+def spare(b, w):
+    """Full-size spare leaning against the cage: copies of the road wheel w (they share its texture), outside to the rear."""
+    al = math.radians(SPARE_LEAN)
+    u, n = np.array([-math.cos(al), math.sin(al), 0]), np.array([math.sin(al), math.cos(al), 0])      # up along the wheel, its axle
+    c, Q = P(*SPARE), np.stack([np.array([0, 0, -1.0]), u, n], 1)
+    for p in w.parts:
+        if p.mat.name != "disc":
+            q = p.copy(p.name + "Spare")
+            q.c, q.R = c + Q @ (p.c - w.pivot), Q @ p.R
+            b.parts.append(q)
+
+    def at(a, o, h=0.0):
+        return c + u * a + n * o + np.array([0, 0, h])
+    # carrier behind it: a plate on two legs, the hub bolted on with a big wing nut
+    for h in (-1.6, 1.6):
+        b.tube(P(21.6, 16.2, h * 1.3), at(.2, -2.0, h * .5), .36, CAGE, sides=4, name="carrierleg")
+    b.beam(at(-1.2, -1.75), at(1.2, -1.75), 2.4, .4, M.DARKMETAL, up=tuple(n), name="carrierplate")
+    b.cyl(at(0, .6), n, .42, 3.6, M.STEEL, sides=8, name="carrierbolt")
+    b.cyl(at(0, 2.2), n, .8, .5, pop("wingnut", dirt=.2), sides=4, name="wingnut")
+    b.beam(at(-1.5, 2.3), at(1.5, 2.3), .5, .4, pop("wingnut", dirt=.2), up=tuple(n), name="wingnut")
+    # two ratchet straps over the tyre, clear of the rim
+    for s in (-1, 1):
+        h = s * 4.25
+        r = math.sqrt(WR ** 2 - h ** 2) + .12
+        pts = [P(21.5, 16.2, h), at(r * .55, -2.5, h), at(r - .1, -2.2, h), at(r + .06, -1.0, h), at(r + .06, 1.0, h), at(r - .1, 2.2, h), at(r * .55, 2.48, h), at(-r * .8, 2.48, h), P(29.35, 16.3, h)]
+        b.path(pts, .95, BELT, h=.14, name="strap", skip=("east", "west", "down"))
+        b.beam(at(-.9, 2.62, h), at(.9, 2.62, h), 1.2, .34, M.STEEL, up=tuple(n), name="ratchet")
+        b.beam(at(.1, 2.85, h), at(1.1, 2.95, h), .8, .22, BLK, up=tuple(n), name="ratchetgrip")
+
+
+def locker(b):
+    """Hard-shell tool locker at the rear edge, the only storage: latches and handle above the tailgate."""
+    x0, x1, h, y0, ys, y1 = 29.7, 32.96, 5.7, 16.2, 19.75, 21.25
+    shell = BLK.but(name="locker", color=(58, 60, 66), pattern=lambda c: np.where((np.abs(c.n[1]) < .5) & ((c.P[:, 2] / 1.5) % 1 < .16), .68, 1.0))
+    b.box(P(x0, y0, -h), P(x1, ys, h), shell, name="locker")
+    b.box(P(x0 - .1, ys - .28, -h - .12), P(x1 + .1, ys + .06, h + .12), BLK, name="lockerseam")
+
+    def lid(c):
+        g = np.zeros(len(c.P), int)
+        e = np.abs(c.P[:, 2] - 8)
+        g[(e > 4.15) & (e < 4.75)] = 2
+        if c.n[1] > .9:
+            g[(e < 3.85) & (c.P[:, 0] > x0 + .5) & (c.P[:, 0] < x1 - .4)] = 6
+            m = M.text_mask("TOOLS")
+            g[M.stamp(m, (x0 + .75, 0, 8 + m.shape[1] * .18), (0, 0, -1), (1, 0, 0), .36)(c)] = 5
+        return g
+    m = M.PAINT.but(name="lockerlid", dirt=.4, wear=.03, density=2 / .36, asym=True, graphics=lid)
+    b.box(P(x0 - .08, ys, -h - .1), P(x1 + .14, y1 - .35, h + .1), m, name="lockerlid")
+    b.box(P(x0 + .22, y1 - .4, -h + .2), P(x1 - .16, y1, h - .2), m, name="lockerlid")
+    for e in (-h - .02, h + .02):                             # corner guards
+        for x in (x0 + .1, x1 - .04):
+            b.box(P(x - .3, y0, e - .22), P(x + .3, ys - .25, e + .22), M.DARKMETAL, name="lockercorner")
+    for s in (-1, 1):
+        b.box(P(x1 - .05, ys - .32, s * 3.4 - .62), P(x1 + .2, ys + .95, s * 3.4 + .62), M.DARKMETAL, name="latchplate")
+        b.box(P(x1 + .1, ys - .28, s * 3.4 - .38), P(x1 + .42, ys + .7, s * 3.4 + .38), M.CHROME, name="latch")
+        b.box(P(x1 + .3, ys + .42, s * 3.4 - .5), P(x1 + .5, ys + .68, s * 3.4 + .5), M.STEEL, name="latchbail")
+        b.box(P(x1 + .06, ys + .3, s * 1.15 - .16), P(x1 + .5, ys + .62, s * 1.15 + .16), M.DARKMETAL, name="handlefoot")
+    b.box(P(x1 + .34, ys + .26, -1.35), P(x1 + .6, ys + .66, 1.35), M.RUBBER, name="handle")
 
 
 def build():
@@ -876,9 +921,10 @@ def build():
     seat(b, -1)
     cockpit(b, v)
     lights(b, on)
-    cargo(b)
+    locker(b)
 
     fp, rp = front_corner(v), rear_corner(v)
+    spare(b, v.find("WheelRL"))
     for r in [g for g in v.roots if g.name.endswith(("FL", "RL"))]:
         v.mirror(r, lambda n: n.replace("FL", "FR").replace("RL", "RR"))
     for s in ("FL", "FR"):

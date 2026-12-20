@@ -2,7 +2,7 @@
 
     python tools/moddb/portraits.py [names]
 
-Writes docs/moddb/img/11-dirtbike.jpg .. 15-golfcart.jpg (1280x720), and 10-lineup.jpg from lineup.png if that exists."""
+Writes docs/moddb/img/11-dirtbike.jpg .. 20-cargotrailer.jpg (1280x720), and 10-lineup.jpg from lineup.png if that exists."""
 import os
 import subprocess
 import sys
@@ -12,7 +12,9 @@ from PIL import Image
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 IMG = os.path.join(REPO, "docs", "moddb", "img")
 SHOTS = {"dirtbike": ("11", "blue", "hero", "1.35"), "enduro": ("12", "orange", "hero", "1.25"), "atv": ("13", "red", "hero", "1.2"),
-         "utv": ("14", "green", "hero", "1.3"), "golfcart": ("15", "yellow", "hero", "1.1")}
+         "utv": ("14", "green", "hero", "1.3"), "golfcart": ("15", "yellow", "hero", "1.1"),
+         "buggy": ("16", "orange", "hero", "1.2"), "farmutv": ("17", "green", "hero", "1.2"), "snowmobile": ("18", "blue", "hero", "1.2"),
+         "trailer": ("19", "red", "hero", "1.2"), "cargotrailer": ("20", "green", "hero", "1.2")}
 
 for n in sys.argv[1:] or SHOTS:
     num, color, view, zoom = SHOTS[n]

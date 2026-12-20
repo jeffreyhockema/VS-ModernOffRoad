@@ -116,6 +116,11 @@ ENGINES = {
         seed=11,
     ),
 }
+# the dune buggy's gear change: a car's transaxle behind the seats with a long shift linkage, so lower and looser than the
+# ATV's, with the rod's rattle following; its loudness reference is the ATV's (its engine is as loud)
+ENGINES["buggy"] = dict(
+    ENGINES["atv"], seed=17,
+    shift=dict(modes=((95, 0.06, 1.0), (240, 0.035, 0.9), (640, 0.016, 0.5), (1500, 0.007, 0.35)), second=0.035, noise=0.05))
 
 
 # ====================================================================== filters

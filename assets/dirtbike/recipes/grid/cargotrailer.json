@@ -1,0 +1,28 @@
+[
+	{
+		// The big box: three iron plates, planks and two nails and strips. No temporal gear. The leather color picks the paint job.
+		ingredientPattern: "PLP,WWW,NPN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "dirtbike:cargotrailer-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "PLP,WWW,NPN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "dirtbike:cargotrailer-red" }
+	}
+]

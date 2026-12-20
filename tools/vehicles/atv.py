@@ -8,11 +8,13 @@ from vkit import comps as C
 from vkit import mats as M
 from vkit import skin as K
 from vkit.shape import Part, Vehicle, arm_angle, arm_angle_x, euler, rot, v3
+from vehicles.hitch import tow_ball
 
 XF, XR, R = 8 - 16 * 0.62, 8 + 16 * 0.60, 4.8       # axles, tyre radius
 ZW = 15.4                                           # left wheel centre (7.4 from the centre line)
 TRAVEL_F, TRAVEL_R = 3.0, 3.0
 LOCK = 27
+TOW = 25.0                                          # tow ball x = vehicle.tow in the entity json
 
 # ------------------------------------------------------------------ front suspension hard points, left side (x, y, z)
 KING = (XF, R, 14.1)                                # steering axis
@@ -304,6 +306,15 @@ def chassis(b):
     b.box((5.7, 5.1, 3.4), (6.7, 5.45, 4.8), M.DARKMETAL, name="pedalpad")
     # grab bar
     pipe([(20.8, 13.6, 9.8), (22.6, 13.0, 10.8), (24.0, 13.2, 11.2), (24.5, 13.7, 10.4), (24.5, 13.7, 8.0)], .6, T, "grab")
+    # drop hitch: hangs from the end of the subframe behind the axle, braced forwards above it (the axle swings in between)
+    pipe([(21.8, 14.4, 9.35), (22.5, 11.0, 9.2), (22.9, 7.2, 8.75), (22.9, 4.6, 8.75)], .56, F, "drop")
+    pipe([(18.3, 12.5, 9.75), (21.2, 9.6, 9.3), (22.8, 7.4, 8.8)], .46, F, "dropbrace")
+    b.tube((22.5, 10.9, 6.7), (22.5, 10.9, 9.3), .26, F, sides=4, name="dropcross")
+    b.box((22.72, 4.35, 7.1), (23.0, 7.3, 8.9), M.DARKMETAL, name="dropplate")
+    for y in (6.5, 4.75):
+        for z in (7.42, 8.58):
+            b.box((22.95, y - .15, z - .15), (23.12, y + .15, z + .15), M.STEEL, name="dropbolt")
+    tow_ball(b, TOW, (22.5, 23.75), 4.95)
 
 
 def engine(b):

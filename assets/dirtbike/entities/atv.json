@@ -36,6 +36,8 @@
 			wheelRadius: 0.3,
 			// wheel travel each way from ride height, model px (the suspension animations use the same numbers)
 			suspension: { front: 3, rear: 3 },
+			// tow ball (model px) and the largest trailer class it takes
+			tow: { x: 25, y: 6, class: 1 },
 			exhaust: { x: 23.2, y: 12.2, z: 4.5 },
 			// 450 cc four-stroke single (thumper)
 			engine: {

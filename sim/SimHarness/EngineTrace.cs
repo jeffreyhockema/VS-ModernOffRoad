@@ -118,6 +118,8 @@ namespace SimHarness
         {
             EngineSpec spec = Spec(vehicle);
             SimTuning tuning = Vehicles.Make(vehicle);
+            // the rides are on bare ground, where a snowmobile never gets near its top speed: give it its own element
+            if (vehicle == "snowmobile") System.Array.Fill(tuning.Surfaces, tuning.Surfaces[(int)SurfaceKind.Snow]);
             TestTerrain terrain = scenario switch
             {
                 "uphill" => new FnTerrain("uphill", (x, z) => x < 20 ? 0 : Math.Floor((x - 20) / 6.0)),

@@ -239,6 +239,11 @@ class Scene:
         cs, uv = np.array([a[0] for a in q]), np.array([a[1] for a in q], float)
         self.add(np.stack([cs[:, 0], cs[:, 1] - cs[:, 0], cs[:, 2] - cs[:, 0]], 1), [a[3] for a in q], MAT_TEX, [a[2] for a in q], uv, None, [a[4] / 255 for a in q])
 
+    def trailer(self, name, color, length, ball, x, z, yaw, fold=0.0):
+        """Hitched to a vehicle placed at x, z, yaw whose tow ball is at model x `ball`; length = axle to coupler (blocks)."""
+        at = np.array([x, 0, z]) + R.rot(0, yaw, 0) @ np.array([(ball - 8) / 16, 0, 0]) + R.rot(0, yaw + fold, 0) @ np.array([length, 0, 0])
+        self.vehicle(name, color, at[0], at[2], yaw + fold)
+
     def box(self, lo, hi, mat, col, M=None, bottom=False):
         lo, hi = np.array(lo, float), np.array(hi, float)
         P, N = [], []
@@ -521,6 +526,17 @@ def finish(img, emit, look, size):
 
 # ---------------------------------------------------------------- title
 GLYPHS = {
+    "A": [".####.", "######", "##..##", "##..##", "######", "######", "##..##", "##..##", "##..##"],
+    "C": [".####.", "######", "##..##", "##....", "##....", "##....", "##..##", "######", ".####."],
+    "F": ["######", "######", "##....", "##....", "#####.", "#####.", "##....", "##....", "##...."],
+    "H": ["##..##", "##..##", "##..##", "######", "######", "##..##", "##..##", "##..##", "##..##"],
+    "L": ["##....", "##....", "##....", "##....", "##....", "##....", "##....", "######", "######"],
+    "M": ["##...##", "###.###", "#######", "#######", "##.#.##", "##...##", "##...##", "##...##", "##...##"],
+    "N": ["##..##", "##..##", "###.##", "######", "######", "##.###", "##..##", "##..##", "##..##"],
+    "O": [".####.", "######", "##..##", "##..##", "##..##", "##..##", "##..##", "######", ".####."],
+    "S": [".#####", "######", "##....", "#####.", "######", ".#####", "....##", "######", "#####."],
+    "V": ["##..##", "##..##", "##..##", "##..##", "##..##", "##..##", "######", ".####.", "..##.."],
+    "-": ["....", "....", "....", "####", "####", "....", "....", "....", "...."],
     "D": ["#####.", "######", "##..##", "##..##", "##..##", "##..##", "##..##", "######", "#####."],
     "I": ["##", "##", "##", "##", "##", "##", "##", "##", "##"],
     "R": ["#####.", "######", "##..##", "##..##", "#####.", "######", "##.###", "##..##", "##..##"],
@@ -531,16 +547,18 @@ GLYPHS = {
 }
 
 
-def title(img, lines, cell, pos, slant=True, depth=3):
-    """Lettering built from voxels: bevelled cells, an extruded side and a dark outline. cell = px per voxel, pos = top left."""
+def title(img, lines, cell, pos, slant=True, depth=3, center=False):
+    """Lettering built from voxels: bevelled cells, an extruded side and a dark outline. cell = px per voxel, pos = top left.
+    center: the shorter lines are centred under the longest, and the whole in the picture."""
     s = 4
     W, H = img.size
     lay = Image.new("RGBA", (W * s, H * s), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     cells = []
     y0 = 0
+    widest = max(map(title_width, lines))
     for ln in lines:
-        x0 = 0
+        x0 = (widest - title_width(ln)) // 2 if center else 0
         for ch in ln:
             if ch == " ":
                 x0 += 4
@@ -553,7 +571,7 @@ def title(img, lines, cell, pos, slant=True, depth=3):
             x0 += len(g[0]) + 1
         y0 += 11
     c = cell * s
-    ox, oy = pos[0] * s, pos[1] * s
+    ox, oy = (round((W - widest * cell) / 2) if center else pos[0]) * s, pos[1] * s
 
     def rect(x, y, g, col, dx=0, dy=0):
         d.rectangle((ox + x * c - g + dx, oy + y * c - g + dy, ox + (x + 1) * c - 1 + g + dx, oy + (y + 1) * c - 1 + g + dy), fill=col)
@@ -604,25 +622,27 @@ LOOK = dict(sun=(0.075, 0.12, -0.95), sun_col=(11.0, 4.5, 1.3), key=(-0.60, 0.50
 
 def shot_wide():
     sc = Scene()
-    sc.vehicle("dirtbike", "red", 0.12, 3.9, 40, pose=dict(steer=13))
-    sc.vehicle("enduro", "yellow", -2.75, 0.1, 56, pose=dict(steer=12))
-    sc.vehicle("utv", "blue", -1.45, -3.4, 66)
-    sc.vehicle("golfcart", "green", 1.85, -3.8, 112)
-    sc.vehicle("atv", "orange", 2.8, 0.4, 112, pose=dict(steer=9))
+    sc.vehicle("dirtbike", "red", 0.25, 4.0, 40, pose=dict(steer=13))
+    sc.vehicle("snowmobile", "yellow", -2.5, 1.5, 52, pose=dict(steer=10))
+    sc.vehicle("buggy", "orange", 2.85, 0.6, 118, pose=dict(steer=9))
+    sc.vehicle("utv", "blue", -4.3, -3.0, 60)
+    sc.vehicle("farmutv", "green", 0.1, -3.0, 72)
+    sc.trailer("cargotrailer", "green", 2.55, 39.4, 0.1, -3.0, 72, fold=-14)
     landscape(sc)
-    return sc, dict(size=(960, 640), eye=(0.1, 1.35, 9.6), at=(0.1, 1.15, 0), fov=32.8, shift=(0, 0.08)), dict(LOOK), dict(lines=["DIRT BIKE"], cell=14, pos=(88, 26), slant=False)
+    return sc, dict(size=(960, 640), eye=(0.1, 1.35, 10.4), at=(0.1, 1.15, 0), fov=34, shift=(0, 0.13)), dict(LOOK), dict(
+        lines=["MODERN OFF-ROAD", "VEHICLES"], cell=8, pos=(44, 24), slant=False, center=True)
 
 
 def shot_square():
     sc = Scene()
-    sc.vehicle("dirtbike", "red", 0.05, 3.5, 44, pose=dict(steer=13))
-    sc.vehicle("enduro", "yellow", -1.95, 0.7, 64, pose=dict(steer=12))
-    sc.vehicle("atv", "orange", 2.0, 0.9, 112, pose=dict(steer=9))
-    sc.vehicle("utv", "blue", -1.2, -2.9, 66)
-    sc.vehicle("golfcart", "green", 1.55, -3.4, 110)
+    sc.vehicle("dirtbike", "red", 0.05, 3.6, 44, pose=dict(steer=13))
+    sc.vehicle("snowmobile", "yellow", -1.95, 0.9, 58, pose=dict(steer=10))
+    sc.vehicle("buggy", "orange", 2.0, 0.7, 114, pose=dict(steer=9))
+    sc.vehicle("farmutv", "green", -1.6, -3.1, 66)
+    sc.vehicle("utv", "blue", 1.9, -3.5, 110)
     landscape(sc)
-    return sc, dict(size=(960, 960), eye=(0.05, 1.7, 10.4), at=(0.05, 1.2, 0), fov=36, shift=(0, 0.165)), dict(LOOK, sun=(0.02, 0.082, -0.95), disc=6.0), dict(
-        lines=["DIRT", "BIKE"], cell=18, pos=(258, 24), slant=False)
+    return sc, dict(size=(960, 960), eye=(0.05, 1.7, 10.8), at=(0.05, 1.2, 0), fov=36, shift=(0, 0.19)), dict(LOOK, sun=(0.02, 0.082, -0.95), disc=6.0), dict(
+        lines=["MODERN", "OFF-ROAD", "VEHICLES"], cell=11, pos=(186, 24), slant=False, center=True)
 
 
 def shot_icon():
@@ -636,13 +656,18 @@ def shot_icon():
 
 def shot_lineup():
     sc = Scene()
-    sc.vehicle("enduro", "yellow", -5.3, -0.4, 46, pose=dict(steer=12))
-    sc.vehicle("atv", "orange", -2.7, 0.2, 50, pose=dict(steer=12))
-    sc.vehicle("dirtbike", "red", -0.05, 3.4, 42, pose=dict(steer=13))
-    sc.vehicle("utv", "blue", 2.75, -0.9, 120)
-    sc.vehicle("golfcart", "green", 5.6, -0.2, 114)
-    landscape(sc, flat=9)
-    return sc, dict(size=(1600, 600), eye=(0.15, 1.0, 13.2), at=(0.15, 1.0, 0), fov=23.2, shift=(0, 0.11), final=(1600, 600)), dict(LOOK, sun=(0.0, 0.10, -0.95)), None
+    sc.vehicle("atv", "orange", -6.55, 1.5, 24, pose=dict(steer=12))
+    sc.trailer("trailer", "orange", 1.85, 25, -6.55, 1.5, 24, fold=-8)
+    sc.vehicle("utv", "blue", -5.6, -3.4, 58)
+    sc.vehicle("snowmobile", "black", -2.0, 3.0, 48, pose=dict(steer=10))
+    sc.vehicle("farmutv", "green", -1.5, -2.6, 22)
+    sc.trailer("cargotrailer", "green", 2.55, 39.4, -1.5, -2.6, 22, fold=-8)
+    sc.vehicle("dirtbike", "red", 0.5, 4.2, 44, pose=dict(steer=13))
+    sc.vehicle("buggy", "orange", 3.1, 2.2, 122, pose=dict(steer=9))
+    sc.vehicle("enduro", "yellow", 5.9, 2.0, 112, pose=dict(steer=12))
+    sc.vehicle("golfcart", "yellow", 6.9, -2.6, 118)
+    landscape(sc, flat=12)
+    return sc, dict(size=(1600, 600), eye=(0.15, 3.4, 15.8), at=(0.15, 1.0, 0), fov=23.6, shift=(0, 0.05), final=(1600, 600)), dict(LOOK, sun=(0.0, 0.10, -0.95)), None
 
 
 SHOTS = {"icon": shot_icon, "wide": shot_wide, "square": shot_square, "lineup": shot_lineup}

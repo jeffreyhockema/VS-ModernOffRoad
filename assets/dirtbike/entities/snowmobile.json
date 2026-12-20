@@ -1,0 +1,115 @@
+{
+	code: "snowmobile",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 260,
+	hitboxSize: { x: 1.1, y: 1.4 },
+	selectionBoxSize: { x: 2.8, y: 1.4 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Snowmobile: skis and a driven track. Unbeatable on snow and ice, slow and grinding on anything else.
+		vehicle: {
+			scale: {
+				MaxSpeed: 1.2, BoostMaxSpeed: 1.2,
+				Acceleration: 1.15, BoostAcceleration: 1.1,
+				EnginePower: 1.3, BoostEnginePower: 1.2,
+				JumpMaxVelocity: 1.0,
+				TurnRateLowSpeed: 0.8, TurnRateHighSpeed: 1.0,
+				RideSmoothness: 0.9,
+				SuspensionTravel: 1.2, SuspensionFrequency: 0.85
+			},
+			set: {
+				WheelFront: 0.95, WheelRear: -0.6,
+				NoseOffset: 1.35, TailOffset: -1.35,
+				FootprintHalfWidth: 0.55,
+				CgHeight: 0.32, WheelieMaxDegrees: 14,
+				LeanFactor: 0.18,
+				CrossSlopeTilt: 0.8,
+				MinGrip: 0.55,
+				ReverseAcceleration: 12
+			},
+			// skis and track against the ground (instead of a tyre's values, src/SurfaceMaterials.cs)
+			surfaces: {
+				Snow: { grip: 1.15, drag: 0.3, sink: 0.04 },
+				Ice: { grip: 0.8, drag: 0.15 },
+				Soil: { grip: 0.7, drag: 8, sink: 0 },
+				Gravel: { grip: 0.6, drag: 8 },
+				Sand: { grip: 0.6, drag: 8 },
+				Mud: { grip: 0.6, drag: 7 },
+				Hard: { grip: 0.6, drag: 8.5 },
+				Wood: { grip: 0.6, drag: 8 },
+				Foliage: { grip: 0.7, drag: 6 }
+			},
+			wheelRadius: 0.2,
+			// skis in front, one track behind (px from the centre line)
+			track: { front: 7.5, rear: 0 },
+			tread: { front: 1.5, rear: 3.2 },
+			crawler: { pitch: 2.188 },
+			camera: { distance: 0.3, height: 0.1, lookUp: 0.1 },
+			suspension: { front: 3, rear: 2.5 },
+			lights: { color: "#e6efff", far: 13, range: 15 },
+			tow: { x: 33.5, y: 6, class: 1 },
+			exhaust: { x: -2.6, y: 5.2, z: 2 },
+			// 850 cc two-stroke parallel twin, fires every half turn (tools/esim/engines/sled850.mr: a four-stroke four
+			// with the same firing, rendered by tools/esim_engine.py). Belt drive with a short overdrive: at speed it sings
+			engine: {
+				sounds: "dirtbike:sounds/engine/snowmobile/",
+				stroke: 2, idle: 1500, redline: 8300, crossfade: 0.3,
+				on: [1900, 2500, 3300, 4300, 5500, 6700, 8000],
+				off: [1900, 2800, 4200, 5900, 7600],
+				xfadeOn: [0.01, 0.04, 0.18, 0.13, -0.02, -0.15], xfadeOnRatio: [1.25, 1.26, 1.23, 1.21, 1.19, 1.15],
+				xfadeOff: [-0.03, -0.02, 0.06, 0.10, 0.03], xfadeOffRatio: [0.72, 1.41, 1.47, 1.35, 1.30],
+				xfadeLoad: [-0.30, -0.12, -0.12, 0.09, 0.04, 0.04, 0.55], xfadeLoadRatio: [0.36, 0.41, 0.32, 0.39, 0.43, 0.47, 0.41],
+				gears: [0.28, 1.2], cvt: true,
+				shiftTime: 0.10, popRate: 0.4, pops: 16, starts: 3, startTime: 1.8
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
+					attributes: { riderPos: { x: -0.2, y: 0.34, z: 0 }, animation: "rideelk-idle" }
+				},
+				{
+					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.45,
+					attributes: { riderPos: { x: -0.7, y: 0.385, z: 0 }, animation: "rideelk-idle" }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "dirtbike:entity/snowmobile" },
+		textures: {
+			"paint": { base: "dirtbike:entity/vehicle/snowmobile-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" }
+		],
+		animations: [
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprear", animation: "susprear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "track", animation: "track", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "dirtbikephysics" },
+			{ code: "seatable" }
+		]
+	},
+	sounds: { }
+}

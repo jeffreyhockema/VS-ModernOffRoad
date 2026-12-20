@@ -37,6 +37,10 @@ Unused ones may be left out; the renderer skips missing animations.
 | `lights` | 2 | `v.toggle`: group `LightsOn` (lit headlamp lenses, running tail light) hidden / shown |
 | `brake` | 2 | `v.toggle`: group `BrakeOn` (bright brake lamp) hidden / shown |
 
+| `track` | 11 | crawler track: 0 = rest, 10 = every lug moved on by exactly one pitch (so it looks like rest again); `vehicle.crawler.pitch` in px |
+| `parked` | 2 | `v.toggle`: trailer stand (group `Parked`), shown while it is not hitched |
+| `loaded` | 2 | `v.toggle`: cargo (group `Loaded`), shown while the storage holds anything |
+
 The travel in px is the same number as in the entity json: `vehicle.suspension: { front: px, rear: px }`.
 Headlight position and brake lamp position are read from the `LightsOn*` / `BrakeOn*` groups, wheel positions from the groups
 `wheelspinfront` / `wheelspinrear` turn. Overrides and light colour: `vehicle.lights` (see LightSpec in src/VehicleLights.cs), `vehicle.track`.

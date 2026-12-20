@@ -128,6 +128,9 @@ namespace DirtBike.Sim
         public float CrossSlopeTilt = 0;
         /// <summary>Lowest grip of any surface for this vehicle (a quad's four tyres on ice). 0 = the surface table.</summary>
         public float MinGrip = 0;
+        /// <summary>Surfaces this vehicle rides differently from a tyre (a snowmobile's track on snow, a buggy's paddles on
+        /// sand), by SurfaceKind; a null table or entry leaves the material as it is. Shared between clones, never changed in place.</summary>
+        public SurfaceProps?[] Surfaces;
 
         // ------------------------------------------------------------ internal: geometry
         /// <summary>Wheel positions along the heading from the bike centre (front positive).</summary>
@@ -251,6 +254,32 @@ namespace DirtBike.Sim
         public float RestSpeed = 0.06f;
         public float RestTime = 0.5f;
 
+        /// <summary>What <paramref name="p"/> is for this vehicle.</summary>
+        public SurfaceProps OnSurface(in SurfaceProps p)
+        {
+            int i = (int)p.Kind;
+            return Surfaces != null && i < Surfaces.Length && Surfaces[i] is SurfaceProps own ? own : p;
+        }
+
+        /// <summary>Pulling a trailer: the shares of top speed, engine force and jump that are left (in place).</summary>
+        public void Tow(float speed, float power, float jump)
+        {
+            MaxSpeed *= speed; BoostMaxSpeed *= speed;
+            Acceleration *= power; BoostAcceleration *= power;
+            EnginePower *= power; BoostEnginePower *= power;
+            BrakeDeceleration *= 0.5f + 0.5f * power;       // it pushes from behind
+            JumpMinVelocity *= jump; JumpMaxVelocity *= jump;
+        }
+
         public SimTuning Clone() => (SimTuning)MemberwiseClone();
+
+        static readonly System.Reflection.FieldInfo[] Fields =
+            typeof(SimTuning).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>Takes over every value of <paramref name="other"/> in place, for an instance that others keep reading.</summary>
+        public void CopyFrom(SimTuning other)
+        {
+            foreach (System.Reflection.FieldInfo f in Fields) f.SetValue(this, f.GetValue(other));
+        }
     }
 }

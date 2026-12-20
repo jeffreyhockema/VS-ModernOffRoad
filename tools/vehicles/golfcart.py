@@ -1,4 +1,4 @@
-"""FALX electric golf cart: two seats, two bags. Axles at x = -5.6 and 20.8, wheel radius 4.2, travel 1.6 px."""
+"""FALX electric golf cart: two seats, a cargo basket behind them. Axles at x = -5.6 and 20.8, wheel radius 4.2, travel 1.6 px."""
 import math
 
 import numpy as np
@@ -6,8 +6,10 @@ import numpy as np
 from vkit import mats as M
 from vkit.skin import grid, planarize
 from vkit.shape import Part, Vehicle, arm_angle, rot, v3
+from vehicles.hitch import tow_ball
 
 AF, AR, WR, HALF, TRAVEL = -5.6, 20.8, 4.2, 7.0, 1.6     # front / rear axle x, wheel radius, half track, travel
+TOW = 31.6                                               # tow ball x = vehicle.tow in the entity json
 FLOOR = 4.6                                              # top of the floor mat
 TILT = 40.0                                              # steering column: degrees from upright
 WHEEL_C = (3.3, 15.9, 13.3)                              # steering wheel centre
@@ -53,14 +55,12 @@ WOOD = M.Mat("wood", (134, 78, 40), grain=0.04, edge=0.10, reflect="mild",
              pattern=lambda c: 0.80 + 0.42 * M.fbm(c.P * [1, 3.2, 0.7], 1.5, 31) + 0.07 * np.sin(c.P[:, 1] * 9 + 5 * M.vnoise(c.P, 2.0, 8)))
 DASH = M.PLASTIC_BLACK.but(name="dash", color=(54, 55, 60), dirt=0.1)
 SATIN = M.Mat("satin", (48, 49, 54), grain=0.02, edge=0.22, dirt=0.3, reflect="mild")
-WICKER = M.Mat("basket", (44, 45, 49), grain=0.02, edge=0.0, alpha=M.grid(0.62, 0.36), density=6)
 TEAL = (64, 214, 196)
 GEAR = M.Mat("gear", (112, 150, 136), grain=0.06, edge=0.2, reflect="medium")
 GEAR_GLOW = M.Mat("gearglow", TEAL, grain=0.03, edge=0.0, ao=0.0, dirt=0.0, glow=150)
 LEATHER = M.Mat("leather", (122, 70, 38), pattern=lambda c: 0.84 + 0.32 * M.fbm(c.P, 1.6, 12), grain=0.05, edge=0.04, dirt=0.2)
 LEATHER_D = LEATHER.but(name="leatherd", edge=0.14, color=(74, 42, 26))
 CANVAS = M.Mat("canvas", (238, 234, 220), grain=0.05, edge=0.08, dirt=0.2)
-WEB = M.Mat("web", (36, 37, 41), grain=0.12, edge=0.1)
 BALL = M.Mat("ball", (246, 246, 242), pattern=lambda c: np.where(c.rnd > .7, .88, 1.0), grain=0.02, edge=0.0)
 RED = (206, 62, 40)
 REDPART = M.Mat("redpart", RED, grain=0.03, edge=0.12)
@@ -169,7 +169,7 @@ def strip(g, pts, w, mat, t=0.5, name="strip", z=8.0, ext=0.1, **kw):
 
 
 def turned(g, n0, R, pivot):
-    """Rotates the parts added to g since index n0 about a point (to lean a bag or a backrest as a whole)."""
+    """Rotates the parts added to g since index n0 about a point (to lean a backrest as a whole)."""
     for p in g.parts[n0:]:
         p.c = v3(pivot) + R @ (p.c - v3(pivot))
         p.R = R @ p.R
@@ -328,8 +328,9 @@ def tail(b, on, brake):
     b.beam((29.55, 4.75, 8 - 6.6), (29.55, 4.75, 8 + 6.6), 0.9, 1.3, M.PLASTIC_BLACK, name="rbumper")
     b.beam((29.97, 4.8, 8 - 6.2), (29.97, 4.8, 8 + 6.2), 0.2, 0.3, M.CHROME, name="rbumpertrim")
     b.beam((29.5, 4.75, 8 + 6.5), (28.3, 4.75, 8 + 8.1), 0.9, 1.28, M.PLASTIC_BLACK, name="rbumper", sym=True, ext=0.1)
-    b.box((28.6, 3.5, 7.3), (30.2, 3.9, 8.7), M.DARKMETAL, name="hitch")
-    b.cyl((29.9, 4.05, 8), "y", 0.3, 0.6, M.STEEL, sides=8, name="hitchpin")
+    b.beam((27.6, 3.55, 8 - 3.3), (27.6, 3.55, 8 + 3.3), .9, .9, M.DARKMETAL, name="hitchbar")
+    b.beam((27.6, 3.4, 8 + 3.1), (27.6, 6.6, 8 + 3.1), .6, .9, M.DARKMETAL, up=(1, 0, 0), name="hitchbar", sym=True)
+    tow_ball(b, TOW, (27.4, 30.1), 3.5)
 
 
 # ---------------------------------------------------------------- floor, frame, well
@@ -605,48 +606,17 @@ def roof(b, y):
     b.path([(9.4, y + .1, 16.9), (9.6, y - .85, 16.95), (13.6, y - .85, 16.95), (13.8, y + .1, 16.9)], .38, M.CHROME, name="handle", sym=True)
 
 
-# ---------------------------------------------------------------- luggage
-def golf_bag(g, base, r, h, body, panel, trim, collar, heads, lean, text=None):
-    """Golf bag standing at base; local design upright, then leaned. heads: list of (dx, dz, height, kind)."""
-    x, y, z = base
-    o = len(g.parts)
-    g.cyl((x, y + .45, z), "y", r * 1.04, .9, trim, sides=12, name="bagfoot", caps=False)
-    g.cyl((x, y + h / 2, z), "y", r, h - .6, body, sides=12, name="bag", caps=False)
-    g.cyl((x, y + h * .36, z), "y", r * 1.03, .4, trim, sides=12, name="bagband")
-    g.cyl((x, y + h * .86, z), "y", r * 1.03, .35, trim, sides=12, name="bagband")
-    g.ring((x, y + h + .1, z), "y", r * 1.13, .45, 1.1, collar, sides=12, name="bagcollar")
-    g.cyl((x, y + h - .2, z), "y", r * .9, .6, M.Mat("bagin", (26, 26, 30), grain=.05, edge=0), sides=8, name="baginner")
-    # pockets on the back (towards +x)
-    g.box((x + r * .55, y + 1.3, z - r * .72), (x + r * 1.42, y + 4.6, z + r * .72), panel, name="pocket")
-    g.box((x + r * .6, y + 4.5, z - r * .74), (x + r * 1.46, y + 4.95, z + r * .74), trim, name="flap")
-    g.box((x + r * .6, y + 5.5, z - r * .62), (x + r * 1.3, y + h * .80, z + r * .62), body, name="pocket2")
-    g.box((x + r * 1.28, y + 5.9, z - .09), (x + r * 1.36, y + h * .77, z + .09), M.BRASS, name="zip")
-    g.box((x + r * 1.42, y + 3.9, z - .3), (x + r * 1.52, y + 4.3, z + .3), M.BRASS, name="buckle")
-    g.path([(x - .2, y + h * .9, z + r * .95), (x + .3, y + h * .72, z + r * 1.5), (x + .3, y + h * .45, z + r * 1.45), (x, y + h * .3, z + r * .95)], .6, trim, h=.22, name="strap")
-    if text:
-        t, bg, fg = text
-        o0 = v3((x, y, z))
-        st = M.stamp(M.text_mask(t), o0 + lean @ v3((0, 3.2, (4 * len(t) - 1) * .5 * .145)), lean @ v3((0, 0, -1)), lean @ v3((0, -1, 0)), .145)
-        g.box((x + r * 1.40, y + 1.7, z - r * .6), (x + r * 1.47, y + 3.6, z + r * .6), M.Mat("bagtext", bg, grain=.02, edge=0, density=2 / .145, pattern=lambda c: over(st(c), fg)), name="bagtext")
-    for k, (dx, dz, hh, kind) in enumerate(heads):
-        p, q = v3((x + dx * .55, y + h - .3, z + dz * .55)), v3((x + dx, y + h + hh, z + dz))
-        g.beam(p, q, .17, .17, M.STEEL, name="clubshaft", skip=("east", "west"))
-        if kind == "iron":
-            g.box(q + (-.45, -.35, -.13), q + (.75, .55, .13), M.CHROME, rot_=(0, 35 if k % 2 else -35, 22), name="iron")
-        elif kind == "putter":
-            g.box(q + (-.3, -.2, -.8), q + (.2, .25, .8), M.BRASS, name="putter")
-        else:
-            c1, c2 = kind
-            knit = M.Mat("knit", c1, grain=.05, edge=.06, pattern=lambda c, yy=q[1], c2=c2: over(np.abs((c.P[:, 1] - yy) % 1 - .5) < .22, c2))
-            g.cyl(q + (0, -.9, 0), "y", .48, 1.5, knit, sides=8, name="sock")
-            g.box(q + (-.95, -.35, -.72), q + (.75, .95, .72), knit, name="cover")
-            g.box(q + (-.75, .85, -.5), q + (.55, 1.2, .5), knit, name="covertop")
-            g.box(q + (-.45, 1.1, -.35), q + (.25, 1.75, .35), M.Mat("pompom", c2, grain=.12, edge=0), rot_=(0, 30, 0), name="pompom")
-    turned(g, o, lean, (x, y, z))
+# ---------------------------------------------------------------- cargo basket
+def weave(c):
+    """Wicker: canes over and under thick uprights."""
+    k = 0 if abs(c.n[0]) < .6 else 2
+    u, w = c.P[:, k] / .55, (c.P[:, 1] if abs(c.n[1]) < .6 else c.P[:, 2]) / .36
+    up = (np.floor(u) + np.floor(w)) % 2 < 1
+    return np.where(up, 1.10, .80) * np.where((w % 1) < .22, .72, 1.0) * np.where((u % 1) < .16, .86, 1.0)
 
 
 def argyle(c):
-    u, w = c.P[:, 2], c.P[:, 0] + c.P[:, 1]
+    u, w = c.P[:, 0], c.P[:, 2] + c.P[:, 1]
     a, d = (u + w) / 1.5 % 2 < 1, (u - w) / 1.5 % 2 < 1
     out = np.tile(np.array([[44., 62, 108]]), (len(u), 1))
     out[a & d] = (226, 214, 186)
@@ -654,44 +624,64 @@ def argyle(c):
     return out
 
 
-def luggage(b):
-    white, navy, teal, cream = (240, 238, 230), (38, 52, 92), (58, 148, 138), (238, 226, 196)
-    golf_bag(b, (25.5, 7.3, 8 + 2.65), 1.95, 11.4, M.PAINT.but(name="bagpaint", wear=0, edge=.03, reflect=None, grain=.04), CANVAS, WEB, CANVAS,
-             [(-.9, .8, 5.2, (navy, white)), (.7, 1.0, 4.3, ((190, 46, 40), white)), (-.5, -.9, 3.0, "iron"), (.35, -.35, 3.5, "iron"), (1.1, -.7, 2.5, "iron")],
-             rot(2, 0, 6), ("FALX", (240, 238, 226), (30, 40, 70)))
-    golf_bag(b, (25.5, 7.3, 8 - 2.65), 1.9, 10.8, LEATHER, LEATHER_D, LEATHER_D, M.Mat("collar", cream, grain=.06, edge=.1),
-             [(-.8, -.9, 5.6, (teal, cream)), (.8, -.7, 4.4, ((226, 140, 44), (40, 36, 36))), (-.3, .8, 3.3, "iron"), (.6, .3, 2.8, "putter"), (1.1, .9, 3.6, "iron")],
-             rot(-2, 0, 6))
-    # rack: bar between the struts, pads and straps round the bags
-    b.beam((20.5, 17.0, 0), (20.5, 17.0, 16), .5, .5, SATIN, name="rackbar")
-    b.path([(20.5, 17.0, 14.0), (22.3, 17.0, 13.6), (22.3, 17.0, 2.4), (20.5, 17.0, 2.0)], .42, SATIN, name="rack")
-    for zc in (8 + 2.95, 8 - 2.95):
-        b.box((22.1, 16.5, zc - 1.2), (22.75, 17.5, zc + 1.2), M.RUBBER, name="rackpad")
-        c = v3((24.55, 16.2, zc))
-        o = len(b.parts)
-        b.ring(c, "y", 2.22, .2, .6, WEB, sides=12, name="bagstrap")
-        b.box(c + (2.0, -.4, -.45), c + (2.4, .4, .45), M.CHROME, name="strapbuckle")
-        turned(b, o, rot(0, 0, 6), c)
-        b.beam((22.3, 16.2, zc), (21.0, 16.9, zc), .6, .14, WEB, name="straptail")
-    # sweater basket behind the seat
-    x0, x1, y0, y1, z0, z1 = 20.1, 22.6, 12.9, 15.4, 2.0, 14.0
-    b.box((x0, y0, z0), (x1, y0 + .08, z1), WICKER, name="basket", skip=("north", "south", "east", "west"))
-    for x in (x0, x1):
-        b.box((x - .04, y0, z0), (x + .04, y1, z1), WICKER, name="basket", skip=("north", "south", "up", "down"))
-        b.beam((x, y1, z0 - .1), (x, y1, z1 + .1), .26, .26, M.CHROME, name="basketrim")
-    for z in (z0, z1):
-        b.box((x0, y0, z - .04), (x1, y1, z + .04), WICKER, name="basket", skip=("east", "west", "up", "down"))
-        b.beam((x0, y1, z), (x1, y1, z), .26, .26, M.CHROME, name="basketrim")
+HAMPER = M.Mat("hamper", (190, 142, 84), pattern=weave, grain=.05, mottle=.06, edge=.10, dirt=.2, density=6)
+HAMPER_D = M.Mat("hamperrim", (142, 98, 54), pattern=lambda c: np.where(((c.P.sum(1)) / .5) % 1 < .3, .78, 1.06), grain=.05, edge=.12, dirt=.2)
+BX0, BX1, BZ, BFLOOR, BTOP, BGATE = 20.9, 29.0, 5.05, 9.2, 14.5, 12.5      # basket: front, rear, half width, floor, side rail, rear rail
+
+
+def basket(b):
+    """Steel-tube basket in the well behind the seat: slatted floor, wooden caps on the side rails, a lower rail to load over."""
+    x0, x1, h = BX0, BX1, BZ
+    T = dict(round_=True)
+    # floor: frame and slats
+    for x in (x0 + .2, x1 - .25):
+        b.box((x - .2, BFLOOR - .75, 8 - h), (x + .2, BFLOOR - .3, 8 + h), SATIN, name="floorbar")
+    b.box((x0, BFLOOR - .75, 8 + h - .3), (x1, BFLOOR - .3, 8 + h + .1), SATIN, name="floorbar", sym=True)
+    n = 7
+    for k in range(n):
+        z, w = 8 + (k - (n - 1) / 2) * 1.42, .56
+        b.box((x0 + .1, BFLOOR - .32, z - w), (x1 - .05, BFLOOR + (.012 if k % 2 else 0), z + w), WOOD.but(name=f"slat{k % 3}", color=((150, 92, 50), (140, 84, 45), (158, 100, 56))[k % 3]), name="slat")
+        for x in (x0 + .55, x1 - .5):
+            b.box((x - .11, BFLOOR - .1, z - .11), (x + .11, BFLOOR + .07, z + .11), M.STEEL, name="slatscrew", skip=("down",))
+    for x in (x0 + 1.2, x1 - 1.4):                                              # feet on the floor of the well
+        b.box((x - .3, 7.2, 8 + 3.6), (x + .3, BFLOOR - .6, 8 + 4.2), SATIN, name="foot", sym=True)
+    # rails: front and sides at full height, dropping to the rear one
+    r = .46
+    b.path([(x0, BTOP, 8), (x0, BTOP, 8 + h - .5), (x0 + .5, BTOP, 8 + h), (x1 - 1.5, BTOP, 8 + h), (x1 - .25, BGATE + .5, 8 + h), (x1, BGATE, 8 + h - .55), (x1, BGATE, 8)], r, SATIN, sym=True, name="rail", **T)
+    b.path([(x0, 11.9, 8), (x0, 11.9, 8 + h - .3), (x0 + .3, 11.9, 8 + h), (x1 - .3, 11.9, 8 + h)], .3, SATIN, sym=True, name="midrail")
+    b.box((x1 - .15, 10.7, 8 - h), (x1 + .15, 11.0, 8 + h), SATIN, name="midrail")
+    for x in (x0 + .4, 22.7, 24.4, 26.1, 27.6):
+        b.box((x - .14, BFLOOR - .5, 8 + h - .13), (x + .14, BTOP, 8 + h + .13), SATIN, name="picket", sym=True)
+    for k, z in enumerate((.85, 2.55, 4.3)):
+        b.box((x1 - .13, BFLOOR - .5, 8 + z - .14), (x1 + .13, BGATE, 8 + z + .14), SATIN, name="picket", sym=True)
+        b.box((x0 - .13, BFLOOR - .5, 8 + z - .14), (x0 + .13, BTOP, 8 + z + .14), SATIN, name="picket", sym=True)
+    b.box((x0 + .9, BTOP + .1, 8 + h - .42), (x1 - 1.6, BTOP + .5, 8 + h + .42), WOOD, name="railcap", sym=True)
+    for x in (x0 + 1.4, x1 - 2.1):
+        b.box((x - .15, BTOP + .42, 8 + h - .15), (x + .15, BTOP + .56, 8 + h + .15), M.BRASS, name="capscrew", sym=True)
+    # stays to the roof struts
+    b.beam((x0 + .1, BTOP - .05, 8 + h), (20.05, BTOP - .05, 16.6), .42, .42, SATIN, name="stay", sym=True)
+    b.box((19.55, BTOP - .6, 16.3), (20.5, BTOP + .5, 17.22), SATIN, name="stayclamp", sym=True)
+    hamper(b)
+
+
+def hamper(b):
+    """Picnic hamper strapped into the passenger's side, a rolled blanket on its lid."""
+    x0, x1, y0, y1, z0, z1 = 22.2, 27.9, BFLOOR, 12.9, 3.5, 7.9
+    b.box((x0, y0, z0), (x1, y1, z1), HAMPER, name="hamper")
+    b.box((x0 - .14, y1 - .1, z0 - .14), (x1 + .14, y1 + .3, z1 + .14), HAMPER_D, name="hamperrim")
+    b.box((x0 - .1, y0, z0 - .1), (x1 + .1, y0 + .4, z1 + .1), HAMPER_D, name="hamperrim")
+    b.box((x0 - .06, y1 + .25, z0 - .06), (x1 + .06, y1 + 1.0, z1 + .06), HAMPER, name="hamperlid")
+    b.box((x0 + .35, y1 + .9, z0 + .35), (x1 - .35, y1 + 1.3, z1 - .35), HAMPER, name="hampertop")
+    zc, yb = (z0 + z1) / 2 - .25, y1 + 2.2
     knit = M.Mat("argyle", (60, 70, 110), pattern=argyle, grain=.06, edge=.05)
-    b.box((20.3, 13.0, 3.0), (22.4, 15.0, 7.6), knit, rot_=(0, 2, 0), name="sweater")
-    b.box((20.25, 14.8, 3.4), (22.3, 15.7, 7.2), knit, rot_=(2, -4, 0), name="sweater")
-    b.beam((21.2, 15.6, 5.6), (22.95, 14.6, 6.1), 1.3, .5, knit, name="sleeve")
-    b.box((20.35, 13.0, 9.0), (22.3, 14.7, 13.0), M.Mat("towel", (226, 230, 232), grain=.08, edge=.05, pattern=lambda c: over(np.abs(c.P[:, 2] - 12.2) < .25, (60, 128, 170))), name="towel")
-    # sand bottles on the rear deck, one each side
-    c = v3((22.7, 12.4, 8 + 7.35))
-    b.cyl(c + (0, .5, 0), "y", .85, 1.0, M.BLACKMETAL, sides=8, name="sandholder", sym=True)
-    b.cyl(c + (0, 1.6, 0), "y", .68, 2.6, M.Mat("sand", (86, 142, 84), grain=.04, edge=.1, pattern=lambda q: np.where(q.P[:, 1] > 14.4, 1.25, .95)), sides=8, name="sand", sym=True)
-    b.cyl(c + (0, 3.15, 0), "y", .34, .7, M.WHITE, sides=8, name="sandcap", sym=True)
+    roll = M.Mat("rollend", (166, 60, 52), grain=.06, edge=.05, density=7, pattern=lambda c: over((np.hypot(c.P[:, 1] - yb, c.P[:, 2] - zc) / .42) % 1 < .42, (226, 214, 186)))
+    b.cyl((25.05, yb, zc), "x", 1.02, 6.4, knit, cap=roll, sides=12, name="blanket")
+    for x in (23.5, 26.6):
+        b.box((x - .33, y0 + .1, z0 - .22), (x + .33, y1 + 1.42, z1 + .22), LEATHER_D, name="strap", skip=("down",))
+        b.path([(x, y1 + 1.35, z1 + .05), (x, yb + .3, zc + 1.08), (x, yb + 1.08, zc + .42), (x, yb + 1.08, zc - .42), (x, yb + .3, zc - 1.08), (x, y1 + 1.35, z0 - .05)], .64, LEATHER_D, h=.14, name="strap")
+        b.box((x - .42, y1 - .5, z1 + .18), (x + .42, y1 + .35, z1 + .36), M.BRASS, name="buckle")
+        b.box((x - .2, y1 - .28, z1 + .3), (x + .2, y1 + .12, z1 + .42), LEATHER_D, name="buckletongue")
+    b.path([(x1 + .1, 11.9, 4.9), (x1 + .55, 12.1, 5.1), (x1 + .55, 12.1, 6.3), (x1 + .1, 11.9, 6.5)], .34, LEATHER, name="hamperhandle")
 
 
 # ---------------------------------------------------------------- running gear
@@ -829,7 +819,7 @@ def build():
     steering(b)
     seats(b)
     canopy(b)
-    luggage(b)
+    basket(b)
     running_gear(v, b)
     lock = 24
     left = {"SteerFL": dict(rot=(0, lock, 0)), "SteerFR": dict(rot=(0, lock, 0)), "SteerWheel": dict(rot=(0, 150, 0)),

@@ -47,7 +47,7 @@ namespace DirtBike
     /// server) have no sim on this client: their pose comes from entity.Pos (engine-interpolated) and the networked
     /// pitch/lean through <see cref="RemotePoseEstimator"/>, updated once per frame.
     /// </summary>
-    public class EntityDirtBike : Entity, ISeatInstSupplier, IMountableListener
+    public class EntityDirtBike : Entity, ISeatInstSupplier, IMountableListener, IGroundVehicle
     {
         EntityBehaviorSeatable seatable;
         EntityBehaviorDirtBikePhysics physics;
@@ -124,6 +124,44 @@ namespace DirtBike
             }
         }
 
+        Entity IGroundVehicle.Body => this;
+        bool IGroundVehicle.Simulated => Physics?.LocallySimulated ?? false;
+        bool IGroundVehicle.Driven => Rider != null;
+
+        // ---- trailer (0.600)
+        EntityTrailer towed;
+
+        /// <summary>The trailer on the tow ball, null = none. The trailer keeps the link (EntityTrailer.TowId) and reports here.</summary>
+        public EntityTrailer Towed
+        {
+            get
+            {
+                EntityTrailer t = towed;
+                // a client's copy of a removed entity still says Alive, so ask the world as well
+                if (t != null && (!t.Alive || t.State == EnumEntityState.Despawned || t.TowId != EntityId || World.GetEntityById(t.EntityId) != t))
+                {
+                    towed = t = null;
+                    Physics?.SetLoad(null);
+                }
+                return t;
+            }
+        }
+
+        internal void Attach(EntityTrailer trailer)
+        {
+            if (towed == trailer) return;
+            towed = trailer;
+            Physics?.SetLoad(trailer.Spec);
+        }
+
+        /// <summary>World position of the tow ball for a pose of this vehicle.</summary>
+        public void BallPosition(BikePose pose, out double x, out double y, out double z)
+        {
+            TowSpec t = Profile.Tow;
+            if (t == null) { x = pose.X; y = pose.BaseY; z = pose.Z; return; }
+            pose.BodyPoint(-t.Fwd, t.Up, 0, out x, out y, out z);
+        }
+
         /// <summary>Number of wheels of the model: 2 or 4.</summary>
         public int WheelCount => Rig?.WheelCount ?? 2;
 
@@ -188,6 +226,9 @@ namespace DirtBike
 
         public override void OnEntityDespawn(EntityDespawnData despawn)
         {
+            // removed under somebody (an admin's command, broken): off they get, or they would hang in the air as its rider
+            if (despawn?.Reason is EnumDespawnReason.Removed or EnumDespawnReason.Death)
+                GetBehavior<EntityBehaviorDirtBikePhysics>()?.UnmountAll();
             PhysicsUpdateWatcher = null;
             Effects?.Dispose();
             Effects = null;
@@ -198,6 +239,7 @@ namespace DirtBike
         {
             base.OnGameTick(dt);
             UpdateController();
+            _ = Towed;   // lets go of a trailer that is not there any more
             if (capi != null)
             {
                 CheckClientHandOver();
@@ -376,9 +418,16 @@ namespace DirtBike
             }
         }
 
-        /// <summary>Once per frame from the renderer's BeforeRender (0.4): hand-over checks, remote estimate, latch.</summary>
+        long updatedFrame = -10;
+
+        /// <summary>
+        /// Once per frame from the renderer's BeforeRender (0.4): hand-over checks, remote estimate, latch. A trailer that is
+        /// rendered before its vehicle calls it first; the second call of a frame does nothing.
+        /// </summary>
         public void FrameUpdate(float dt)
         {
+            if (updatedFrame == BikeRenderClock.Frame) return;
+            updatedFrame = BikeRenderClock.Frame;
             CheckClientHandOver();
             if (!SimDriven)
             {
@@ -476,65 +525,19 @@ namespace DirtBike
             StorageSpec s = storage?.Spec;
             if (s == null) return base.IntersectsRay(ray, interesectionTester, out intersectionDistance, ref selectionBoxIndex);
             intersectionDistance = 0;
-
-            // the ray in the drawn body's frame: x forward, y up, z left, blocks (the model's x points to the rear)
-            BikePose pose = Pose;
-            pose.BodyPoint(0, 0, 0, out double ox, out double oy, out double oz);
-            pose.BodyPoint(-1, 0, 0, out double fx, out double fy, out double fz);
-            pose.BodyPoint(0, 1, 0, out double ux, out double uy, out double uz);
-            pose.BodyPoint(0, 0, 1, out double lx, out double ly, out double lz);
-            fx -= ox; fy -= oy; fz -= oz; ux -= ox; uy -= oy; uz -= oz; lx -= ox; ly -= oy; lz -= oz;
-            oy += Pos.InternalY - Pos.Y; // dimension offset
-            double rx = ray.origin.X - ox, ry = ray.origin.Y - oy, rz = ray.origin.Z - oz;
-            Vec3d d = ray.dir;
-            double pf = rx * fx + ry * fy + rz * fz, pu = rx * ux + ry * uy + rz * uz, pl = rx * lx + ry * ly + rz * lz;
-            double df = d.X * fx + d.Y * fy + d.Z * fz, du = d.X * ux + d.Y * uy + d.Z * uz, dl = d.X * lx + d.Y * ly + d.Z * lz;
-
+            var r = new BodyRay(Pose, Pos.InternalY - Pos.Y, ray);
             SimTuning a = Arms;
             double hw = a.FootprintHalfWidth + 0.05, top = SelectionBox.Y2, nose = a.NoseOffset, tail = Math.Min(a.TailOffset, s.Fwd0);
-            // who sits in it rides it: the cargo space is for people standing outside
-            bool open = !LocalPlayerMounted;
-            double best = double.PositiveInfinity;
-            int index = 0;
-            void Test(double f0, double f1, double u0, double u1, double l0, double l1, int box)
+            if (!LocalPlayerMounted) // who sits in it rides it: the cargo space is for people standing outside
             {
-                double t = RayBox(pf, pu, pl, df, du, dl, f0, f1, u0, u1, l0, l1);
-                if (t < best) { best = t; index = box; }
-            }
-            if (open)
-            {
-                Test(s.Fwd0, s.Fwd1, s.Up0, s.Up1, s.Left0, s.Left1, StorageBox);
+                r.Test(s.Fwd0, s.Fwd1, s.Up0, s.Up1, s.Left0, s.Left1, StorageBox);
                 // the body around it: in front, above and below (not behind, it would cover the box from there)
-                Test(s.Fwd1, nose, 0, top, -hw, hw, 0);
-                if (s.Up1 < top) Test(tail, s.Fwd1, s.Up1, top, -hw, hw, 0);
-                if (s.Up0 > 0.05) Test(tail, s.Fwd1, 0, s.Up0, -hw, hw, 0);
+                r.Test(s.Fwd1, nose, 0, top, -hw, hw, 0);
+                if (s.Up1 < top) r.Test(tail, s.Fwd1, s.Up1, top, -hw, hw, 0);
+                if (s.Up0 > 0.05) r.Test(tail, s.Fwd1, 0, s.Up0, -hw, hw, 0);
             }
-            else Test(tail, nose, 0, top, -hw, hw, 0);
-            if (best > 1) return false; // the ray's direction is as long as the player's reach
-
-            interesectionTester.hitPosition.Set(ray.origin.X + d.X * best, ray.origin.Y + d.Y * best, ray.origin.Z + d.Z * best);
-            interesectionTester.hitOnBlockFace = BlockFacing.FromVector(-d.X, -d.Y, -d.Z);
-            selectionBoxIndex = index;
-            intersectionDistance = Pos.SquareDistanceTo(ray.origin);
-            return true;
-        }
-
-        /// <summary>Where a ray p + t d (t >= 0) enters a box from outside; infinity when it misses or starts inside.</summary>
-        static double RayBox(double px, double py, double pz, double dx, double dy, double dz,
-            double x0, double x1, double y0, double y1, double z0, double z1)
-        {
-            double near = double.NegativeInfinity, far = double.PositiveInfinity;
-            if (!Slab(px, dx, x0, x1, ref near, ref far) || !Slab(py, dy, y0, y1, ref near, ref far) || !Slab(pz, dz, z0, z1, ref near, ref far)) return double.PositiveInfinity;
-            return near >= 0 && near <= far ? near : double.PositiveInfinity;
-        }
-
-        static bool Slab(double p, double d, double lo, double hi, ref double near, ref double far)
-        {
-            if (Math.Abs(d) < 1e-9) return p >= lo && p <= hi;
-            double a = (lo - p) / d, b = (hi - p) / d;
-            near = Math.Max(near, Math.Min(a, b));
-            far = Math.Min(far, Math.Max(a, b));
-            return near <= far;
+            else r.Test(tail, nose, 0, top, -hw, hw, 0);
+            return r.Finish(this, ray, interesectionTester, ref intersectionDistance, ref selectionBoxIndex);
         }
 
         /// <summary>
@@ -565,37 +568,8 @@ namespace DirtBike
 
         void TryPickup(EntityAgent byEntity)
         {
-            if (World.Side != EnumAppSide.Server || !Alive) return;
-            if (byEntity is EntityPlayer ep)
-            {
-                // same rule as placing one: inside somebody else's claim the bike stays
-                IPlayer plr = World.PlayerByUid(ep.PlayerUID);
-                if (plr == null || !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
-                {
-                    (plr as IServerPlayer)?.SendIngameError("noaccess", Lang.Get("dirtbike:pickup-claimed"));
-                    return;
-                }
-            }
-            if (storage != null)
-            {
-                // the item has no room for the cargo: it stays in the vehicle until somebody empties it
-                if (!storage.IsEmpty)
-                {
-                    ((byEntity as EntityPlayer)?.Player as IServerPlayer)?.SendIngameError("notempty", Lang.Get("dirtbike:pickup-notempty"));
-                    return;
-                }
-                storage.CloseForAll(); // nobody can put anything in between here and Die
-            }
-            // the item has the entity's code (dirtbike-red, enduro-blue, atv-green ...)
-            Item item = World.GetItem(new AssetLocation(Code.Domain, Code.Path));
-            if (item == null) return;
-            var stack = new ItemStack(item);
-            if (!byEntity.TryGiveItemStack(stack))
-            {
-                World.SpawnItemEntity(stack, Pos.XYZ);
-            }
-            World.Logger.Audit("{0} picked up a {1} at {2}.", byEntity.GetName(), Code, Pos.AsBlockPos);
-            Die(EnumDespawnReason.PickedUp);
+            EntityTrailer behind = Towed;
+            if (VehiclePickup.Try(this, byEntity, storage)) behind?.Unhitch();
         }
 
         public override bool ReceiveDamage(DamageSource damageSource, float damage)

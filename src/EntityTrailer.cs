@@ -1,0 +1,430 @@
+using System;
+using DirtBike.Sim;
+using Vintagestory.API.Client;
+using Vintagestory.API.Common;
+using Vintagestory.API.Common.Entities;
+using Vintagestory.API.MathTools;
+
+namespace DirtBike
+{
+    /// <summary>
+    /// A trailer (0.600): cargo space on wheels that a vehicle with a tow ball pulls. What it can do comes from
+    /// <c>attributes.vehicle.trailer</c> (<see cref="TrailerSpec"/>), the motion from <see cref="TrailerSim"/>.
+    ///
+    /// The only thing that is stored and sent is which vehicle it hangs on (a watched attribute with the entity id, so it
+    /// survives a restart). From there every side moves its own copy behind its own copy of the vehicle: the server in its game
+    /// tick (that position is the one that counts for saving, reaching into it and picking it up), every client once per frame
+    /// from the pose the vehicle is drawn with. So the coupler is on the ball in every frame and for everybody, however late
+    /// the packets are.
+    ///
+    /// Not hitched, the server lets it stand on the ground and clients see it like any other entity.
+    /// </summary>
+    public class EntityTrailer : Entity, IGroundVehicle
+    {
+        const string TowKey = "dirtbikeTow";
+        const int StorageBox = 1;
+        /// <summary>How far the ball may be from the coupler (blocks): parking a little off is fine, the trailer is pushed over.</summary>
+        const double HitchReach = 3;
+
+        ICoreClientAPI capi;
+        EntityBehaviorVehicleStorage storage;
+        VoxelTerrain terrain;
+        TrailerSim sim;
+        bool following, placed;
+        double pubX, pubY, pubZ, idle;
+        long lastToggle;
+
+        public VehicleProfile Profile { get; private set; } = VehicleProfile.Default;
+        public TrailerSpec Spec { get; private set; } = new TrailerSpec();
+
+        public override bool IsCreature => true;
+        public override bool ApplyGravity => false;
+        public override bool IsInteractable => true;
+        public override bool CanStepPitch => false;
+        public override bool CanSwivel => false;
+        public override double FrustumSphereRadius => 3.5;
+
+        public override void Initialize(EntityProperties properties, ICoreAPI api, long InChunkIndex3d)
+        {
+            base.Initialize(properties, api, InChunkIndex3d);
+            capi = api as ICoreClientAPI;
+            Profile = VehicleProfile.For(properties, api.Logger);
+            Spec = Profile.Trailer ?? Spec;
+            storage = GetBehavior<EntityBehaviorVehicleStorage>();
+            if (storage != null && storage.Spec == null) storage = null;
+        }
+
+        // ================================================================== the vehicle in front
+
+        /// <summary>Entity id of the vehicle it is hitched to, 0 = none.</summary>
+        public long TowId => WatchedAttributes.GetLong(TowKey, 0);
+
+        /// <summary>The vehicle it is hitched to; null also while that one is not loaded (yet).</summary>
+        public EntityDirtBike Tow
+        {
+            get
+            {
+                long id = TowId;
+                if (id == 0) return null;
+                var tow = World?.GetEntityById(id) as EntityDirtBike;
+                return tow != null && tow.Alive && tow.State != EnumEntityState.Despawned && tow.Profile.Tow != null ? tow : null;
+            }
+        }
+
+        /// <summary>Server: hangs it on this vehicle.</summary>
+        public void Hitch(EntityDirtBike tow)
+        {
+            WatchedAttributes.SetLong(TowKey, tow.EntityId);
+            tow.Attach(this);
+            idle = 0;
+            MarkModified();
+        }
+
+        /// <summary>Server: takes it off.</summary>
+        public void Unhitch()
+        {
+            if (TowId == 0) return;
+            WatchedAttributes.SetLong(TowKey, 0);
+            MarkModified();
+        }
+
+        /// <summary>The link is in the attributes, which alone do not make the game save the chunk.</summary>
+        void MarkModified() => World.BlockAccessor.GetChunkAtBlockPos(Pos.AsBlockPos)?.MarkModified();
+
+        TrailerSim Sim
+        {
+            get
+            {
+                if (sim != null) return sim;
+                terrain = new VoxelTerrain(World.BlockAccessor) { AllowWater = true, PassThroughLeaves = true };
+                return sim = new TrailerSim(terrain)
+                {
+                    Length = Spec.Length, CouplerHeight = Spec.CouplerHeight, WheelRadius = Profile.WheelRadius,
+                    // from the json on both sides: the server has no model to read it from
+                    HalfTrack = !float.IsNaN(Profile.TrackRear) && Profile.TrackRear > 0 ? Profile.TrackRear / 16f : Spec.HalfWidth - 0.1,
+                    StandArm = 0.75 * Spec.Length,
+                };
+            }
+        }
+
+        // ================================================================== server
+
+        public override void OnGameTick(float dt)
+        {
+            base.OnGameTick(dt);
+            EntityDirtBike tow = Tow;
+            if (capi != null)
+            {
+                tow?.Attach(this);
+                return;
+            }
+            if (World.Side != EnumAppSide.Server || !Alive) return;
+            TrailerSim s = Sim;
+            terrain.Dimension = Pos.Dimension;
+            if (!placed || Math.Abs(Pos.X - pubX) + Math.Abs(Pos.Y - pubY) + Math.Abs(Pos.Z - pubZ) > 1e-6)
+            {
+                // first tick, or somebody teleported it
+                placed = true;
+                s.Place(Pos.X, Pos.Y, Pos.Z, Pos.Yaw, WrapPi(Pos.Pitch), WrapPi(Pos.Roll));
+            }
+            if (tow != null)
+            {
+                EntityTrailer other = tow.Towed;
+                if (other != null && other != this) { Unhitch(); return; }
+                // a link from an old save whose vehicle has moved on without it
+                if (!following && Pos.Dimension == tow.Pos.Dimension && Pos.SquareDistanceTo(tow.Pos) > 32 * 32) { Unhitch(); return; }
+                tow.Attach(this);
+                if (Pos.Dimension != tow.Pos.Dimension)
+                {
+                    Pos.Dimension = tow.Pos.Dimension;
+                    terrain.Dimension = Pos.Dimension;
+                    s.Release();
+                }
+                BikePose pose = tow.Pose;
+                tow.BallPosition(pose, out double bx, out double by, out double bz);
+                s.Follow(bx, by, bz, pose.Yaw, dt);
+                following = true;
+            }
+            else
+            {
+                if (following) { following = false; s.Release(); }
+                // asleep: look once a second whether the ground is still there
+                if (s.Settled && (idle += dt) < 1) return;
+                idle = 0;
+                terrain.KeepTicks = s.Settled ? 1 : 8;   // the once-a-second look must see the blocks of now
+                s.Stand(dt);
+            }
+            Publish(s);
+            pubX = Pos.X; pubY = Pos.Y; pubZ = Pos.Z;
+            Pos.Motion.Set(0, 0, 0);
+            OnGround = !s.Airborne;
+            PositionBeforeFalling.Set(Pos.X, Pos.Y, Pos.Z);
+        }
+
+        void Publish(TrailerSim s)
+        {
+            Pos.X = s.X; Pos.Y = s.Y; Pos.Z = s.Z;
+            Pos.Yaw = (float)s.Yaw; Pos.Pitch = (float)s.Pitch; Pos.Roll = (float)s.Lean;
+        }
+
+        static double WrapPi(double a) => Math.IEEERemainder(a, 2 * Math.PI);
+
+        // ================================================================== client: the drawn pose
+
+        readonly BikePose pose = new BikePose(), spare = new BikePose();
+        long frame = -10;
+        double blendX, blendY, blendZ, blendYaw, blendPitch, rolledBefore;
+        VehicleRig rig;
+
+        /// <summary>The pose of this frame (client, see <see cref="FrameUpdate"/>); from entity.Pos where nothing is drawn.</summary>
+        public BikePose Pose
+        {
+            get
+            {
+                if (capi != null && pose.Valid && BikeRenderClock.Frame - frame <= 1) return pose;
+                FromPos(spare);
+                EntityDirtBike tow = capi == null ? null : Tow;
+                if (tow != null)
+                {
+                    // not drawn (out of view), yet asked for: entity.Pos lags behind the vehicle, so hang it on the ball
+                    tow.BallPosition(tow.Pose, out double bx, out double by, out double bz);
+                    spare.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out double cx, out double cy, out double cz);
+                    spare.X += bx - cx; spare.BaseY += by - cy; spare.Z += bz - cz;
+                }
+                return spare;
+            }
+        }
+
+        void FromPos(BikePose p)
+        {
+            p.WheelRadius = Profile.WheelRadius;
+            p.FromEntity(Pos.X, Pos.Y, Pos.Z, Pos.Yaw, (float)WrapPi(Pos.Pitch), (float)WrapPi(Pos.Roll), 0, 1, -1);
+        }
+
+        /// <summary>How far the wheels rolled in this frame (blocks, signed).</summary>
+        public double RolledNow { get; private set; }
+
+        /// <summary>The axle's contact line of this frame (the body moves against it on its springs).</summary>
+        public double WheelLine { get; private set; }
+
+        /// <summary>Speed of the hardest touchdown since the last call.</summary>
+        public double TakeImpact()
+        {
+            if (sim == null) return 0;
+            double i = sim.Impact;
+            sim.Impact = 0;
+            return i;
+        }
+
+        public VehicleRig Rig
+        {
+            get
+            {
+                Shape shape = capi == null ? null : Properties?.Client?.LoadedShapeForEntity;
+                if (shape == null) return null;
+                if (rig == null || rig.Shape != shape) rig = new VehicleRig(shape, Profile, Spec.Length, 0);
+                return rig;
+            }
+        }
+
+        /// <summary>The renderer of this trailer (client; set by it).</summary>
+        internal TrailerRenderer TrailerRenderer;
+
+        Entity IGroundVehicle.Body => this;
+        bool IGroundVehicle.Simulated => Tow?.Physics?.LocallySimulated ?? false;
+        bool IGroundVehicle.Driven => false;
+
+        public void WheelContact(int wheel, out double x, out double y, out double z, out bool grounded)
+        {
+            x = Pos.X; y = Pos.Y; z = Pos.Z; grounded = false;
+            TrailerRenderer?.WheelContact(wheel, out x, out y, out z, out grounded);
+        }
+
+        /// <summary>The game is paused: the pose of the last frame stays good.</summary>
+        public void HoldFrame()
+        {
+            if (BikeRenderClock.Frame - frame <= 1) frame = BikeRenderClock.Frame;
+            RolledNow = 0;
+        }
+
+        /// <summary>
+        /// Once per frame from the renderer's BeforeRender (0.4). Hitched, the trailer is placed behind the very pose the
+        /// vehicle is drawn with in this frame (so it asks the vehicle to work that out first, whichever of the two is rendered
+        /// first), and entity.Pos is taken along for everything that looks at it.
+        /// </summary>
+        public void FrameUpdate(float dt)
+        {
+            EntityDirtBike tow = Tow;
+            TrailerSim s = Sim;
+            terrain.Dimension = Pos.Dimension;
+            bool gap = !pose.Valid || BikeRenderClock.Frame - frame > 1;
+            double ox = pose.X, oy = pose.BaseY, oz = pose.Z, oYaw = pose.Yaw, oPitch = pose.BodyPitch;
+            bool change = (tow != null) != following;
+            following = tow != null;
+            pose.WheelRadius = Profile.WheelRadius;
+
+            if (tow != null)
+            {
+                tow.Attach(this);
+                tow.FrameUpdate(dt);
+                BikePose t = tow.Pose;
+                // not drawn for a while, or just hitched: take up the server's copy, then everything follows from the ball's path
+                if (gap || change)
+                {
+                    s.Place(Pos.X, Pos.Y, Pos.Z, Pos.Yaw, WrapPi(Pos.Pitch), WrapPi(Pos.Roll));
+                    rolledBefore = s.Rolled;
+                }
+                tow.BallPosition(t, out double bx, out double by, out double bz);
+                s.Follow(bx, by, bz, t.Yaw, dt);
+                Publish(s);
+                pose.FromEntity(s.X, s.Y + s.Bounce, s.Z, (float)s.Yaw, (float)s.Pitch, (float)s.Lean, 0, 1, -1, s.Airborne);
+                // the lean turns about the ground line and would take the coupler a little to the side
+                pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out double cx, out double cy, out double cz);
+                pose.X += bx - cx; pose.BaseY += by - cy; pose.Z += bz - cz;
+                WheelLine = s.Y;
+                pose.Speed = (float)s.Speed;
+                pose.OnWater = t.OnWater; pose.Skimming = t.Skimming; pose.InDeepWater = t.InDeepWater;
+                RolledNow = s.Rolled - rolledBefore;
+                rolledBefore = s.Rolled;
+            }
+            else
+            {
+                if (change) s.Release();
+                FromPos(pose);
+                WheelLine = Pos.Y;
+                pose.Speed = 0;
+                pose.OnWater = pose.Skimming = pose.InDeepWater = false;
+                RolledNow = 0;
+            }
+
+            // hitching and unhitching move it over instead of making it jump
+            if (gap) blendX = blendY = blendZ = blendYaw = blendPitch = 0;
+            else if (change)
+            {
+                blendX = ox - pose.X; blendY = oy - pose.BaseY; blendZ = oz - pose.Z;
+                blendYaw = WrapPi(oYaw - pose.Yaw); blendPitch = oPitch - pose.BodyPitch;
+                if (blendX * blendX + blendY * blendY + blendZ * blendZ > 36) blendX = blendY = blendZ = blendYaw = blendPitch = 0;
+            }
+            if (Math.Abs(blendX) + Math.Abs(blendY) + Math.Abs(blendZ) + Math.Abs(blendYaw) + Math.Abs(blendPitch) > 1e-3)
+            {
+                double k = Math.Exp(-dt * 9);
+                blendX *= k; blendY *= k; blendZ *= k; blendYaw *= k; blendPitch *= k;
+                double x = pose.X, y = pose.BaseY, z = pose.Z;
+                float speed = pose.Speed;
+                pose.FromEntity(x + blendX, y + blendY, z + blendZ, (float)(pose.Yaw + blendYaw), (float)(pose.BodyPitch + blendPitch), pose.Lean, 0, 1, -1, pose.Airborne);
+                pose.Speed = speed;
+                WheelLine += blendY;
+            }
+            frame = BikeRenderClock.Frame;
+        }
+
+        // ================================================================== interaction
+
+        /// <summary>Two parts: the cargo space (box 1) opens, the drawbar and the chassis (box 0) hitch and unhitch.</summary>
+        public override bool IntersectsRay(Ray ray, AABBIntersectionTest interesectionTester, out double intersectionDistance, ref int selectionBoxIndex)
+        {
+            intersectionDistance = 0;
+            var r = new BodyRay(Pose, Pos.InternalY - Pos.Y, ray);
+            double front = 0.5 * Spec.Length, floor = 0.4;
+            StorageSpec s = storage?.Spec;
+            if (s != null)
+            {
+                r.Test(s.Fwd0, s.Fwd1, s.Up0, s.Up1, s.Left0, s.Left1, StorageBox);
+                front = s.Fwd1; floor = s.Up0;
+            }
+            r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
+            r.Test(front, Spec.Length + 0.15, 0, 0.85, -0.35, 0.35, 0);
+            return r.Finish(this, ray, interesectionTester, ref intersectionDistance, ref selectionBoxIndex);
+        }
+
+        public override void OnInteract(EntityAgent byEntity, ItemSlot itemslot, Vec3d hitPosition, EnumInteractMode mode)
+        {
+            if (mode != EnumInteractMode.Interact)
+            {
+                base.OnInteract(byEntity, itemslot, hitPosition, mode);
+                return;
+            }
+            if (byEntity.Controls.ShiftKey && byEntity.MountedOn == null)
+            {
+                VehiclePickup.Try(this, byEntity, storage);
+                return;
+            }
+            EntitySelection es = (byEntity as EntityPlayer)?.EntitySelection;
+            if (storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox) storage.Use(byEntity);
+            else if (World.Side == EnumAppSide.Server) ToggleHitch(byEntity);
+        }
+
+        void ToggleHitch(EntityAgent byEntity)
+        {
+            // a held mouse button repeats the interaction
+            long now = World.ElapsedMilliseconds;
+            if (now - lastToggle < 600) return;
+            lastToggle = now;
+            if (byEntity is EntityPlayer ep)
+            {
+                IPlayer plr = World.PlayerByUid(ep.PlayerUID);
+                if (plr == null || !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+            }
+            EntityDirtBike tow = Tow;
+            if (tow == null) Unhitch();   // a link to a vehicle that is gone
+            else
+            {
+                if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "dirtbike:hitch-moving"); return; }
+                Unhitch();
+                World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.8f);
+                return;
+            }
+
+            EntityDirtBike best = FindVehicle(out string why);
+            if (best == null) { VehiclePickup.Error(byEntity, "hitch", why); return; }
+            Hitch(best);
+            World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.9f);
+        }
+
+        /// <summary>Hitching and unhitching want the vehicle (nearly) standing: 3 blocks per second.</summary>
+        static bool TooFast(Entity vehicle)
+        {
+            Vec3d m = vehicle.Pos.Motion;
+            return m.X * m.X + m.Z * m.Z > 0.05 * 0.05;
+        }
+
+        /// <summary>The vehicle whose tow ball is nearest to the coupler; null and the reason when none will do.</summary>
+        EntityDirtBike FindVehicle(out string why)
+        {
+            Pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out double cx, out double cy, out double cz);
+            EntityDirtBike best = null;
+            double bestD = double.PositiveInfinity;
+            why = "dirtbike:hitch-none";
+            foreach (Entity e in World.GetEntitiesAround(Pos.XYZ, 12, 6, e => e is EntityDirtBike))
+            {
+                var v = (EntityDirtBike)e;
+                if (!v.Alive || v.Profile.Tow == null || v.Pos.Dimension != Pos.Dimension) continue;
+                v.BallPosition(v.Pose, out double bx, out double by, out double bz);
+                double d = Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz));
+                if (d > HitchReach || Math.Abs(by - cy) > 1.6 || d >= bestD) continue;
+                string no = v.Profile.Tow.Class < Spec.Class ? "dirtbike:hitch-class"
+                    : v.Towed != null ? "dirtbike:hitch-taken"
+                    : TooFast(v) ? "dirtbike:hitch-moving" : null;
+                if (no != null) { why = no; continue; }
+                best = v;
+                bestD = d;
+            }
+            return best;
+        }
+
+        public override bool ReceiveDamage(DamageSource damageSource, float damage) => false;
+
+        public override bool CanCollect(Entity byEntity) => false;
+
+        public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
+        {
+            bool cargo = storage != null && es != null && es.SelectionBoxIndex == StorageBox;
+            string action = cargo ? "dirtbike:interact-storage" : Tow != null ? "dirtbike:interact-unhitch" : "dirtbike:interact-hitch";
+            return new WorldInteraction[]
+            {
+                new WorldInteraction { ActionLangCode = action, MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "dirtbike:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+            };
+        }
+    }
+}

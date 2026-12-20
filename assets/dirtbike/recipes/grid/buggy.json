@@ -1,0 +1,30 @@
+[
+	{
+		// Between the ATV and the UTV: two iron and two steel plates, two steel chains and two temporal gears. The leather color picks the paint job.
+		ingredientPattern: "PLP,SGS,CGC",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"S": { type: "item", code: "game:metalplate-steel" },
+			"C": { type: "item", code: "game:metalchain-steel" },
+			"G": { type: "item", code: "game:gear-temporal" }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "dirtbike:buggy-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "PLP,SGS,CGC",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"S": { type: "item", code: "game:metalplate-steel" },
+			"C": { type: "item", code: "game:metalchain-steel" },
+			"G": { type: "item", code: "game:gear-temporal" }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "dirtbike:buggy-red" }
+	}
+]

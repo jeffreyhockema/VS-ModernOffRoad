@@ -121,6 +121,54 @@ VEHICLES = {
         align_load=True,                   # under a belt the throttle crossfade is heard at held revs
         turbo=dict(order=41, tone=-25.0, air=-25.0, blowoff=0.26),
     ),
+    "buggy": dict(
+        script="boxer1600.mr", node="boxer1600", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=4.0,
+        cycle_var=(0.08, 0.24), idle_var=0.6,
+        levels=dict(on=(-10.0, 0.0), off_drop=(9.0, 6.5), idle=-15.0, limiter=-1.0, gain_db=-1.0),
+        intake=dict(db=-15.0, band=(200, 900), res=(900, 1.5), top_db=2.0),   # an oil-bath filter on one carburettor
+        # no water jacket and solid lifters at a wide gap: tappets and fan are a good part of the sound
+        mech=dict(valve=(-10.0, -19.0), valve_band=(900, 3800), rot=-21.0, rot_band=(250, 1600), decay=(0.004, 0.010),
+                  gear_teeth=29, max_db=-8.0),
+        eq="atv",
+        post_eq=((50, 110, 0), (140, 230, -3), (300, 1000, 9), (1300, 3000, 4), (3000, 5000, 2), (6000, 10000, -1)),
+        idle_eq=((300, 800, 4), (1000, 3500, 0)),
+        even_orders=dict(per_turn=2, n=4, strength=0.6, max_db=6.0),
+        align_load=True,
+    ),
+    "farmutv": dict(
+        script="triple900.mr", node="triple900", ir="minimal_muffling_02", idle_throttle=0.0,
+        loop_s=5.0,                        # belt drive, as the utv
+        cycle_var=(0.07, 0.20), idle_var=0.8,
+        levels=dict(on=(-8.0, 0.0), off_drop=(9.0, 7.0), idle=-15.0, limiter=-1.0, gain_db=-2.5),
+        intake=dict(db=-18.0, band=(120, 600), res=(500, 1.5), top_db=2.0),
+        # a small diesel's share of mechanical noise: injection knock on every firing, gears, tappets
+        mech=dict(valve=(-15.0, -18.0), valve_band=(700, 2600), rot=-9.0, rot_band=(250, 1400), decay=(0.004, 0.010),
+                  gear_teeth=31, max_db=-5.0, knock=1.8, knock_band=(900, 2800)),
+        eq="atv",
+        # heavily muffled: the exhaust itself is all low throb
+        post_eq=((50, 120, 2), (140, 260, -1), (320, 600, 5), (800, 1500, -2), (1500, 3000, -6), (3000, 5000, -9),
+                 (6000, 10000, -12)),
+        even_orders=dict(per_turn=1.5, n=4, strength=0.6, max_db=6.0),
+        align_load=True,
+    ),
+    "snowmobile": dict(
+        script="sled850.mr", node="sled850", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=5.0,
+        cycle_var=(0.055, 0.16), idle_var=2.0,
+        off_var=2.0,                       # off the throttle a two-stroke fires when it likes
+        levels=dict(on=(-10.0, 0.0), off_drop=(9.0, 7.5), idle=-16.0, limiter=-1.0, gain_db=0.0),
+        intake=dict(db=-12.0, band=(400, 1600), res=(1500, 2.0), top_db=3.0),   # reed valves in a short airbox
+        # no valves (None); piston rattle, the primary clutch and the chaincase
+        mech=dict(valve=None, valve_band=(1500, 5000), rot=-22.0, rot_band=(400, 3000), decay=(0.002, 0.005),
+                  gear_teeth=23),
+        eq="atv",
+        post_eq=((80, 160, -6), (160, 250, -2), (350, 600, 5), (800, 1400, 1), (1900, 3000, 8), (3000, 5000, 9),
+                 (6000, 10000, 5)),
+        off_eq=((300, 600, 2), (900, 4000, -1)),
+        pipe=dict(hz=240, g=0.55, fc=2500),
+        even_orders=dict(per_turn=2, n=6, strength=0.7, max_db=7.0),
+        align_bands=((40, 330), (330, 660), (660, 1100)),   # its firing note climbs to 277 Hz: kept in one band
+        align_load=True,
+    ),
 }
 
 
@@ -217,8 +265,9 @@ def render(v, schedule, **args):
 
 
 def render_many(v, jobs, **args):
-    """jobs: {name: schedule}. Renders in parallel (each render is single-threaded)."""
-    with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 4) - 2)) as ex:
+    """jobs: {name: schedule}. Renders in parallel (each render is single-threaded; ESIM_THREADS limits how many)."""
+    n = int(os.environ.get("ESIM_THREADS", 0)) or max(1, (os.cpu_count() or 4) - 2)
+    with ThreadPoolExecutor(max_workers=n) as ex:
         futs = {k: ex.submit(render, v, s, **args) for k, s in jobs.items()}
         return {k: f.result() for k, f in futs.items()}
 
@@ -296,7 +345,7 @@ def loops(v, **args):
 
     def share(k):
         r = float(k.split("-")[1])
-        return next((sh for lr, sh in low if r < lr), 1.0)
+        return next((sh for lr, sh in low if r < lr), 1.0) * (v.get("off_var", 1.0) if k.startswith("off-") else 1.0)
     res = {}
     for sh in sorted({share(k) for k in jobs}):
         res.update(render_many(v, {k: s for k, s in jobs.items() if share(k) == sh},
@@ -422,13 +471,22 @@ def mechanical_audio(v, fr, n, on=True):
         slap[k] += (1.0 if on else 0.4) * ev.lognormal(0, 0.25, len(k))
     blk = _modal_ir(rng, m["rot_band"], (m["decay"][0] * 0.8, m["decay"][1] * 0.6), 4)
     slap = signal.fftconvolve(slap, blk)[:n]
+    knock = np.zeros(n)
+    if m.get("knock"):
+        # a diesel's injection knock: the charge lights at once just after each firing TDC and rings the chamber and the
+        # block; it belongs to combustion, so it is there on load and fainter on the overrun
+        for a0 in tdc:
+            k = np.nonzero(np.diff(np.floor((rev * 2 * np.pi - a0 - np.radians(6)) / (4 * np.pi))) > 0)[0] + 1
+            knock[k] += (1.0 if on else 0.5) * ev.lognormal(0, 0.35, len(k))
+        knock = signal.fftconvolve(knock, _modal_ir(rng, m["knock_band"], (0.0012, 0.003), 6))[:n] * m["knock"]
+        knock = signal.sosfilt(signal.butter(2, m["knock_band"][0] / 2, "high", fs=SR, output="sos"), knock)
     rpm = np.gradient(rev) * SR * 60
     whine = (np.sin(2 * np.pi * m["gear_teeth"] * rev) + 0.3 * np.sin(4 * np.pi * m["gear_teeth"] * rev + 1.1)) \
         * (1 + 0.3 * np.sin(2 * np.pi * rev)) * np.clip(rpm / 6000, 0.1, 2.0)
     rumble = signal.sosfilt(signal.butter(2, m["rot_band"], "band", fs=SR, output="sos"), rng.normal(0, 1, n)) \
         * (0.6 + 0.4 * np.abs(np.cos(2 * np.pi * rev))) * np.clip(rpm / 6000, 0.1, 2.0)
     rot = slap * 0.5 + 0.06 * whine + 0.12 * rumble
-    rot = signal.sosfilt(signal.butter(1, m["rot_band"], "band", fs=SR, output="sos"), rot)
+    rot = signal.sosfilt(signal.butter(1, m["rot_band"], "band", fs=SR, output="sos"), rot) + 0.5 * knock
     return vt, rot
 
 
@@ -455,6 +513,32 @@ def even_brightness(lp, kind, strength=1.0, max_db=5.0):
         for k, tr, hh in zip(ks, trend, h):
             out[k].append(float(np.clip(strength * (tr - hh), -max_db, max_db)))
     return out
+
+
+def order_db(v, lp, kind):
+    """Evens the lowest firing orders of an engine that fires evenly (`even_orders`: n, strength, max_db). Such an engine
+    has only a few strong harmonics, far apart, so each loop catches the exhaust's resonances differently (the
+    snowmobile's firing note carried 10 dB less of the 5500 rpm loop than of the 6700 rpm one). Each order's share of its
+    loop, in a band one order wide, is pulled towards its straight-line trend over log rpm. {key: [dB per order]}."""
+    p = v["even_orders"]
+    ks = [k for k in lp if k.startswith(kind + "-")]
+    r = np.log([lp[k][2] for k in ks])
+    fire = {k: lp[k][2] / 60 * p["per_turn"] for k in ks}
+    h = []
+    for k in ks:
+        y = lp[k][0]
+        pw, f = np.abs(np.fft.rfft(y)) ** 2, np.fft.rfftfreq(len(y), 1 / SR) / fire[k]
+        h.append([10 * np.log10(pw[(f >= o - 0.5) & (f < o + 0.5)].sum() / pw.sum()) for o in range(1, p["n"] + 1)])
+    h = np.array(h)
+    return {k: [float(np.clip(p["strength"] * (np.polyval(np.polyfit(r, h[:, o], 1), r[i]) - h[i, o]),
+                              -p["max_db"], p["max_db"])) for o in range(p["n"])] for i, k in enumerate(ks)}
+
+
+def order_eq(y, fire, gains):
+    """Circular EQ of a loop: a gain (dB) at each firing order, joined by straight lines, 0 dB one order past the last."""
+    f = np.fft.rfftfreq(len(y), 1 / SR) / fire
+    g = np.interp(f, np.arange(1, len(gains) + 2), list(gains) + [0.0])
+    return np.fft.irfft(np.fft.rfft(y) * 10 ** (g / 20), len(y))
 
 
 def region_curve(c, gains):
@@ -537,6 +621,25 @@ def eq_oneshot(y, c, g):
     return np.fft.irfft(np.fft.rfft(y, pad) * eq_gain(c, g, pad), pad)[:len(y)]
 
 
+def pipe_gain(v, n):
+    """The ring of a two-stroke's expansion chamber, complex gain per rfft bin for an n-sample signal: the pulse runs
+    down the pipe, turns round and comes back, over and over, upside down each time (a feedback comb: peaks at odd
+    multiples of `pipe.hz`), losing its highs above `fc` on every trip; `g` is what is left after one round trip.
+    Level-neutral in the mean square over the comb."""
+    p = v["pipe"]
+    f = np.fft.rfftfreq(n, 1 / SR)
+    g = p["g"] / (1 + (f / p["fc"]) ** 2)
+    return np.sqrt(1 - g ** 2) / (1 + g * np.exp(-1j * np.pi * f / p["hz"]))
+
+
+def pipe_ring(v, y, loop=True):
+    """y through pipe_gain: circular for a loop (seamless), padded for a one-shot."""
+    if not v.get("pipe"):
+        return y
+    n = len(y) if loop else 1 << int(np.ceil(np.log2(len(y) + SR)))
+    return np.fft.irfft(np.fft.rfft(y, n) * pipe_gain(v, n), n)[:len(y)]
+
+
 # ====================================================================== build
 
 # start: crank 0.7 s with the throttle cracked open (they all catch by about 0.65 s), run free 0.4 s, then the dyno
@@ -594,7 +697,7 @@ def afterfire(v, c=None, g=None):
             ev.append((t0 * SR, a, rng.uniform(*k["width"]), j, rng.uniform(*k["rasp"]), rng.uniform(*k["rise"])))
             t0 += rng.uniform(*k["gap"])
         gs.add_pulses(x, ev, noise, 1.0)
-        y = signal.fftconvolve(x, ir)[:n]
+        y = pipe_ring(v, signal.fftconvolve(x, ir)[:n], loop=False)
         if c is not None:
             y = eq_oneshot(y, c, g)
         y = gs.highpass(y, 60, 2) * np.clip((0.4 - np.arange(n) / SR) / 0.1, 0, 1)
@@ -606,7 +709,8 @@ def _rms(x):
     return float(np.sqrt(np.mean(x ** 2)))
 
 
-MECH_MAX_DB = -12.0  # the mechanical sound at most this much under a loop's exhaust + intake (low-rpm overrun)
+MECH_MAX_DB = -12.0  # the mechanical sound at most this much under a loop's exhaust + intake (low-rpm overrun); a
+                     # vehicle's own: mech.max_db
 STARTER_DB = -9.0   # the starter motor's RMS while cranking, re the idle loop
 
 
@@ -718,10 +822,11 @@ def _low_w(n, band):
     return np.clip((f - lo * 0.75) / (lo * 0.25), 0, 1) * np.clip((hi * 1.3 - f) / (hi * 0.3), 0, 1)
 
 
-def rotate_low(y, theta, band=None):
+def rotate_low(y, theta, band=None, bands=None):
     """Turns the phase of every component in a band by theta (tapered at the edges); circular, so a loop stays
-    seamless; the level and everything else are untouched. theta: one angle (band), or one per ALIGN_BANDS."""
-    th = [(band, theta)] if band else list(zip(ALIGN_BANDS, np.atleast_1d(theta)))
+    seamless; the level and everything else are untouched. theta: one angle (band), or one per band of `bands`
+    (ALIGN_BANDS)."""
+    th = [(band, theta)] if band else list(zip(bands or ALIGN_BANDS, np.atleast_1d(theta)))
     ph = sum(t * _low_w(len(y), b) for b, t in th if t)
     if np.isscalar(ph):
         return y
@@ -732,7 +837,7 @@ def low_band(y, band):
     return np.fft.irfft(np.fft.rfft(y) * _low_w(len(y), band), len(y))
 
 
-def align_low(full, chains):
+def align_low(full, chains, bands=ALIGN_BANDS):
     """Neighbouring loops of one engine mostly cancel in the low band (40-250 Hz: correlation -0.5 to -0.7 at the
     crossfade, the bands above about 0), so a crossfade lost body there and a broadband correction could only lift
     the mids with it. Lining the low bands up instead would make them bulge (an equal-power crossfade is right for
@@ -740,13 +845,13 @@ def align_low(full, chains):
     uncorrelated with the loop below (already turned) as the game plays the two at the crossfade: rho(theta) = c1 cos
     + c2 sin is 0 a quarter turn either side of atan2(c2, c1); the smaller turn is taken. Then every band crossfades
     at equal power and the broadband correction has little left to do. Returns {key: theta}."""
-    th = {k: np.zeros(len(ALIGN_BANDS)) for k in full}
+    th = {k: np.zeros(len(bands)) for k in full}
     for keys in chains:
         for ka, kb in zip(keys[:-1], keys[1:]):
             (ya, ca, ra), (yb, cb, rb) = full[ka], full[kb]
-            ya = rotate_low(ya, th[ka])
+            ya = rotate_low(ya, th[ka], bands=bands)
             at = np.sqrt(ra * rb)
-            for j, band in enumerate(ALIGN_BANDS):
+            for j, band in enumerate(bands):
                 la = low_band(ya, band)
                 lb, hb = low_band(yb, band), low_band(rotate_low(yb, np.pi / 2, band), band)
                 c1, _ = _pair({ka: (la, ca, ra), kb: (lb, cb, rb)}, ka, kb, at)
@@ -756,17 +861,17 @@ def align_low(full, chains):
     return th
 
 
-def align_load(full, th, on_keys, off_keys):
+def align_load(full, th, on_keys, off_keys, bands=ALIGN_BANDS):
     """The throttle crossfade after align_low: turning every overrun loop and the idle by the same angle keeps them in
     step with each other, so that angle is free to bring the overrun as near to uncorrelated with the on-load loops as
     one angle can (least squares over the on-load loops, per band). Changes th (vehicle option `align_load`)."""
     near = [(k, min(off_keys, key=lambda o: abs(np.log(full[o][2] / full[k][2])))) for k in on_keys]
-    for j, band in enumerate(ALIGN_BANDS):
+    for j, band in enumerate(bands):
         c = []
         for ka, kb in near:
             (ya, ca, ra), (yb, cb, rb) = full[ka], full[kb]
-            la, lb = low_band(rotate_low(ya, th[ka]), band), low_band(rotate_low(yb, th[kb]), band)
-            hb = low_band(rotate_low(rotate_low(yb, th[kb]), np.pi / 2, band), band)
+            la, lb = low_band(rotate_low(ya, th[ka], bands=bands), band), low_band(rotate_low(yb, th[kb], bands=bands), band)
+            hb = low_band(rotate_low(rotate_low(yb, th[kb], bands=bands), np.pi / 2, band), band)
             c.append((_pair({ka: (la, ca, ra), kb: (lb, cb, rb)}, ka, kb, ra)[0],
                       _pair({ka: (la, ca, ra), kb: (hb, cb, rb)}, ka, kb, ra)[0]))
         c = np.array(c)
@@ -850,6 +955,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
     import gen_sounds as gs
     v = vehicle(name, **override)
     lp, ink, mech = loops(v)
+    lp = {k: (pipe_ring(v, y), cy, r) for k, (y, cy, r) in lp.items()}
     tm = tone_match(v, lp)
     sh = {}
     c = g = None
@@ -892,6 +998,21 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
             lp[k] = (eq_loop(lp[k][0], c, region_curve(c, dd)), lp[k][1], lp[k][2])
             ink[k] = eq_loop(ink[k], c, region_curve(c, dd))
             both[k] = (lp[k][0] + ink[k], lp[k][1], lp[k][2])
+    if v.get("even_orders"):
+        od = {**order_db(v, both, "on"), **order_db(v, both, "off")}
+        print("  evening the firing orders (dB):", " ".join(f"{k}:{'/'.join(f'{x:+.0f}' for x in g_)}" for k, g_ in od.items()))
+        for k, g_ in od.items():
+            y, cy, r = lp[k]
+            fire = r / 60 * v["even_orders"]["per_turn"]
+            lp[k] = (order_eq(y, fire, g_), cy, r)
+            ink[k] = order_eq(ink[k], fire, g_)
+            both[k] = (lp[k][0] + ink[k], cy, r)
+        for _ in range(3 if tm else 0):    # moving the strong orders moved every share: the regions again, until they stay
+            for k, dd in {**even_brightness(both, "on"), **even_brightness(both, "off")}.items():
+                lp[k] = (eq_loop(lp[k][0], c, region_curve(c, dd)), lp[k][1], lp[k][2])
+                ink[k] = eq_loop(ink[k], c, region_curve(c, dd))
+                both[k] = (lp[k][0] + ink[k], lp[k][1], lp[k][2])
+                sh[k] = [a + b for a, b in zip(sh[k], dd)]
     lv = v["levels"]
     top = _rms(both[topk][0])
     lo, hi = np.log(v["on"][0]), np.log(v["on"][-1])
@@ -924,6 +1045,8 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         return float(np.interp(np.log(r), np.log(v["on"]), on_db_now))
 
     def valve_db(r):
+        if mv["valve"] is None:        # a two-stroke has no valves
+            return -200.0
         f = np.clip((np.log(r) - np.log(v["idle"])) / (np.log(v["redline"]) - np.log(v["idle"])), 0, 1)
         return mv["valve"][0] + f * (mv["valve"][1] - mv["valve"][0])
     mfac, mech_db = {}, {}
@@ -931,7 +1054,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         rd = ref_db(k, r)
         fv = 10 ** ((rd + valve_db(r)) / 20) / (_rms(mech[k][0]) + 1e-30)
         fr_ = 10 ** ((rd + mv["rot"] - (3.0 if k.startswith("off-") else 0.0)) / 20) / (_rms(mech[k][1]) + 1e-30)
-        cap = 10 ** (MECH_MAX_DB / 20) * _rms(y) / np.sqrt((_rms(mech[k][0]) * fv) ** 2 + (_rms(mech[k][1]) * fr_) ** 2) \
+        cap = 10 ** (mv.get("max_db", MECH_MAX_DB) / 20) * _rms(y) / np.sqrt((_rms(mech[k][0]) * fv) ** 2 + (_rms(mech[k][1]) * fr_) ** 2) \
             * scale[k]                                       # never more than MECH_MAX_DB re the loop's own sound
         fv, fr_ = fv * min(1.0, cap), fr_ * min(1.0, cap)
         mfac[k] = (fv / scale[k], fr_ / scale[k])          # in the loops' unscaled units, like lp and ink
@@ -944,14 +1067,15 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
             mech[k] = mech[k] + turbo_whistle(v, k, len(y), cy, r, i) * _rms(y)
     full = {k: (y + mech[k], cy, r) for k, (y, cy, r) in both.items()}
     chains = ([f"on-{r}" for r in v["on"]], ["idle"] + [f"off-{r}" for r in v["off"]])
-    theta = align_low(full, chains) if ALIGN_BANDS else {k: 0.0 for k in full}
-    if ALIGN_BANDS and v.get("align_load"):
-        align_load(full, theta, *chains)
+    ab = v.get("align_bands", ALIGN_BANDS)
+    theta = align_low(full, chains, ab) if ab else {k: 0.0 for k in full}
+    if ab and v.get("align_load"):
+        align_load(full, theta, *chains, bands=ab)
     print("  band phase turns (deg, per ALIGN_BANDS):", " ".join(f"{k}:{'/'.join(f'{x:+.0f}' for x in np.degrees(t))}"
                                                                for k, t in theta.items() if np.any(t)))
     pick0 = {"both": lambda k: full[k][0], "exhaust": lambda k: lp[k][0], "intake": lambda k: ink[k],
              "mech": lambda k: mech[k]}[parts]
-    pick = lambda k: rotate_low(pick0(k), theta[k])
+    pick = lambda k: rotate_low(pick0(k), theta[k], bands=ab)
     gain = 0.2 / top * 10 ** (lv.get("gain_db", 0.0) / 20)
     d = out_dir or os.path.join(OUT, name)
     os.makedirs(d, exist_ok=True)
@@ -976,6 +1100,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         """exhaust, intake and mechanical of a one-shot render, in the loops' unscaled units (the idle's mix)."""
         xi = intake_audio(v, fr, len(x)) * k_in
         vt, rot = mechanical_audio(v, fr, len(x), on=False)
+        x = pipe_ring(v, x, loop=False)
         if tm:
             x = eq_oneshot(x, c, g_idle)
         return x, xi, vt * mfac["idle"][0] + rot * mfac["idle"][1]
@@ -1017,9 +1142,11 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
         with open(os.path.join(ESIM, f"{name}-build.json"), "w") as f:   # what the layers were made from
             json.dump(dict(engine=v["script"], ir=v["ir"], levels=lv, cycle_var=v.get("cycle_var"), idle_var=v.get("idle_var"),
                            cycle_corr=v.get("cycle_corr", CYCLE_CORR), low_var=v.get("low_var"),
-                           turbo=v.get("turbo"), post_eq=v.get("post_eq"), off_eq=v.get("off_eq"), intake=v["intake"], intake_re_exhaust_db=rel,
+                           **({"off_var": v["off_var"]} if v.get("off_var") else {}),
+                           turbo=v.get("turbo"), **{k: v[k] for k in ("pipe", "even_orders") if v.get(k)},
+                           post_eq=v.get("post_eq"), off_eq=v.get("off_eq"), intake=v["intake"], intake_re_exhaust_db=rel,
                            intake_top_lift_db=top_lift, mech=mv, mech_re_exhaust_db=mech_db, start_catch_s=catches,
-                           crossfade=rho, align_bands=ALIGN_BANDS,
+                           crossfade=rho, align_bands=ab,
                            band_phase_deg={k: [float(x) for x in np.degrees(t)] for k, t in theta.items()},
                            brightness_db=sh, natural_db=natural,
                            tone_match=None if not tm else dict(centres=list(map(float, c)), db=list(map(float, g_tone)))), f,

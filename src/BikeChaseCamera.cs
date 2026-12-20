@@ -337,11 +337,16 @@ namespace DirtBike
 
         static readonly ChaseCameraParams Defaults = new ChaseCameraParams();
 
-        void ApplyParams(DirtBikeConfig cfg, CameraSpec vehicle)
+        /// <summary>Extra distance while a trailer is behind the vehicle (eases in and out with hitching).</summary>
+        double towDistance;
+
+        void ApplyParams(DirtBikeConfig cfg, CameraSpec vehicle, TrailerSpec trailer, double h)
         {
+            double extra = trailer == null ? 0 : 0.55 * (trailer.Length + trailer.Tail);
+            towDistance += (extra - towDistance) * (1 - Math.Exp(-3 * h));
             // the player's framing, plus what this vehicle's size needs on top (nothing for the bikes and the quad)
-            prm.Distance = Clamp(cfg.CameraDistance, 1.5, 8) + vehicle.Distance;
-            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5) + vehicle.Height;
+            prm.Distance = Clamp(cfg.CameraDistance, 1.5, 8) + vehicle.Distance + towDistance;
+            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5) + vehicle.Height + 0.25 * towDistance;
             prm.TargetUp = Defaults.TargetUp + vehicle.LookUp;
             prm.TargetAhead = Defaults.TargetAhead + vehicle.LookAhead;
             minTerrainDistance = vehicle.MinDistance;
@@ -358,7 +363,7 @@ namespace DirtBike
         {
             PlayerCamera cam = Cam;
             if (!driving) StartDriving(player, cam);
-            ApplyParams(cfg, bike.Profile.Camera);
+            ApplyParams(cfg, bike.Profile.Camera, bike.Towed?.Spec, h);
 
             // The pose of this frame: identical to the renderer's latch at 0.4 (see the class comment).
             BikePose pose = bike.CameraPose;

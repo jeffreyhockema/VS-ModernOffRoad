@@ -43,6 +43,12 @@ namespace DirtBike
         readonly SimTuning tuning = new SimTuning();
         int tuningRevision = int.MinValue;
         readonly object tuningLock = new object();
+        /// <summary>The trailer whose weight is in the tuning / that hangs on the ball (null = none).</summary>
+        TrailerSpec tunedLoad;
+        volatile TrailerSpec load;
+
+        /// <summary>What hangs on the tow ball changes speed, pull and jump (null = nothing). Same call on every side.</summary>
+        public void SetLoad(TrailerSpec trailer) => load = trailer;
         /// <summary>What this vehicle type changes over the dirt bike (entity attributes "vehicle", 0.302).</summary>
         public VehicleProfile Profile { get; private set; } = VehicleProfile.Default;
         bool simValid;
@@ -275,7 +281,7 @@ namespace DirtBike
         {
             if (sim == null)
             {
-                terrain = new VoxelTerrain(entity.World.BlockAccessor);
+                terrain = new VoxelTerrain(entity.World.BlockAccessor) { OnSnow = Profile.CrawlerPitch > 0 };
                 sim = new BikeSim(terrain, tuning);
             }
             EnsureTuning();
@@ -285,14 +291,21 @@ namespace DirtBike
         void EnsureTuning()
         {
             int rev = modSys?.ConfigRevision ?? 0;
-            if (rev == tuningRevision) return;
+            TrailerSpec behind = load;
+            if (rev == tuningRevision && behind == tunedLoad) return;
             lock (tuningLock)
             {
-                if (rev == tuningRevision) return;
+                if (rev == tuningRevision && behind == tunedLoad) return;
+                // always from the defaults: the config does not write every field and the profile multiplies, so applying
+                // them to the old values again would add up with every trailer hitched
+                var fresh = new SimTuning();
+                Config.ApplyTo(fresh);
+                Profile.Apply(fresh);
+                if (behind != null) fresh.Tow(behind.Speed, behind.Power, behind.Jump);
                 // in place: BikeSim and its Surface keep reading this instance (between ticks, so no cache mixes values)
-                Config.ApplyTo(tuning);
-                Profile.Apply(tuning);
+                tuning.CopyFrom(fresh);
                 tuningRevision = rev;
+                tunedLoad = behind;
             }
         }
 

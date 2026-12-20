@@ -19,8 +19,23 @@ namespace DirtBike
         public readonly bool IndependentFront, IndependentRear;
         /// <summary>Distance of the wheel centres from the centre line (0 = a single wheel on it).</summary>
         public readonly float HalfTrackFront, HalfTrackRear;
-        /// <summary>2 (bike) or 4.</summary>
+        /// <summary>2 (a bike: one wheel behind the other) or 4 (wheels, skis beside each other: it stands by itself).</summary>
         public readonly int WheelCount;
+
+        /// <summary>One place where the vehicle touches the ground.</summary>
+        public struct Contact
+        {
+            /// <summary>0 front / front left, 1 front right, 2 rear / rear left, 3 rear right.</summary>
+            public int Index;
+            /// <summary>+1 left, -1 right, 0 centre.</summary>
+            public int Side;
+            /// <summary>Half width of the track it leaves, blocks.</summary>
+            public float Half;
+            /// <summary>Glides instead of rolling.</summary>
+            public bool Ski;
+        }
+
+        public readonly Contact[] Contacts;
         /// <summary>Centre of the headlamps and of the brake lamps.</summary>
         public readonly Vec3f HeadLamp, BrakeLamp;
 
@@ -68,10 +83,26 @@ namespace DirtBike
             float halfF = tyreF.Half(), halfR = tyreR.Half();
 
             // the knobs of a bike's tyre are a little off the centre line too
-            bool four = halfF > 0.15f || halfR > 0.15f;
+            HalfTrackFront = !float.IsNaN(profile.TrackFront) ? profile.TrackFront / 16f : halfF > 0.15f ? halfF : 0;
+            HalfTrackRear = !float.IsNaN(profile.TrackRear) ? profile.TrackRear / 16f : halfR > 0.15f ? halfR : 0;
+            bool four = HalfTrackFront > 0 || HalfTrackRear > 0;
             WheelCount = four ? 4 : 2;
-            HalfTrackFront = profile.TrackFront > 0 ? profile.TrackFront / 16f : halfF > 0.15f ? halfF : 0;
-            HalfTrackRear = profile.TrackRear > 0 ? profile.TrackRear / 16f : halfR > 0.15f ? halfR : 0;
+
+            float tread = four ? Math.Max(0.09f, 0.6f * profile.WheelRadius - 0.03f) : 0.085f;
+            var contacts = new List<Contact>();
+            void Axle(int first, float half, float px, bool ski)
+            {
+                float w = px > 0 ? px / 16f : tread;
+                if (half > 0)
+                {
+                    contacts.Add(new Contact { Index = first, Side = 1, Half = w, Ski = ski });
+                    contacts.Add(new Contact { Index = first + 1, Side = -1, Half = w, Ski = ski });
+                }
+                else contacts.Add(new Contact { Index = first, Half = w, Ski = ski });
+            }
+            if (profile.Trailer == null) Axle(0, HalfTrackFront, profile.TreadFront, profile.CrawlerPitch > 0);
+            Axle(2, HalfTrackRear, profile.TreadRear, false);
+            Contacts = contacts.ToArray();
 
             LightSpec ls = profile.Lights;
             Vec3f h = head.Centre(-wheelFront - 0.1f, 0.9f);

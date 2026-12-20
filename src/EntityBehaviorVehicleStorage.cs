@@ -36,6 +36,8 @@ namespace DirtBike
     {
         public const string Code = "dirtbikestorage";
         const string TreeKey = "dirtbikeStorage";
+        /// <summary>Watched: the storage holds something (the renderers show the model's cargo then; what it is stays on the server).</summary>
+        public const string LoadedKey = "dirtbikeLoaded";
         // entity packets; 1 and the inventory ids (7, 8, 9, 30) are the engine's
         const int PacketOpen = 5301, PacketClose = 5302;
         const string OpenSound = "game:sounds/block/chestopen", CloseSound = "game:sounds/block/chestclose";
@@ -72,6 +74,13 @@ namespace DirtBike
             if (saved != null) inv.FromTreeAttributes(saved);
             InitContainer();   // resolves the items
             inv.SlotModified += _ => Store();
+            ShowLoaded();
+        }
+
+        void ShowLoaded()
+        {
+            bool loaded = !inv.Empty;
+            if (entity.WatchedAttributes.GetBool(LoadedKey) != loaded) entity.WatchedAttributes.SetBool(LoadedKey, loaded);
         }
 
         /// <summary>Slots a saved inventory needs: an update that ships a smaller boot must not eat what is in the last slots.</summary>
@@ -100,6 +109,7 @@ namespace DirtBike
             var tree = new TreeAttribute();
             inv.ToTreeAttributes(tree);
             entity.Attributes[TreeKey] = tree;
+            ShowLoaded();
             sapi.World.BlockAccessor.GetChunkAtBlockPos(entity.Pos.AsBlockPos)?.MarkModified();
         }
 

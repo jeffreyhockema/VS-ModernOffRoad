@@ -1,6 +1,6 @@
-# Dirt Bike: credits and third-party notices
+# Modern Off-Road Vehicles: credits and third-party notices
 
-Dirt Bike's code is licensed under the GNU GPL v3.0 (`LICENSE`). Its content (models, textures, sounds, lang text,
+The mod's code is licensed under the GNU GPL v3.0 (`LICENSE`). Its content (models, textures, sounds, lang text,
 documentation and screenshots) is licensed under Creative Commons Attribution-ShareAlike 4.0 (`LICENSE-CONTENT`).
 The third-party work below keeps its own licence.
 

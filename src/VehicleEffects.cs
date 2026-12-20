@@ -27,7 +27,8 @@ namespace DirtBike
         sealed class Wheel
         {
             public int Index;                    // EntityDirtBike.WheelContact index
-            public bool Rear, Seen, Down;
+            public bool Rear, Seen, Down, Ski;
+            public float Half;                   // half width of its track
             public int Side;                     // +1 left, -1 right, 0 centre
             public double X, Y, Z, PX, PY, PZ;   // contact now / last frame (y without the dimension offset)
             public float VX, VZ;                 // world velocity
@@ -63,7 +64,7 @@ namespace DirtBike
         }
 
         readonly ICoreClientAPI capi;
-        readonly EntityDirtBike bike;
+        readonly IGroundVehicle bike;
         readonly BlockPos tmpPos = new BlockPos(0, 0, 0, 0);
         readonly Random rnd = new Random();
         readonly Look[] looks = new Look[12];
@@ -71,7 +72,9 @@ namespace DirtBike
 
         Wheel[] wheels;
         TyreTracks tracks;
-        float tyreHalf = 0.085f;
+        VehicleRig contactsOf;
+        bool four, crawler;                      // stands on its own (no bike); driven by a track
+        float tyreHalf = 0.085f;                 // half width of the wheel that is being worked on
 
         float q;                                 // quantity factor of this frame
         bool local;
@@ -112,7 +115,7 @@ namespace DirtBike
         readonly FxEmitter flame = new FxEmitter(EnumParticleModel.Quad) { Life = 0.07f, LifeAdd = 0.05f, SizeMin = 0.35f, SizeMax = 0.8f, VertexFlags = 255, LightEmission = int.MaxValue, Collide = false };
         readonly FxEmitter[] quads;
 
-        public VehicleEffects(ICoreClientAPI capi, EntityDirtBike bike)
+        public VehicleEffects(ICoreClientAPI capi, IGroundVehicle bike)
         {
             this.capi = capi;
             this.bike = bike;
@@ -151,6 +154,7 @@ namespace DirtBike
                 for (int i = 0; i < wheels.Length; i++)
                 {
                     Wheel w = wheels[i];
+                    tyreHalf = w.Half;
                     Probe(w, pose);
                     anyWater |= w.Water;
                     Scrub(w, pose);
@@ -179,9 +183,8 @@ namespace DirtBike
                 levelTimer = 1f;
                 particleLevel = Clamp01(capi.Settings.Int.Get("particleLevel", 100) / 100f);
             }
-            var phys = bike.Physics;
-            local = phys != null && phys.LocallySimulated;
-            dimY = bike.Pos.InternalY - bike.Pos.Y;
+            local = bike.Simulated;
+            dimY = bike.Body.Pos.InternalY - bike.Body.Pos.Y;
 
             Vec3d cam = capi.World.Player.Entity.CameraPos;
             double dx = pose.X - cam.X, dy = pose.BaseY + dimY - cam.Y, dz = pose.Z - cam.Z;
@@ -207,7 +210,7 @@ namespace DirtBike
             if (weatherTimer > 0) return;
             weatherTimer = 1f;
             IBlockAccessor ba = capi.World.BlockAccessor;
-            tmpPos.SetDimension(bike.Pos.Dimension);
+            tmpPos.SetDimension(bike.Body.Pos.Dimension);
             tmpPos.Set((int)Math.Floor(pose.X), (int)Math.Floor(pose.BaseY + 0.5), (int)Math.Floor(pose.Z));
             // NowValues: the weather system replaces Rainfall by the precipitation falling at this moment
             ClimateCondition c = ba.GetClimateAt(tmpPos, EnumGetClimateMode.NowValues);
@@ -237,7 +240,7 @@ namespace DirtBike
             else
             {
                 // someone else's vehicle: hard acceleration from low speed means the rear wheel digs
-                bool drives = bike.Rider != null && !pose.Airborne;
+                bool drives = bike.Driven && !pose.Airborne;
                 slip = drives ? Clamp01((accel - 5f) / 14f) * Clamp01(1.4f - abs / 22f) : 0f;
                 throttle = drives && abs > 0.5f && accel > -2.5f ? 0.6f : 0f;
             }
@@ -250,18 +253,21 @@ namespace DirtBike
         {
             VehicleRig rig = bike.Rig;
             if (rig == null) return false;
-            int n = rig.WheelCount == 4 ? 4 : 2;
-            if (wheels == null || wheels.Length != n)
+            int n = rig.Contacts.Length;
+            if (wheels == null || contactsOf != rig)
             {
                 tracks?.Dispose();
                 tracks = null;
+                contactsOf = rig;
                 wheels = new Wheel[n];
                 for (int i = 0; i < n; i++)
                 {
-                    int index = n == 4 ? i : i * 2;        // a bike's wheels are contacts 0 and 2
-                    wheels[i] = new Wheel { Index = index, Rear = index >= 2, Side = n == 4 ? (index % 2 == 0 ? 1 : -1) : 0 };
+                    VehicleRig.Contact c = rig.Contacts[i];
+                    wheels[i] = new Wheel { Index = c.Index, Rear = c.Index >= 2, Side = c.Side, Half = c.Half, Ski = c.Ski };
                 }
-                tyreHalf = n == 4 ? Math.Max(0.09f, 0.6f * bike.Profile.WheelRadius - 0.03f) : 0.085f;
+                four = rig.WheelCount == 4;
+                crawler = bike.Profile.CrawlerPitch > 0;
+                tyreHalf = wheels[0].Half;
             }
             for (int i = 0; i < n; i++)
             {
@@ -310,7 +316,7 @@ namespace DirtBike
         {
             hit = default;
             IBlockAccessor ba = capi.World.BlockAccessor;
-            tmpPos.SetDimension(bike.Pos.Dimension);
+            tmpPos.SetDimension(bike.Body.Pos.Dimension);
             int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z);
             float px = (float)(x - bx), pz = (float)(z - bz);
             int top = (int)Math.Floor(y + 0.6), bottom = (int)Math.Floor(y - 1.2);
@@ -341,7 +347,7 @@ namespace DirtBike
         {
             surface = 0;
             IBlockAccessor ba = capi.World.BlockAccessor;
-            tmpPos.SetDimension(bike.Pos.Dimension);
+            tmpPos.SetDimension(bike.Body.Pos.Dimension);
             tmpPos.Set((int)Math.Floor(x), (int)Math.Floor(y - 0.1), (int)Math.Floor(z));
             bool found = false;
             for (int i = 0; i < 5; i++, tmpPos.Y++)
@@ -389,7 +395,7 @@ namespace DirtBike
             int under = -1;
             if (b.BlockMaterial == EnumBlockMaterial.Soil && b.Textures != null && b.Textures.TryGetValue("down", out CompositeTexture t) && t?.Baked != null)
                 under = t.Baked.TextureSubId;
-            tmpPos.SetDimension(bike.Pos.Dimension);
+            tmpPos.SetDimension(bike.Body.Pos.Dimension);
             tmpPos.Set(h.X, h.Y, h.Z);
             int r = 0, g = 0, bl = 0;
             for (int i = 0; i < n; i++)
@@ -517,7 +523,7 @@ namespace DirtBike
 
             Look g = w.Look;
             // the share of one wheel: four wheels together make about 1.5 times the dust of two
-            float share = wheels.Length == 4 ? 0.75f : 1f;
+            float share = four ? 0.75f : 1f;
             bool snow = g.Kind == SurfaceKind.Snow;
             float groundWet = g.Kind == SurfaceKind.Mud ? 1f : snow ? (raining ? 0.6f : 0f) : wet;
             float dry = (1f - groundWet) * (1f - groundWet);
@@ -572,6 +578,13 @@ namespace DirtBike
             float plough = Math.Max(w.Slide / 7f, w.Skid * 0.5f);
             float r = Math.Min(1.4f, dig + plough);
             float roll = abs > 6f ? (abs - 6f) * 0.012f : 0f;      // every knobby flicks some grit at speed
+            if (crawler && w.Rear)
+            {
+                // a track carries its own roost: every lug throws a shovelful up behind the flap
+                roll *= 2.5f;
+                dig = Math.Max(dig, throttle * (0.25f + 0.35f * fast));
+                r = Math.Min(1.4f, dig + plough);
+            }
             if (r < 0.04f && roll <= 0) return;
             if (!w.Rear) { r *= 0.6f; roll *= 0.5f; }
             loose *= share;
@@ -666,7 +679,7 @@ namespace DirtBike
             if (abs < 1.2f && slip < 0.15f) return;
             double y = w.WaterY + dimY + 0.08;
             float fast = Clamp01(abs / 24f), skim = pose.Skimming ? 1.6f : 1f;
-            float share = wheels.Length == 4 ? 0.7f : 1f;
+            float share = four ? 0.7f : 1f;
 
             for (int s = -1; s <= 1; s += 2)
             {
@@ -759,7 +772,7 @@ namespace DirtBike
         void Drips(BikePose pose, float dt)
         {
             int n = Take(ref dripAcc, 22f * soak, dt, 6);
-            float half = wheels.Length == 4 ? 0.45f : 0.12f;
+            float half = four ? 0.45f : 0.12f;
             for (int i = 0; i < n; i++)
             {
                 pose.BodyPoint((Rand() - 0.5f) * 1.3f, 0.2f + 0.35f * Rand(), (2 * Rand() - 1) * half, out double x, out double y, out double z);
@@ -774,14 +787,14 @@ namespace DirtBike
 
         void OnEngineCue(int entityId, EngineSound.EngineCue cue, float volume)
         {
-            if (entityId != (int)bike.EntityId) return;
+            if (entityId != (int)bike.Body.EntityId) return;
             if (cue == EngineSound.EngineCue.Pop) backfire = Math.Max(backfire, volume);
             else startBurst = Math.Max(startBurst, 0.12f);           // a gear change: one short dark puff as the load comes back
         }
 
         void EngineParticles(BikePose pose, float dt)
         {
-            bool now = bike.Rider != null;
+            bool now = bike.Driven;
             if (riderKnown && now && !occupied) startBurst = 0.55f;  // the engine catches
             occupied = now;
             riderKnown = true;
@@ -861,10 +874,11 @@ namespace DirtBike
             press = 1f;
             if (q <= 0) return;
             float k = GameMath.Clamp((impact - 3f) / 14f, 0.12f, 1.2f);
-            float share = wheels.Length == 4 ? 0.65f : 1f;
+            float share = four ? 0.65f : 1f;
             bool scrape = false;
             foreach (Wheel w in wheels)
             {
+                tyreHalf = w.Half;
                 Probe(w, pose);
                 if (w.Water || w.Look == null) continue;
                 Look g = w.Look;
@@ -928,7 +942,7 @@ namespace DirtBike
             float k = GameMath.Clamp(strength / 11f, 0.25f, 2f);
             double y = WaterSurface(pose.X, pose.BaseY, pose.Z, out double top) ? top : pose.BaseY + 0.1;
             y += dimY + 0.1;
-            float radius = wheels != null && wheels.Length == 4 ? 0.85f : 0.55f;
+            float radius = four ? 0.85f : 0.55f;
             float vx = fx * pose.Speed, vz = fz * pose.Speed;
 
             drops.At(pose.X, y, pose.Z);
@@ -1068,7 +1082,7 @@ namespace DirtBike
             {
                 case SurfaceKind.Soil: s = (g.Grassy ? 0.38f : 0.52f) + 0.25f * wet; life = 30; break;
                 case SurfaceKind.Sand: s = 0.6f; life = 22; break;
-                case SurfaceKind.Snow: s = 0.62f; life = 40; rgb = Mix(rgb, 0xAFC4E0, 0.5f); break;     // pressed snow is blue in the shade
+                case SurfaceKind.Snow: s = 0.62f; life = 40; rgb = Mix(rgb, 0xAFC4E0, 0.5f); smear = w.Ski; break;     // pressed snow is blue in the shade
                 case SurfaceKind.Mud: s = 0.85f; life = 40; break;
                 case SurfaceKind.Gravel: s = 0.36f; life = 20; break;
                 case SurfaceKind.Hard:

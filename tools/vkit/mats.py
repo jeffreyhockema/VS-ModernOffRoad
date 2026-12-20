@@ -202,7 +202,8 @@ def glass_alpha(c):
 
 # ---------------------------------------------------------------- the shared library: use these for a common look
 
-PAINT = Mat("paint", paint="primary", grain=0.018, mottle=0.03, edge=0.16, wear=0.10, wear_color=(205, 205, 205), reflect="mild")
+# no reflect: in direct sun the game's shine is noise that burns blotches into a large panel (worst on orange and yellow)
+PAINT = Mat("paint", paint="primary", grain=0.018, mottle=0.03, edge=0.16, wear=0.10, wear_color=(205, 205, 205))
 PAINT2 = PAINT.but(name="paint2", paint="secondary")
 ACCENT = PAINT.but(name="accent", paint="accent")
 PAINT_DARK = PAINT.but(name="paintdark", paint="dark")

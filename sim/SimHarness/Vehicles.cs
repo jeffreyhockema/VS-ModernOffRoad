@@ -17,7 +17,7 @@ namespace SimHarness
     /// </summary>
     static class Vehicles
     {
-        public static readonly string[] Names = { "dirtbike", "enduro", "atv", "golfcart", "utv" };
+        public static readonly string[] Names = { "dirtbike", "enduro", "atv", "golfcart", "utv", "farmutv", "buggy", "snowmobile" };
 
         static string EntitiesDir
         {
@@ -45,9 +45,44 @@ namespace SimHarness
             if (v <= 0) return t;
             foreach (var (f, x) in Fields(Block(text, v, "scale"))) f.SetValue(t, (float)f.GetValue(t) * x);
             foreach (var (f, x) in Fields(Block(text, v, "set"))) f.SetValue(t, x);
+            t.Surfaces = Surfaces(Block(text, v, "surfaces"));
             if (t.JumpMaxVelocity < t.JumpMinVelocity) t.JumpMaxVelocity = t.JumpMinVelocity;
             if (t.MomentumStepHeight < t.StepHeight) t.MomentumStepHeight = t.StepHeight;
             return t;
+        }
+
+        static SurfaceProps?[] Surfaces(string block)
+        {
+            if (block.Length == 0) return null;
+            var rows = new SurfaceProps?[Enum.GetValues(typeof(SurfaceKind)).Length];
+            foreach (Match m in Regex.Matches(block, @"(\w+)\s*:\s*\{([^}]*)\}"))
+            {
+                var kind = (SurfaceKind)Enum.Parse(typeof(SurfaceKind), m.Groups[1].Value);
+                SurfaceProps p = Mat.All.First(a => a.Kind == kind);
+                foreach (Match f in Regex.Matches(m.Groups[2].Value, @"(\w+)\s*:\s*(\d+(?:\.\d+)?)"))
+                {
+                    float x = float.Parse(f.Groups[2].Value, CultureInfo.InvariantCulture);
+                    switch (f.Groups[1].Value)
+                    {
+                        case "grip": p.Grip = x; break;
+                        case "drag": p.Drag = x; break;
+                        case "sink": p.Sink = x; break;
+                        case "roughness": p.Roughness = x; break;
+                        default: throw new Exception("surface key '" + f.Groups[1].Value + "'");
+                    }
+                }
+                rows[(int)kind] = p;
+            }
+            return rows;
+        }
+
+        /// <summary>One number of a block such as tow or trailer.</summary>
+        public static double Number(string name, string block, string key)
+        {
+            string text = Regex.Replace(File.ReadAllText(Path.Combine(EntitiesDir, name + ".json")), @"//[^\n]*", "");
+            var m = Regex.Match(Block(text, 0, block), @"\b" + key + @"\s*:\s*(-?\d+(?:\.\d+)?)");
+            if (!m.Success) throw new Exception($"{name}: no {block}.{key}");
+            return double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
         }
 
         static string Block(string text, int from, string key)

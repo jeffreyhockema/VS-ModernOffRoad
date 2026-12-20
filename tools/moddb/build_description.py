@@ -8,7 +8,7 @@ The layout follows the Modern Arsenal page (hero, tagline, stat tiles, pre-relea
 the vehicle table, getting started, servers, notes and credits). ModDB only shows images from public URLs, so the
 images point at the repository's raw files; the preview page uses the local copies.
 It also writes docs/moddb/index.html, a preview of the page with the summary, a copy button and the gallery list.
-The images are docs/moddb/img/*.jpg (1280x720, hero 1280x540), made from in-game shots (tools/shots); 10 to 15 are offline
+The images are docs/moddb/img/*.jpg (1280x720, hero 1280x540), made from in-game shots (tools/shots); 10 to 20 are offline
 renders of the models (tools/moddb/portraits.py).
 """
 import argparse
@@ -66,16 +66,16 @@ def build(img_base, links):
     out = []
     out.append(f'<div style="max-width: 1080px; margin: 0 auto; font-family: Inter, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; '
                f'font-size: 16.5px; line-height: 1.65; color: {INK}; background: {PAPER}; border: 1px solid {LINE}; border-radius: 16px; '
-               f'overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.07);"><img style="{IMG}" src="{img("hero.jpg")}" alt="Dirt Bike" width="1280" />')
+               f'overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.07);"><img style="{IMG}" src="{img("hero.jpg")}" alt="Modern Off-Road Vehicles" width="1280" />')
     out.append('<div style="padding: 28px 32px 8px;">')
     out.append('<p style="margin: 0 0 8px; font-size: 1.65em; font-weight: bold; line-height: 1.2; letter-spacing: -0.01em;">Blocky hills ride like dirt.</p>')
-    out.append('<p style="margin: 0 0 18px; font-size: 1.1em; color: #4b4e44;">A light motocross dirt bike, a big enduro, a sport ATV and a '
-               'turbocharged side-by-side for covering big distances fast, and an electric golf cart for the slow days. They ride Vintage Story\'s blocky landscape on long-travel suspension: steps become '
+    out.append('<p style="margin: 0 0 18px; font-size: 1.1em; color: #4b4e44;">Eight vehicles for covering big distances: a motocross dirt bike, a big enduro, a sport ATV, '
+               'a dune buggy, a turbocharged side-by-side, a utility UTV, a snowmobile and an electric golf cart, plus two trailers for the cargo. They ride Vintage Story\'s blocky landscape on long-travel suspension: steps become '
                'mounds, crests launch you, sand, snow, ice and mud each feel different, and the handling is forgiving enough that a '
                'mistake never costs you the ride.</p>')
     out.append('<div style="display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px;">')
-    out.append(tile("5", "vehicles"))
-    out.append(tile("6", "colours of each"))
+    out.append(tile("8", "vehicles"))
+    out.append(tile("2", "trailers"))
     out.append(tile("53", "blocks/s, the enduro on boost"))
     out.append("</div>")
     if links:
@@ -91,11 +91,11 @@ def build(img_base, links):
                f'<div style="padding: 12px 20px; background: #e7a537; color: {DARK}; font-weight: 800; font-size: 1.05em; letter-spacing: 0.02em;">'
                f'Pre-release {e(ver)}, for testers</div>\n<div style="padding: 14px 20px 6px;">\n'
                '<p style="margin: 0 0 10px;"><strong>Back up your world</strong> and expect the handling and the engine sounds to keep '
-               'changing until 1.0. Most wanted feedback: how the five vehicles feel on your terrain, the engine sounds, and '
-               'multiplayer. Tell us in the comments.</p>\n</div>\n</div>')
+               'changing until 1.0. Most wanted feedback: how the vehicles feel on your terrain, the trailers, the engine sounds, and '
+               'multiplayer. Worlds and settings from the older "Dirt Bike" versions carry over. Tell us in the comments.</p>\n</div>\n</div>')
 
-    out.append(section("Five ways to ride", f'<div style="{GRID}">\n' + "\n".join([
-        card("10-lineup.jpg", "All five vehicles", "The whole garage",
+    out.append(section("Eight ways to ride", f'<div style="{GRID}">\n' + "\n".join([
+        card("10-lineup.jpg", "All the vehicles and trailers", "The whole garage",
              "Every vehicle is modelled from over a thousand parts, with working suspension, steering, chains and lights.", cols=1),
         card("11-dirtbike.jpg", "Dirt bike", "Dirt bike",
              "A 250 cc four-stroke motocross single. Light and the best jumper: 28 blocks/s, 44 on boost."),
@@ -103,16 +103,34 @@ def build(img_base, links):
              "An 890 cc 270&deg; parallel twin with panniers. Heavy and planted at speed, it levels out quickly in the air: 35 blocks/s, 53 on boost."),
         card("13-atv.jpg", "Sport ATV", "Sport ATV",
              "A 450 cc single on four wheels. No lean: the body rolls with side slopes, the rear steps out in hard turns, and it keeps some grip on ice."),
+        card("16-buggy.jpg", "Dune buggy", "Dune buggy",
+             "Rear-engined, light and loose. Its paddle tyres barely sink into sand, where nothing else keeps up: 29 blocks/s, 45 on boost."),
         card("14-utv.jpg", "Sport UTV", "Sport UTV",
-             "A turbocharged side-by-side with a roll cage, two bucket seats and a cargo bed. Long suspension, power slides and big, flat jumps: 31 blocks/s, 48 on boost.", cols=2),
+             "A turbocharged side-by-side with a roll cage and two bucket seats. Long suspension, power slides and big, flat jumps: 31 blocks/s, 48 on boost."),
+        card("17-farmutv.jpg", "Utility UTV", "Utility UTV",
+             "The workhorse. A 24-slot bed, the best pull for a trailer, and hills hardly slow it: 20 blocks/s, 29 on boost."),
+        card("18-snowmobile.jpg", "Snowmobile", "Snowmobile",
+             "Skis and a driven track. The fastest of them all on snow (34 blocks/s, 53 on boost), sure-footed on ice, and slow on bare ground.", cols=2),
         card("15-golfcart.jpg", "Golf cart", "Golf cart",
-             "Two seats, a roof, golf bags and room for luggage. Electric, quiet and unhurried at 11 blocks/s, and the cheapest of the five to build.", cols=2),
+             "Two seats, a roof and a cargo basket. Electric, quiet and unhurried at 11 blocks/s, and the cheapest vehicle to build.", cols=2),
+    ]) + "\n</div>"))
+
+    out.append(section("Haul it home", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Back up to a trailer and right-click its '
+                       'drawbar to hitch it. It rolls behind you on its own wheels, over steps and through corners, and lines up again when you reverse. '
+                       'It stays hitched through restarts, and it works like a chest wherever you park it.</p>\n</div>\n'
+                       f'<div style="{GRID}">\n' + "\n".join([
+        card("21-towing.jpg", "A utility UTV with the cargo trailer", "On the road",
+             "A loaded trailer costs some speed and a lot of jump. The utility UTV minds it least.", cols=1),
+        card("19-trailer.jpg", "Utility trailer", "Utility trailer",
+             "16 slots. Fits the sport ATV, golf cart, dune buggy, snowmobile and both UTVs.", cols=2),
+        card("20-cargotrailer.jpg", "Cargo trailer", "Cargo trailer",
+             "40 slots under a canvas cover. Only the two UTVs can pull it.", cols=2),
     ]) + "\n</div>"))
 
     out.append(section("Ride together", f'<div style="{GRID}">\n' + card(
-        "04-ride-together.jpg", "Three riders on dirt bikes", "Bring your friends",
+        "04-ride-together.jpg", "A dune buggy, a sport UTV, a dirt bike, an ATV and a snowmobile with their riders", "Bring your friends",
         "Works in multiplayer: you hear other players' engines, with Doppler as they pass. "
-        "The dirt bike and the enduro carry a passenger on the back; the UTV and the golf cart seat two side by side.", cols=1) + "\n</div>"))
+        "The dirt bike, the enduro and the snowmobile carry a passenger on the back; the buggy, the UTVs and the golf cart seat two side by side.", cols=1) + "\n</div>"))
 
     out.append(section("Big air", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Tap Jump to hop, or hold it to compress '
                        'the suspension and release for a big jump. Release right at a ramp\'s lip for a preload pop. Rollers give short '
@@ -139,12 +157,18 @@ def build(img_base, links):
         "<strong>Suspension you can see.</strong> Forks, swingarms, A-arms and shocks move with every wheel, and the tyres leave tracks on soft ground.",
         "<strong>Working lights.</strong> Headlights come on by themselves in the dark and light the way ahead, and brake lights glow when you slow down. L switches between auto, on and off.",
         "<strong>Engine sound.</strong> Each petrol vehicle has its own engine, rendered with Engine Simulator: idle, on- and off-throttle sound "
-        "at several revs, a sequential gearbox, the rev limiter bouncing in the air, an electric start and afterfire pops. The UTV adds a belt drive and a turbo; the golf cart just whirs.",
+        "at several revs, a sequential gearbox, the rev limiter bouncing in the air, an electric start and afterfire pops. The sport UTV adds a belt drive and a turbo; the golf cart just whirs.",
         "<strong>Forgiving.</strong> No damage, you're never thrown off, and glancing wall hits scrape you along instead of stopping you dead.",
     ]
+    out.append(section("Snow, sand and the dark", f'<div style="{GRID}">\n' + "\n".join([
+        card("22-snow.jpg", "Snowmobile in the snow", "Winter", "Everything else sinks into deep snow and slows down. The snowmobile stays on top."),
+        card("23-sand.jpg", "Dune buggy on sand", "Dunes", "The buggy runs on sand as fast as it does on soil."),
+        card("24-night.jpg", "Headlights at night", "Night", "Headlights come on in the dark and light the ground ahead."),
+    ]) + "\n</div>"))
+
     out.append(section("Built for the terrain", '<div style="padding: 16px 20px 0;">\n' + ul(feats) + "\n</div>\n"
                        f'<div style="{GRID}">\n' + "\n".join([
-                           card("08-six-colours.jpg", "Six dirt bikes", "Six colours",
+                           card("08-six-colours.jpg", "Six dune buggies in a row", "Six colours",
                                 "Red, orange, yellow, green, blue and black, for every vehicle. In survival the leather picks the paint.", cols=2),
                            card("09-chase-camera.jpg", "Chase camera", "Motocross camera",
                                 "Getting on as the driver switches to a chase camera that swings through turns, widens with speed, dips on "
@@ -152,48 +176,53 @@ def build(img_base, links):
                        ]) + "\n</div>"))
 
     rows = [
-        ("Top speed / boost", "28 / 44 blocks/s", "35 / 53 blocks/s", "27 / 42 blocks/s", "31 / 48 blocks/s", "11 / 15 blocks/s"),
-        ("Character", "Light, the best jumper", "Heavy and planted at speed, lower jumps", "No lean, slides in hard turns, grips on ice",
-         "Planted, long suspension, power slides, big flat jumps", "Soft and quiet, small hops, climbs 1-block steps"),
-        ("Engine", "250 cc four-stroke single", "890 cc 270&deg; parallel twin", "450 cc four-stroke single", "1000 cc turbo twin, belt drive", "Electric"),
-        ("Seats", "Rider and passenger", "Rider and passenger", "Rider only", "Two, side by side", "Two, side by side"),
-        ("Storage", "None", "None", "None", "Cargo bed, 16 slots", "12 slots"),
-        ("Size", "Slips through 1-block gaps", "Slips through 1-block gaps", "Too wide for 1-block gaps", "Needs 2 blocks of width", "Needs 2 blocks of width"),
+        ("Dirt bike", "28 / 44", "250 cc four-stroke single", "2", "&ndash;", "&ndash;", "Light, the best jumper. Slips through 1-block gaps"),
+        ("Enduro", "35 / 53", "890 cc 270&deg; parallel twin", "2", "&ndash;", "&ndash;", "Heavy and planted, lower jumps. Slips through 1-block gaps"),
+        ("Sport ATV", "27 / 42", "450 cc four-stroke single", "1", "&ndash;", "Utility trailer", "No lean, slides in hard turns, grips on ice"),
+        ("Dune buggy", "29 / 45", "1600 cc air-cooled flat four", "2", "&ndash;", "Utility trailer", "Light, loose tail, at home on sand"),
+        ("Sport UTV", "31 / 48", "1000 cc turbo twin, belt drive", "2", "6 slots", "Both trailers", "Planted, long suspension, power slides, big flat jumps"),
+        ("Utility UTV", "20 / 29", "900 cc three-cylinder diesel", "2", "24 slots", "Both trailers", "Strong and sure-footed, low jumps"),
+        ("Snowmobile", "34 / 53 on snow", "850 cc two-stroke twin", "2", "&ndash;", "Utility trailer", "Fastest on snow, bites on ice, about 21 at most on soil"),
+        ("Golf cart", "11 / 15", "Electric", "2", "12 slots", "Utility trailer", "Soft and quiet, small hops, climbs 1-block steps"),
     ]
     th = f"padding: 7px 10px; text-align: left; color: {DARK};"
     table = ('<table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">\n<tbody>\n'
-             f'<tr><td style="{th}"></td>' + "".join(f'<th style="{th}">{n}</th>' for n in ("Dirt bike", "Enduro", "Sport ATV", "Sport UTV", "Golf cart")) + "</tr>\n"
+             '<tr>' + "".join(f'<th style="{th}">{n}</th>' for n in ("", "Blocks/s, boost", "Engine", "Seats", "Storage", "Tows", "Character")) + "</tr>\n"
              + "\n".join(f'<tr><td style="{TD_HEAD}">{r[0]}</td>' + "".join(f'<td style="{TD}">{c}</td>' for c in r[1:]) + "</tr>" for r in rows)
-             + "\n</tbody>\n</table>")
+             + "\n</tbody>\n</table>\n"
+             '<p style="margin: 10px 0 0; font-size: 0.9em; color: #6b6e62;">Everything but the two bikes needs more than a 1-block gap; the buggy, the UTVs and the golf cart need 2 blocks of width and height.</p>')
     out.append(section("The vehicles", '<div style="padding: 16px 20px 10px; overflow-x: auto;">\n' + table + "\n</div>"))
 
     pre = "margin: 0; padding: 10px 12px; background: #f4f2e9; border: 1px solid #e3dfcf; border-radius: 8px; font-family: Consolas, monospace; font-size: 0.95em; line-height: 1.35;"
     recipes = ('<div style="display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 6px;">'
                + "".join(f'<div style="flex: 1 1 120px;"><strong>{n}</strong><pre style="{pre}">{g}</pre></div>'
                          for n, g in [("Dirt bike", ". L .\nP G P\nP . P"), ("Enduro", ". L .\nS G S\nC G C"), ("Sport ATV", ". L .\nS G S\nS G S"),
-                                      ("Sport UTV", "2S L 2S\n G 2S G\n C  G C"), ("Golf cart", "W L W\nM G M\nW . W")])
+                                      ("Dune buggy", "P L P\nS G S\nC G C"), ("Sport UTV", "2S L 2S\n G 2S G\n C  G C"), ("Utility UTV", "2S L 2S\n W G W\n C G C"),
+                                      ("Snowmobile", ". L .\nS G S\nC C C"), ("Golf cart", "W L W\nM G M\nW . W"),
+                                      ("Utility trailer", ". L .\nW W W\nN M N"), ("Cargo trailer", " P L P\n2W 2W 2W\n N P N")])
                + "</div>")
     controls = [
         ("Place", "Right-click a block with the vehicle (it faces where you look)"),
         ("Ride", "Right-click the vehicle; the first one in drives"),
-        ("Storage", "Right-click the UTV's cargo bed or the golf bags, standing next to it"),
+        ("Storage", "Right-click the bed, locker, basket or trailer box, standing next to it"),
+        ("Hitch / unhitch", "Back up to a trailer, stop, right-click its drawbar"),
         ("Throttle / brake, reverse", "W / S"),
         ("Steer", "A / D"),
         ("Boost", "Sprint + W"),
         ("Jump", "Tap Space, or hold and release"),
         ("In the air", "W tilts the nose down, S tilts it up"),
         ("Lights", "L: auto, on, off"),
-        ("Get off / pick up", "Sneak / Shift + right-click an empty vehicle (empty its storage first)"),
+        ("Get off / pick up", "Sneak / Shift + right-click an empty vehicle or trailer (empty its storage first)"),
     ]
     ctable = ('<table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">\n<tbody>\n'
               + "\n".join(f'<tr><td style="{TD_HEAD}">{a}</td><td style="{TD}">{b}</td></tr>' for a, b in controls) + "\n</tbody>\n</table>")
     out.append(section("Getting started", '<div style="padding: 16px 20px 10px;">\n'
                        '<div style="display: flex; flex-wrap: wrap; gap: 18px;">\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n'
-                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> search for "Dirt Bike", "Enduro", "Sport ATV", "Sport UTV" or "Golf Cart".</p>\n'
+                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> search for a vehicle\'s name, or for "Trailer".</p>\n'
                        '<p style="margin: 0 0 6px;"><strong>Survival:</strong> craft one in a 3&times;3 grid. The leather\'s colour picks the paint; plain leather gives red.</p>\n'
                        + recipes +
-                       '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks, M copper, bronze or iron plate</p>\n</div>\n'
+                       '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips</p>\n</div>\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n' + ctable + "\n</div>\n</div>\n</div>"))
 
     out.append(section("Servers and other mods", '<div style="padding: 16px 20px 10px;">\n'
@@ -210,7 +239,7 @@ def build(img_base, links):
         f"Built for Vintage Story 1.22. Version {e(ver)} is a pre-release for testers.",
         "The petrol engines' sounds are rendered with Engine Simulator by AngeTheGreat (MIT licence), including its exhaust impulse responses, and "
         "tone-matched to \"Quad - Accelerations\" by Joseph Sardin, BigSoundBank.com (CC0).",
-        "The garage and vehicle portraits are renders of the game models. The riding pictures are in-game screenshots with stand-in riders, taken before the vehicles were remodelled; new ones will follow.",
+        "The garage and the vehicle and trailer portraits are renders of the game models. The riding pictures are in-game screenshots with stand-in riders.",
     ] + ([f'Open source (<a style="color: #9a6f14; font-weight: 600;" href="{links}" target="_blank" rel="noopener">GitHub</a>): the code is GPL-3.0, and the models, textures, sounds and text are CC BY-SA 4.0. Third-party credits are in <code>CREDITS.md</code> inside the download.'] if links else []) + [
         "Yes, this was \"Built by AI\", but it didn't do it alone.",
     ]
@@ -222,16 +251,25 @@ def build(img_base, links):
 
 GITHUB = "https://github.com/jeffreyhockema/VS-Dirt-Bike"
 GITHUB_RAW = "https://raw.githubusercontent.com/jeffreyhockema/VS-Dirt-Bike/main/"
-SUMMARY = "Ride a dirt bike, an enduro, a sport ATV, a side-by-side or a golf cart over Vintage Story's blocky hills like smooth dirt."
+SUMMARY = "Dirt bikes, ATV, dune buggy, UTVs, snowmobile and golf cart, with trailers: ride blocky hills like smooth dirt."
 GALLERY = [  # the images for ModDB's own image gallery, in upload order, with their captions
-    ("hero.jpg", "Big air in front of the mesa"),
-    ("04-ride-together.jpg", "Three riders, three dirt bikes"),
+    ("hero.jpg", "Across the fields"),
+    ("04-ride-together.jpg", "Riding together"),
+    ("21-towing.jpg", "The utility UTV with the cargo trailer"),
+    ("22-snow.jpg", "The snowmobile in its element"),
+    ("23-sand.jpg", "The dune buggy on sand"),
+    ("24-night.jpg", "Headlights at night"),
     ("10-lineup.jpg", "The whole garage (render)"),
     ("11-dirtbike.jpg", "The dirt bike (render)"),
     ("12-enduro.jpg", "The enduro (render)"),
     ("13-atv.jpg", "The sport ATV (render)"),
+    ("16-buggy.jpg", "The dune buggy (render)"),
     ("14-utv.jpg", "The sport UTV (render)"),
+    ("17-farmutv.jpg", "The utility UTV (render)"),
+    ("18-snowmobile.jpg", "The snowmobile (render)"),
     ("15-golfcart.jpg", "The golf cart (render)"),
+    ("19-trailer.jpg", "The utility trailer (render)"),
+    ("20-cargotrailer.jpg", "The cargo trailer (render)"),
     ("05-air-dirtbike.jpg", "Dirt bike in the air"),
     ("06-air-enduro.jpg", "Enduro in the air"),
     ("07-air-atv.jpg", "Sport ATV in the air"),
@@ -248,7 +286,7 @@ def preview_page(desc):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dirt Bike ModDB Page</title>
+<title>Modern Off-Road Vehicles ModDB Page</title>
 <link rel="artifact-thumbnail" href="img/hero.jpg">
 <style>
   :root {{ color-scheme: light; }}
@@ -273,7 +311,7 @@ def preview_page(desc):
 </head>
 <body>
 <div class="kit">
-  <h1>Dirt Bike: the ModDB page</h1>
+  <h1>Modern Off-Road Vehicles: the ModDB page</h1>
   <p>Below is the description exactly as it goes into ModDB's HTML editor, laid out like the Modern Arsenal page. The copied
   HTML loads its images from the address below (the GitHub repository); the same text is in docs/moddb-description.html.</p>
   <div class="row"><div class="summary" id="sum">{e(SUMMARY)}</div><button type="button" id="copySum">Copy summary</button></div>

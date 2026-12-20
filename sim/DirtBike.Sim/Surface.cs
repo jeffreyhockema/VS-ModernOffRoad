@@ -310,7 +310,7 @@ namespace DirtBike.Sim
             if (!ci.Loaded || ci.Wall) return refY;
             bool hasTop = ci.HasFloor;
             double top = ci.FloorY;
-            props = ci.Props;
+            props = t.OnSurface(ci.Props);
             if (!double.IsNaN(ci.LiquidY) && (!hasTop || ci.LiquidY > top))
             {
                 water = true;

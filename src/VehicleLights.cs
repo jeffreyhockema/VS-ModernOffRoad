@@ -88,7 +88,7 @@ namespace DirtBike
         public const string HotkeyCode = "dirtbikelights";
 
         /// <summary>Light level (0..22 sun x daylight, 0..31 lamps) at which "auto" turns the lights on / off again.</summary>
-        const int DarkLevel = 9, BrightLevel = 12;
+        const int DarkLevel = 11, BrightLevel = 14;
         const double TwoPoolDistance = 28, OnePoolDistance = 90, BrakePoolDistance = 20;
         const float BrakeRange = 3.6f;
         static readonly Vec3f BrakeColor = new Vec3f(0.995f, 0.08f, 0.04f);

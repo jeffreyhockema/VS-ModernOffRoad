@@ -26,7 +26,9 @@ namespace ShotBot;
 ///   /shot mow radius height             clears grass, flowers and loose stones around the player (not leaves, not crops)
 ///   /shot info radius                   lists the vehicles within radius
 ///   /shot fill code|air dx1 dy1 dz1 dx2 dy2 dz2   fills a box relative to the player's block (ramps, clearing)
+///   /shot cover code radius             swaps the top solid block of every column within radius (snow over the land; trees, water stay)
 ///   /shot cargo radius code n           puts n of an item or block into the storage of every vehicle within radius (info lists it)
+///   /shot hitch radius                  hitches the loose trailers within radius to the vehicles in front of them
 ///   /shot wear radius DressType code|none   dresses every bot within radius (e.g. Face game:clothes-face-snow-goggles)
 /// Bots may ride the vehicles because a Harmony patch lets DirtBikeSeat.CanMount accept a bot (screenshot rig only).
 /// </summary>
@@ -87,7 +89,9 @@ public class ShotBotServerSystem : ModSystem
                 case "info": return Info(me, w);
                 case "wear": return Wear(me, w);
                 case "fill": return Fill(me, w);
+                case "cover": return Cover(me, w);
                 case "cargo": return Cargo(me, w);
+                case "hitch": return Hitch(me, w);
             }
         }
         catch (Exception e)
@@ -104,6 +108,7 @@ public class ShotBotServerSystem : ModSystem
     // ------------------------------------------------------------------ helpers
 
     static bool IsVehicle(Entity e) => Physics(e) != null;
+    static bool IsTrailer(Entity e) => e.GetType().Name == "EntityTrailer";
 
     static object Physics(Entity e) => e.SidedProperties?.Behaviors?.FirstOrDefault(b => b.GetType().Name == "EntityBehaviorDirtBikePhysics");
 
@@ -276,7 +281,7 @@ public class ShotBotServerSystem : ModSystem
 
     TextCommandResult Clear(Entity me, string[] w)
     {
-        var list = Around(me, w, 1, e => IsVehicle(e) || e.Code?.Path == "playerbot");
+        var list = Around(me, w, 1, e => IsVehicle(e) || IsTrailer(e) || e.Code?.Path == "playerbot");
         foreach (Entity e in list)
         {
             if (e is EntityAgent ea && ea.MountedOn != null) ea.TryUnmount();
@@ -331,6 +336,37 @@ public class ShotBotServerSystem : ModSystem
         return TextCommandResult.Success($"dressed {n}" + (notes.Count > 0 ? "; " + string.Join("; ", notes.Distinct()) : ""));
     }
 
+    /// <summary>Swaps the top solid block of every column: a snowy land without waiting for the weather. Loose plants on it go.</summary>
+    TextCommandResult Cover(Entity me, string[] w)
+    {
+        Block b = sapi.World.GetBlock(new AssetLocation(w[1]));
+        if (b == null || b.Id == 0) return TextCommandResult.Error("unknown block " + w[1]);
+        int r = (int)D(w[2]), n = 0;
+        BlockPos c = me.Pos.AsBlockPos;
+        IBulkBlockAccessor ba = sapi.World.GetBlockAccessorBulkUpdate(true, true);
+        var pos = new BlockPos(0, 0, 0, c.dimension);
+        for (int x = -r; x <= r; x++)
+        for (int z = -r; z <= r; z++)
+        {
+            if (x * x + z * z > r * r) continue;
+            pos.Set(c.X + x, 0, c.Z + z);
+            int top = sapi.World.BlockAccessor.GetRainMapHeightAt(pos);
+            for (int y = top + 1; y > top - 40 && y > 1; y--)
+            {
+                pos.Y = y;
+                if (ba.GetBlock(pos, BlockLayersAccess.Fluid).Id != 0) break;
+                Block at = ba.GetBlock(pos, BlockLayersAccess.Solid);
+                if (at.Id == 0 || at.BlockMaterial is EnumBlockMaterial.Leaves or EnumBlockMaterial.Wood) continue;
+                if (at.BlockMaterial is EnumBlockMaterial.Plant or EnumBlockMaterial.Snow || !at.SideSolid[BlockFacing.UP.Index]) { ba.SetBlock(0, pos); continue; }
+                ba.SetBlock(b.Id, pos);
+                n++;
+                break;
+            }
+        }
+        ba.Commit();
+        return TextCommandResult.Success($"covered {n}");
+    }
+
     TextCommandResult Fill(Entity me, string[] w)
     {
         if (w.Length < 8) return TextCommandResult.Error("usage: /shot fill code|air dx1 dy1 dz1 dx2 dy2 dz2");
@@ -370,7 +406,7 @@ public class ShotBotServerSystem : ModSystem
         CollectibleObject c = (CollectibleObject)sapi.World.GetItem(loc) ?? sapi.World.GetBlock(loc);
         if (c == null) return TextCommandResult.Error("unknown item " + w[2]);
         int n = 0;
-        foreach (Entity e in Around(me, w, 1, IsVehicle))
+        foreach (Entity e in Around(me, w, 1, e => IsVehicle(e) || IsTrailer(e)))
         {
             IInventory inv = CargoOf(e);
             ItemSlot slot = inv?.FirstOrDefault(s => s.Empty);
@@ -380,6 +416,23 @@ public class ShotBotServerSystem : ModSystem
             n++;
         }
         return TextCommandResult.Success($"loaded {n}");
+    }
+
+    /// <summary>Hitches every loose trailer within radius to the nearest vehicle that takes it, as a right click on its drawbar would.</summary>
+    TextCommandResult Hitch(Entity me, string[] w)
+    {
+        int n = 0;
+        var notes = new List<string>();
+        foreach (Entity e in Around(me, w, 1, IsTrailer))
+        {
+            if (e.WatchedAttributes.GetLong("dirtbikeTow", 0) != 0) continue;
+            object[] a = { null };
+            object tow = e.GetType().GetMethod("FindVehicle", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(e, a);
+            if (tow == null) { notes.Add(e.Code + ": " + a[0]); continue; }
+            e.GetType().GetMethod("Hitch").Invoke(e, new[] { tow });
+            n++;
+        }
+        return TextCommandResult.Success($"hitched {n}" + (notes.Count > 0 ? "; " + string.Join("; ", notes) : ""));
     }
 
     static string CargoText(Entity e)
@@ -394,10 +447,10 @@ public class ShotBotServerSystem : ModSystem
 
     TextCommandResult Info(Entity me, string[] w)
     {
-        var lines = Around(me, w, 1, IsVehicle).Select(e =>
+        var lines = Around(me, w, 1, e => IsVehicle(e) || IsTrailer(e)).Select(e =>
         {
             IMountableSeat seat = e.GetInterface<IMountable>()?.Seats?.FirstOrDefault(s => s != null && s.CanControl);
-            return $"{e.Code} id {e.EntityId} at {e.Pos.X:0.0} {e.Pos.Y:0.0} {e.Pos.Z:0.0} yaw {e.Pos.Yaw * GameMath.RAD2DEG:0} rider {seat?.Passenger?.Code?.Path ?? "-"} cargo {CargoText(e)}";
+            return $"{e.Code} id {e.EntityId} at {e.Pos.X:0.0} {e.Pos.Y:0.0} {e.Pos.Z:0.0} yaw {e.Pos.Yaw * GameMath.RAD2DEG:0} rider {seat?.Passenger?.Code?.Path ?? "-"} cargo {CargoText(e)}" + (IsTrailer(e) ? $" tow {e.WatchedAttributes.GetLong("dirtbikeTow", 0)} pitch {e.Pos.Pitch * GameMath.RAD2DEG:0}" : "");
         });
         return TextCommandResult.Success(string.Join("\n", lines.DefaultIfEmpty("no vehicles")));
     }
