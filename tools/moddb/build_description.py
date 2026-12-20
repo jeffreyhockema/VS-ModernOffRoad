@@ -2,7 +2,7 @@
 
     python tools/moddb/build_description.py [--img-base https://.../docs/moddb/img/] [--links https://github.com/<user>/<repo>]
 
-By default the images and buttons point at the GitHub repository (jeffreyhockema/VS-Dirt-Bike, branch main).
+By default the images and buttons point at the GitHub repository (jeffreyhockema/VS-ModernOffRoad, branch main).
 
 The layout follows the Modern Arsenal page (hero, tagline, stat tiles, pre-release box, section cards with image cards,
 the vehicle table, getting started, servers, notes and credits). ModDB only shows images from public URLs, so the
@@ -258,8 +258,8 @@ def build(img_base, links):
     return "\n".join(out) + "\n"
 
 
-GITHUB = "https://github.com/jeffreyhockema/VS-Dirt-Bike"
-GITHUB_RAW = "https://raw.githubusercontent.com/jeffreyhockema/VS-Dirt-Bike/main/"
+GITHUB = "https://github.com/jeffreyhockema/VS-ModernOffRoad"
+GITHUB_RAW = "https://raw.githubusercontent.com/jeffreyhockema/VS-ModernOffRoad/main/"
 SUMMARY = "Dirt bikes, ATV, dune buggy, UTVs, snowmobile and golf cart, with trailers: ride blocky hills like smooth dirt."
 GALLERY = [  # the images for ModDB's own image gallery, in upload order, with their captions
     ("hero.jpg", "Across the fields"),
