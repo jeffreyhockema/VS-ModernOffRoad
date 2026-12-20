@@ -228,10 +228,9 @@ def build(img_base, links):
     out.append(section("Updating from Dirt Bike (0.500 and older)", '<div style="padding: 16px 20px 10px;">\n'
                        '<p style="margin: 0 0 10px;">The mod was called Dirt Bike and its mod id was <code>dirtbike</code>. It is now <code>morvehicles</code>. '
                        'Your vehicles, their cargo and your settings carry over:</p>\n'
-                       '<ol style="margin: 0 0 10px; padding-left: 22px;">\n'
-                       '<li style="margin: 0 0 6px;">Back up your world.</li>\n'
-                       '<li style="margin: 0 0 6px;"><strong>Delete the old <code>dirtbike</code> zip</strong> from the Mods folder. The two versions must not be installed together.</li>\n'
-                       '<li style="margin: 0 0 6px;">Install this version and start the world. Everything is converted on the first start.</li>\n</ol>\n'
+                       '<p style="margin: 0 0 6px;">1. Back up your world.</p>\n'
+                       '<p style="margin: 0 0 6px;">2. <strong>Delete the old <code>dirtbike</code> zip</strong> from the Mods folder. The two versions must not be installed together.</p>\n'
+                       '<p style="margin: 0 0 6px;">3. Install this version and start the world. Everything is converted on the first start.</p>\n\n'
                        '<p style="margin: 0 0 6px;">Do not go back to the old version afterwards: the vehicles would be lost. Servers with <code>DisableAutoRemap</code> '
                        'switched on need <code>/fixmapping applyall</code> once, then a restart.</p>\n</div>'))
 
