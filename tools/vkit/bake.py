@@ -19,7 +19,7 @@ from . import mats as M
 from .shape import CORNERS, FACES, NORMAL, euler
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ASSETS = os.path.join(ROOT, "assets", "dirtbike")
+ASSETS = os.path.join(ROOT, "assets", "morvehicles")
 EPS = 0.03
 DIRT_COLOR = np.array([112.0, 88.0, 60.0])
 
@@ -379,9 +379,9 @@ def bake(veh, density=4.0, dirt=0.5, dirt_height=14.0, ao_strength=0.85, rays=48
         return j
 
     els = [jgroup(g, np.zeros(3), np.eye(3)) for g in veh.roots]
-    tex = {"base": f"dirtbike:entity/vehicle/{veh.name}-base"}
+    tex = {"base": f"morvehicles:entity/vehicle/{veh.name}-base"}
     if "paint" in sizes:
-        tex["paint"] = f"dirtbike:entity/vehicle/{veh.name}-paint-{next(iter(colors))}"
+        tex["paint"] = f"morvehicles:entity/vehicle/{veh.name}-paint-{next(iter(colors))}"
     for a in veh.anims:
         for kf in a["keyframes"]:
             bad = set(kf["elements"]) - {g.name for g in veh.groups()}

@@ -225,10 +225,20 @@ def build(img_base, links):
                        '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips</p>\n</div>\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n' + ctable + "\n</div>\n</div>\n</div>"))
 
+    out.append(section("Updating from Dirt Bike (0.500 and older)", '<div style="padding: 16px 20px 10px;">\n'
+                       '<p style="margin: 0 0 10px;">The mod was called Dirt Bike and its mod id was <code>dirtbike</code>. It is now <code>morvehicles</code>. '
+                       'Your vehicles, their cargo and your settings carry over:</p>\n'
+                       '<ol style="margin: 0 0 10px; padding-left: 22px;">\n'
+                       '<li style="margin: 0 0 6px;">Back up your world.</li>\n'
+                       '<li style="margin: 0 0 6px;"><strong>Delete the old <code>dirtbike</code> zip</strong> from the Mods folder. The two versions must not be installed together.</li>\n'
+                       '<li style="margin: 0 0 6px;">Install this version and start the world. Everything is converted on the first start.</li>\n</ol>\n'
+                       '<p style="margin: 0 0 6px;">Do not go back to the old version afterwards: the vehicles would be lost. Servers with <code>DisableAutoRemap</code> '
+                       'switched on need <code>/fixmapping applyall</code> once, then a restart.</p>\n</div>'))
+
     out.append(section("Servers and other mods", '<div style="padding: 16px 20px 10px;">\n'
-                       '<p style="margin: 0 0 10px;">Physics settings are in <code>ModConfig/dirtbike.json</code>, which the server sends to every '
+                       '<p style="margin: 0 0 10px;">Physics settings are in <code>ModConfig/morvehicles.json</code>, which the server sends to every '
                        'player. The other vehicles scale with it, so a server that makes the dirt bike faster makes them faster too. '
-                       'Camera, sound and effects settings are in each player\'s own <code>ModConfig/dirtbike-client.json</code>. If you just '
+                       'Camera, sound and effects settings are in each player\'s own <code>ModConfig/morvehicles-client.json</code>. If you just '
                        'want a fast way to travel, set <code>TerrainEffect</code> to 0 and every block rides like stone.</p>\n'
                        '<p style="margin: 0 0 6px;">No other mods needed. Slab blocks, including those from terrain slab mods, ride as gentle slopes.</p>\n'
                        '<p style="margin: 0 0 6px;"><strong>Known limitations:</strong> at speed the wheels can sit up to about half a block inside '

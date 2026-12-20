@@ -6,7 +6,7 @@ small physical exhaust model (blowdown pulses through a Kelly-Lochbaum waveguide
 loudness reference of the gear change, the four afterfire kinds (POP_KINDS) that esim_engine sends through its exhaust,
 and DSP helpers esim_engine shares. Up to 0.303.0-pre.3 it synthesised the whole engine; that code is in git history.
 
-Output per vehicle: assets/dirtbike/sounds/engine/<vehicle>/shift.ogg
+Output per vehicle: assets/morvehicles/sounds/engine/<vehicle>/shift.ogg
 
 Run:
   python tools/gen_sounds.py [vehicle...]         # the gear change
@@ -26,7 +26,7 @@ from scipy import signal
 SR = 44100
 C_AIR = 343.0
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OUT = os.path.join(ROOT, "assets", "dirtbike", "sounds", "engine")
+OUT = os.path.join(ROOT, "assets", "morvehicles", "sounds", "engine")
 ON_SECONDS = 2.4      # full-throttle loops (stable combustion, short is fine)
 LONG_SECONDS = 6.0    # idle / overrun / limiter loops (irregular: longer so the pattern is not learnt)
 START_DEG = 30.0      # loops start this many crank degrees before cylinder 1 fires

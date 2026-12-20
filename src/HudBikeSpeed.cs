@@ -27,7 +27,7 @@ namespace DirtBike
             if (kmh == shownSpeed && boosting == shownBoost) return;
             shownSpeed = kmh;
             shownBoost = boosting;
-            SingleComposer.GetDynamicText("speed").SetNewText(Lang.Get("dirtbike:hud-speed", kmh) + (boosting ? "  »" : ""));
+            SingleComposer.GetDynamicText("speed").SetNewText(Lang.Get("morvehicles:hud-speed", kmh) + (boosting ? "  »" : ""));
         }
 
         public override bool Focusable => false;

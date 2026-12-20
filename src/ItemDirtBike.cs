@@ -24,7 +24,7 @@ namespace DirtBike
             IPlayer player = byEntity.World.PlayerByUid(eplr.PlayerUID);
             if (!byEntity.World.Claims.TryAccess(player, blockSel.Position, EnumBlockAccessFlags.BuildOrBreak))
             {
-                if (api.Side == EnumAppSide.Server) (player as IServerPlayer)?.SendIngameError("noaccess", Lang.Get("dirtbike:place-claimed"));
+                if (api.Side == EnumAppSide.Server) (player as IServerPlayer)?.SendIngameError("noaccess", Lang.Get("morvehicles:place-claimed"));
                 return;
             }
 
@@ -36,7 +36,7 @@ namespace DirtBike
             EntityProperties type = byEntity.World.GetEntityType(entityCode);
             if (type == null)
             {
-                byEntity.World.Logger.Error("[dirtbike] No such entity: {0}", entityCode);
+                byEntity.World.Logger.Error("[morvehicles] No such entity: {0}", entityCode);
                 return;
             }
 
@@ -49,7 +49,7 @@ namespace DirtBike
             var at = new Vec3d(blockSel.Position.X + ox + 0.5, blockSel.Position.Y + oy, blockSel.Position.Z + oz + 0.5);
             if (!FindSpace(byEntity.World, type, bike.CollisionBox, at, byEntity.Pos.Yaw))
             {
-                (player as IServerPlayer)?.SendIngameError("nospace", Lang.Get("dirtbike:place-nospace"));
+                (player as IServerPlayer)?.SendIngameError("nospace", Lang.Get("morvehicles:place-nospace"));
                 return;
             }
             bike.Pos.SetPos(at.X, at.Y, at.Z);

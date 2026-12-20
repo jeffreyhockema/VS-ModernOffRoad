@@ -1,0 +1,39 @@
+{
+	code: "atv",
+	class: "ItemDirtBike",
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	shape: { base: "morvehicles:entity/atv", ignoreElements: ["LightsOn*", "BrakeOn*"] },
+	textures: {
+		"paint": { base: "morvehicles:entity/vehicle/atv-paint-{color}" }
+	},
+	attributes: {
+		rotateWhenFalling: false,
+		handbook: {
+			groupBy: ["atv-*"]
+		}
+	},
+	heldTpIdleAnimation: "holdbothhandslarge",
+	maxstacksize: 1,
+	materialDensity: 600,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"] },
+	guiTransform: {
+		translation: { x: 1.3, y: -0, z: 0 },
+		rotation: { x: 24, y: 44, z: 0 },
+		origin: { x: 0.5, y: 0.5, z: 0.5 },
+		scaleXyz: { x: 0.753, y: -0.753, z: 0.753 }
+	},
+	tpHandTransform: {
+		translation: { x: -1.63, y: -2.05, z: -1.02 },
+		rotation: { x: -102, y: 175.4, z: 103.5 },
+		origin: { x: 0.5, y: 0.5, z: 0.5 },
+		scale: 0.34
+	},
+	groundTransform: {
+		translation: { x: 0, y: 0, z: 0 },
+		rotation: { x: 0, y: 0, z: 0 },
+		origin: { x: 0.5, y: 0, z: 0.5 },
+		scale: 1.6
+	}
+}

@@ -1,6 +1,6 @@
 # Modern Off-Road Vehicles — a Vintage Story mod (1.22)
 
-(Called *Dirt Bike* up to 0.500. The mod id is still `dirtbike`, so existing worlds, vehicles and settings carry over.)
+(Called *Dirt Bike*, with the mod id `dirtbike`, up to 0.500. It is now `morvehicles`; see [Updating from Dirt Bike](#updating-from-dirt-bike-0500-and-older).)
 
 Rideable off-road vehicles built for covering big distances fast, with forgiving arcade physics: a dirt bike, a big
 enduro (adventure bike), a sport ATV (quad), a dune buggy, a turbocharged sport UTV (side-by-side), a utility UTV for
@@ -27,7 +27,7 @@ and shrug off crashes.
 Everything but the two bikes is too wide for 1-block gaps; the buggy, both UTVs and the golf cart need 2 blocks of width and height.
 
 The other vehicles scale the server's config: a server that makes the dirt bike faster makes them faster in the same
-proportion. Their own differences live in `attributes.vehicle` of `assets/dirtbike/entities/<vehicle>.json`.
+proportion. Their own differences live in `attributes.vehicle` of `assets/morvehicles/entities/<vehicle>.json`.
 
 **Getting one**
 - Creative: search "Dirt Bike", "Enduro", "Sport ATV", "Dune Buggy", "Sport UTV", "Utility UTV", "Snowmobile", "Golf Cart" or "Trailer" (six colors each).
@@ -153,21 +153,30 @@ Breaking is decided by the server, respects land claims, and is rate limited (ab
 - Skimming over deep water needs boost speed.
 - Other players' bikes are drawn from an estimate based on network data, so they can look slightly different from what the driver sees, and other players do not see your water or skim state in the pose.
 
+## Updating from Dirt Bike (0.500 and older)
+
+1. Make a backup of your world.
+2. Delete the old `dirtbike_*.zip` from the `Mods` folder and put `morvehicles_*.zip` in. The two must not be installed together.
+3. Start the world. Parked vehicles with their cargo, and vehicle items in chests and inventories, are converted on their own. Settings are copied from `dirtbike.json` and `dirtbike-client.json` to the new file names; the old files stay.
+
+- Servers with `DisableAutoRemap` switched on: run `/fixmapping applyall` once, then restart.
+- Do not open a world with vehicles in it without the mod, and do not go back to the old version afterwards: the vehicles would be lost.
+
 ## Config
 
 Two files, both in `VintagestoryData/ModConfig/`:
 
-- `dirtbike.json` (server, or single player) is created on first start and holds everything. The server sends it
+- `morvehicles.json` (server, or single player) is created on first start and holds everything. The server sends it
   to every client, so multiplayer uses the server's physics numbers. If the file cannot be parsed, the mod keeps
-  it untouched, saves a copy as `dirtbike.json.bak`, logs an error and runs on the defaults until you fix it.
-- `dirtbike-client.json` (each player's own client) holds only the presentation keys: `ChaseCamera`,
+  it untouched, saves a copy as `morvehicles.json.bak`, logs an error and runs on the defaults until you fix it.
+- `morvehicles-client.json` (each player's own client) holds only the presentation keys: `ChaseCamera`,
   `ForceThirdPerson`, `CameraDistance`, `CameraHeight`, `SpeedFov`, `CameraLag`, `CameraFreeLookReturn`,
   `CameraCollision`, `CameraSeeThrough`, `CameraSeeThroughRadius`, `EngineVolume`, `ObstacleSoundVolume`,
   `Particles`, `EffectsLevel`, `TyreTracks`, `CameraShake`, `ShowSpeedometer`, `MaxLeanDegrees`. On that client these override the server's
-  values for the same keys. It is created on first join: in single player it is seeded from your `dirtbike.json`
+  values for the same keys. It is created on first join: in single player it is seeded from your `morvehicles.json`
   (so camera settings you already tuned carry over), otherwise from the values the server sends. Edit it, restart
   the game; a malformed file is ignored (and left alone) for that session. After the file exists, changing those
-  keys in `dirtbike.json` no longer affects that client.
+  keys in `morvehicles.json` no longer affects that client.
  Speeds are in blocks per second; accelerations are in
 blocks per second squared. Files from older versions are upgraded automatically: values you never touched get the
 new defaults and values you changed are kept (`ConfigVersion` tracks this, it is currently 8; leave it alone).
@@ -237,7 +246,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/dirtbike_0.600.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.600.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -334,7 +343,7 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
-- **0.600.0-pre.1**: the mod is now called **Modern Off-Road Vehicles** (the mod id stays `dirtbike`, so worlds and settings carry over).
+- **0.600.0-pre.1**: the mod is now called **Modern Off-Road Vehicles** and its mod id is `morvehicles` (was `dirtbike`). Old worlds and settings are converted on the first start; **delete the old `dirtbike` zip** and back up first (see Updating from Dirt Bike above).
   - **Dune buggy** (29 / 45 blocks/s): light, two seats, a loose tail, and at home on sand.
   - **Utility UTV** (20 / 29): two seats, a 24-slot bed, and the best pull for a trailer.
   - **Snowmobile** (34 / 53 on snow): skis and a driven track. The fastest of all on snow, which it rides on top of, sure-footed on ice, slow on bare ground.
@@ -372,7 +381,7 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
   - **Runtime:** smoothed wheel slip, so block steps no longer flare the revs (ATV climb rpm wobble ±1,046 → ±274). Afterfire needs sustained full throttle, so feathering no longer pops (ATV cruise 22 pops → 0).
   - **Tools:** new `--scenario` rides for `--engine-trace`, `--measure` for any recording, and fixed-gain previews.
 - **0.303.0-pre.2**: engine sound, second pass (after an external listening review). Combustion now varies from cycle to cycle and with load (high-rpm cycle-to-cycle correlation 0.95–0.98 → 0.77–0.93), so it no longer sounds like a held tone. The exhaust is a multi-section waveguide: the two-stroke gets an expansion chamber, and the twin a header per cylinder. The four-strokes have more upper-mid texture: the enduro's 80–250 Hz share fell from 81–85% to 20–56%. There are more, narrower loops (7 on-throttle and 5 overrun bands, each pitched at most ×1.35), and every loop starts at the same crank angle. A loop that starts late joins in phase, so crossfades no longer comb-filter. Load is separate from throttle: free revs in the air sound lighter, and each gear change cuts the torque for 70–100 ms. The rev limiter now really cuts and bounces (about 11 Hz) instead of holding a tone. Idle, overrun and limiter loops are about 6 s long, so repeats are less obvious. Each vehicle has its own starter (dirt bike kick; different motor and gearing on the enduro and ATV) and its own, louder shift clunk. Pops go through each vehicle's exhaust. Output peaks are soft-limited, leaving headroom. New `stroke` field in the `engine` block; `tools/gen_sounds.py --analyze`.
-- **0.303.0-pre.1**: new engine sound. Each vehicle has its own synthesised engine: the dirt bike a 250 cc two-stroke, the enduro a 270° parallel twin, the ATV a 450 cc thumper. Sound comes from idle, on-throttle and overrun loops recorded at several rpm and crossfaded, instead of one loop pitched from 0.3× to 2.4×. It adds a sequential gearbox with power-cut upshifts and downshift blips, a slipping clutch at launch, free revs and a bouncing rev limiter in the air, kick or electric start, the engine dying on dismount, shift clunks, afterfire pops on the overrun (most on the ATV), and Doppler on passing bikes. Remote riders' throttle is estimated from their speed. Engine sounds now live in `assets/dirtbike/sounds/engine/<vehicle>/` and are configured by an `engine` block in the entity json (`engineLoop`, `engineRev` and `enginePitch` are gone). New harness mode `--engine-trace` and test S1; `tools/gen_sounds.py --preview` renders a lap to audio.
+- **0.303.0-pre.1**: new engine sound. Each vehicle has its own synthesised engine: the dirt bike a 250 cc two-stroke, the enduro a 270° parallel twin, the ATV a 450 cc thumper. Sound comes from idle, on-throttle and overrun loops recorded at several rpm and crossfaded, instead of one loop pitched from 0.3× to 2.4×. It adds a sequential gearbox with power-cut upshifts and downshift blips, a slipping clutch at launch, free revs and a bouncing rev limiter in the air, kick or electric start, the engine dying on dismount, shift clunks, afterfire pops on the overrun (most on the ATV), and Doppler on passing bikes. Remote riders' throttle is estimated from their speed. Engine sounds now live in `assets/morvehicles/sounds/engine/<vehicle>/` and are configured by an `engine` block in the entity json (`engineLoop`, `engineRev` and `enginePitch` are gone). New harness mode `--engine-trace` and test S1; `tools/gen_sounds.py --preview` renders a lap to audio.
 - **0.302.0-pre.1**: two new vehicles, the Enduro (faster, heavier, planted at speed, rider + passenger) and the Sport ATV (no lean, body rolls with side slopes, rear slides in turns, grippier on ice, one seat), crafted from steel plates and two temporal gears each, with their own models and engine sounds. Ride feel: momentum climbing (2 blocks at about 15 blocks/s, 3 blocks from 24 blocks/s), MX-style air (springs pop the bike off lips, hang time near the apex, a slightly faster fall), ground adhesion only for small skips at cruising speed, longer and plusher suspension (`SuspensionTravel` 0.45), `MaxRampLaunchVelocity` 20. New config keys `MomentumStepHeight`, `MomentumStepFullSpeed`, `HangGravityScale`, `LipSoak`; untouched old `SuspensionTravel` and `MaxRampLaunchVelocity` values are upgraded (`ConfigVersion` 8).
 - **0.301.0-pre.1**: first public pre-release, renumbered for the ModDB (the 2.x entries below are the development history). Includes everything listed below.
 - **2.2.5**: the riding camera checks the spot it is about to view from: if that spot (with room for the edge of the view) is inside solid ground, rock or a trunk, it moves straight towards the rider until it is in the open, so it can no longer show the inside of the ground; it glides back out once there is room. Foliage still never pushes it.

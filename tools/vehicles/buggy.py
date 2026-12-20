@@ -13,7 +13,7 @@ from vkit import skin as K
 from vehicles.hitch import tow_ball
 from vkit.shape import Group, Part, arm_angle, rot, Vehicle
 
-TRAVEL_F, TRAVEL_R = 3.0, 3.5          # = vehicle.suspension in assets/dirtbike/entities/buggy.json
+TRAVEL_F, TRAVEL_R = 3.0, 3.5          # = vehicle.suspension in assets/morvehicles/entities/buggy.json
 FX, RX, WY, WR = -8.8, 24.0, 6.0, 6.0
 WHF, WHR = 10.2, 10.15                 # wheel centres, h
 WF, WRR = 3.6, 6.0                     # tyre widths

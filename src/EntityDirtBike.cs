@@ -586,14 +586,14 @@ namespace DirtBike
             {
                 return new WorldInteraction[]
                 {
-                    new WorldInteraction { ActionLangCode = "dirtbike:interact-storage", MouseButton = EnumMouseButton.Right },
-                    new WorldInteraction { ActionLangCode = "dirtbike:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = "morvehicles:interact-storage", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
                 };
             }
             return new WorldInteraction[]
             {
-                new WorldInteraction { ActionLangCode = "dirtbike:interact-ride", MouseButton = EnumMouseButton.Right },
-                new WorldInteraction { ActionLangCode = "dirtbike:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "morvehicles:interact-ride", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
             };
         }
     }

@@ -36,7 +36,7 @@ namespace DirtBike
         const double RebaseDistance = 400;
         const int MaxDirty = 64;
 
-        static readonly AssetLocation TextureLoc = new AssetLocation("dirtbike", "textures/fx/tyretracks.png");
+        static readonly AssetLocation TextureLoc = new AssetLocation("morvehicles", "textures/fx/tyretracks.png");
         static LoadedTexture texture;         // shared by all vehicles
         static int textureUsers;
         static bool textureFailed;
@@ -244,7 +244,7 @@ namespace DirtBike
             catch (Exception e)
             {
                 broken = true;                              // decoration: never worth a crash or a log line per frame
-                capi.Logger.Error("[dirtbike] tyre tracks switched off: {0}", e);
+                capi.Logger.Error("[morvehicles] tyre tracks switched off: {0}", e);
             }
         }
 
@@ -297,7 +297,7 @@ namespace DirtBike
                 if (bmp == null)
                 {
                     textureFailed = true;
-                    capi.Logger.Warning("[dirtbike] {0} is missing, no tyre tracks.", TextureLoc);
+                    capi.Logger.Warning("[morvehicles] {0} is missing, no tyre tracks.", TextureLoc);
                     return false;
                 }
                 texture = new LoadedTexture(capi);

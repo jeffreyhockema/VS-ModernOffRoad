@@ -6,7 +6,7 @@ brightness = max(0.34, 0.5 + 0.5 n.sun), up faces at least 0.95, sun shadows). D
                 nose to the left; 90 = from the front; 180 = the right side)
       --pose    steer=20,suspfl=0,lights=1,wheelspinfront=8     (animation code = frame; default: ride height, lights off)
       --rider   the game's player model in the seats: "forward,up,left,animation[,frame]" in blocks per seat, ';' between
-                seats, or "auto" = the seats of assets/dirtbike/entities/<name>.json
+                seats, or "auto" = the seats of assets/morvehicles/entities/<name>.json
       --zoom 2.5 --at x,y,z    close-up of a model point (px)
       --size 960x600 --ss 2 --night --shape other.json
 """
@@ -27,7 +27,7 @@ from vkit.mats import vnoise  # noqa: E402
 from vkit.shape import CORNERS, NORMAL, rot  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ASSETS = os.path.join(ROOT, "assets", "dirtbike")
+ASSETS = os.path.join(ROOT, "assets", "morvehicles")
 GAME = os.path.join(os.environ.get("VINTAGE_STORY", r"G:\Games\Vintagestory"), "assets")
 
 VIEWS = {

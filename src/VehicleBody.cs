@@ -89,7 +89,7 @@ namespace DirtBike
                 IPlayer plr = world.PlayerByUid(ep.PlayerUID);
                 if (plr == null || !world.Claims.TryAccess(plr, entity.Pos.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
                 {
-                    Error(byEntity, "noaccess", "dirtbike:pickup-claimed");
+                    Error(byEntity, "noaccess", "morvehicles:pickup-claimed");
                     return false;
                 }
             }
@@ -98,7 +98,7 @@ namespace DirtBike
                 // the item has no room for the cargo: it stays in the vehicle until somebody empties it
                 if (!storage.IsEmpty)
                 {
-                    Error(byEntity, "notempty", "dirtbike:pickup-notempty");
+                    Error(byEntity, "notempty", "morvehicles:pickup-notempty");
                     return false;
                 }
                 storage.CloseForAll(); // nobody can put anything in between here and Die

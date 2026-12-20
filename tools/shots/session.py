@@ -1,6 +1,6 @@
 """Screenshot session for VS Cycle: a test server and an off-screen game client, driven step by step.
 
-    python tools/shots/session.py [--seed 1234] [--playstyle surviveandbuild] [--zip bin/Release/dirtbike_<version>.zip] [--vd 320]
+    python tools/shots/session.py [--seed 1234] [--playstyle surviveandbuild] [--zip bin/Release/morvehicles_<version>.zip] [--vd 320]
 
 It reuses the VS Backrooms client rig (..\\VS Backrooms\\tools\\clientrig\\rig.py: the shared client lock, the isolated
 client data dir with a copy of your clientsettings.json, the window moved off-screen once the world has loaded) with
@@ -40,9 +40,9 @@ ZIP = None
 
 
 def prepare_mods(mods, root):
-    """Client and server mods: the dirtbike zip and the ShotBot fork (its server half adds the /shot staging commands)."""
+    """Client and server mods: the mod zip and the ShotBot fork (its server half adds the /shot staging commands)."""
     os.makedirs(mods, exist_ok=True)
-    for old in glob.glob(os.path.join(mods, "dirtbike_*.zip")):
+    for old in glob.glob(os.path.join(mods, "morvehicles_*.zip")) + glob.glob(os.path.join(mods, "dirtbike_*.zip")):
         os.remove(old)
     shutil.copy(ZIP, mods)
     shutil.rmtree(os.path.join(mods, "shotbot"), ignore_errors=True)
@@ -67,7 +67,7 @@ def prepare_client_data(data):
     with open(p, "w", encoding="utf-8") as f:
         json.dump(s, f, indent=2)
     os.makedirs(os.path.join(data, "ModConfig"), exist_ok=True)
-    with open(os.path.join(data, "ModConfig", "dirtbike-client.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(data, "ModConfig", "morvehicles-client.json"), "w", encoding="utf-8") as f:
         json.dump(CLIENT_CFG, f, indent=2)
 
 
@@ -106,7 +106,7 @@ def main():
     ap.add_argument("--playstyle", default="creativebuilding", help="e.g. surviveandbuild (then /gamemode creative)")
     a = ap.parse_args()
     VD = a.vd
-    ZIP = os.path.abspath(a.zip) if a.zip else sorted(glob.glob(os.path.join(REPO, "bin", "Release", "dirtbike_*.zip")), key=os.path.getmtime)[-1]
+    ZIP = os.path.abspath(a.zip) if a.zip else sorted(glob.glob(os.path.join(REPO, "bin", "Release", "morvehicles_*.zip")), key=os.path.getmtime)[-1]
     a.mods = os.path.join(ROOT, "clientmods")
     a.world = {"worldType": "standard", "playStyle": a.playstyle}
     inp, outp = os.path.join(ROOT, "in.txt"), os.path.join(ROOT, "out.txt")

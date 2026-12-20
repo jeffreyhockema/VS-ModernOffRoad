@@ -1,0 +1,48 @@
+{
+	code: "cargotrailer",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 260,
+	hitboxSize: { x: 1.4, y: 1.75 },
+	selectionBoxSize: { x: 3.2, y: 1.8 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Cargo trailer: a long, high-sided box on two axles under a tarp. For the UTVs. The model's x = 8 is midway between the axles.
+		vehicle: {
+			wheelRadius: 0.35,
+			suspension: { front: 0, rear: 2 },
+			storage: { slots: 40, title: "morvehicles:storage-cargotrailer", box: { x1: -13, y1: 8, z1: -2, x2: 30, y2: 28, z2: 18 } },
+			trailer: { class: 2, length: 2.55, speed: 0.85, power: 0.7, jump: 0.55, halfWidth: 0.9, tail: 1.45, height: 1.75 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "morvehicles:entity/cargotrailer" },
+		textures: {
+			"paint": { base: "morvehicles:entity/vehicle/cargotrailer-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "morvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "morvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

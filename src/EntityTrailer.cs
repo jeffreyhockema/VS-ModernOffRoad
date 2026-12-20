@@ -369,7 +369,7 @@ namespace DirtBike
             if (tow == null) Unhitch();   // a link to a vehicle that is gone
             else
             {
-                if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "dirtbike:hitch-moving"); return; }
+                if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "morvehicles:hitch-moving"); return; }
                 Unhitch();
                 World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.8f);
                 return;
@@ -394,7 +394,7 @@ namespace DirtBike
             Pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out double cx, out double cy, out double cz);
             EntityDirtBike best = null;
             double bestD = double.PositiveInfinity;
-            why = "dirtbike:hitch-none";
+            why = "morvehicles:hitch-none";
             foreach (Entity e in World.GetEntitiesAround(Pos.XYZ, 12, 6, e => e is EntityDirtBike))
             {
                 var v = (EntityDirtBike)e;
@@ -402,9 +402,9 @@ namespace DirtBike
                 v.BallPosition(v.Pose, out double bx, out double by, out double bz);
                 double d = Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz));
                 if (d > HitchReach || Math.Abs(by - cy) > 1.6 || d >= bestD) continue;
-                string no = v.Profile.Tow.Class < Spec.Class ? "dirtbike:hitch-class"
-                    : v.Towed != null ? "dirtbike:hitch-taken"
-                    : TooFast(v) ? "dirtbike:hitch-moving" : null;
+                string no = v.Profile.Tow.Class < Spec.Class ? "morvehicles:hitch-class"
+                    : v.Towed != null ? "morvehicles:hitch-taken"
+                    : TooFast(v) ? "morvehicles:hitch-moving" : null;
                 if (no != null) { why = no; continue; }
                 best = v;
                 bestD = d;
@@ -419,11 +419,11 @@ namespace DirtBike
         public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
         {
             bool cargo = storage != null && es != null && es.SelectionBoxIndex == StorageBox;
-            string action = cargo ? "dirtbike:interact-storage" : Tow != null ? "dirtbike:interact-unhitch" : "dirtbike:interact-hitch";
+            string action = cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
             return new WorldInteraction[]
             {
                 new WorldInteraction { ActionLangCode = action, MouseButton = EnumMouseButton.Right },
-                new WorldInteraction { ActionLangCode = "dirtbike:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
             };
         }
     }

@@ -6,7 +6,7 @@ using DirtBike.Sim;
 namespace SimHarness
 {
     /// <summary>
-    /// The golf cart and the UTV (0.500): the shipped tuning of assets/dirtbike/entities/&lt;name&gt;.json does what the
+    /// The golf cart and the UTV (0.500): the shipped tuning of assets/morvehicles/entities/&lt;name&gt;.json does what the
     /// vehicle is meant to do, and their wide, long footprints collide like it.
     /// </summary>
     static partial class Tests

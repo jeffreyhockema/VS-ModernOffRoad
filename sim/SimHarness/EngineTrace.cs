@@ -24,11 +24,11 @@ namespace SimHarness
                 string d = AppContext.BaseDirectory;
                 for (int i = 0; i < 10 && d != null; i++)
                 {
-                    string c = Path.Combine(d, "assets", "dirtbike");
+                    string c = Path.Combine(d, "assets", "morvehicles");
                     if (Directory.Exists(c)) return c;
                     d = Path.GetDirectoryName(d.TrimEnd(Path.DirectorySeparatorChar));
                 }
-                return Path.Combine("assets", "dirtbike");
+                return Path.Combine("assets", "morvehicles");
             }
         }
 
@@ -80,7 +80,7 @@ namespace SimHarness
             return s;
         }
 
-        /// <summary>Where a sound of the spec lives on disk ("dirtbike:sounds/x/" -> assets/dirtbike/sounds/x/name.ogg).</summary>
+        /// <summary>Where a sound of the spec lives on disk ("morvehicles:sounds/x/" -> assets/morvehicles/sounds/x/name.ogg).</summary>
         public static string FilePath(EngineSpec s, string name)
         {
             string p = s.Sounds.Substring(s.Sounds.IndexOf(':') + 1);

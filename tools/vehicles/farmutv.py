@@ -12,7 +12,7 @@ from vkit import mats as M
 from vkit import skin as K
 from vkit.shape import Part, rot, Vehicle
 
-TRAVEL_F, TRAVEL_R = 3.5, 3.0          # = vehicle.suspension in assets/dirtbike/entities/farmutv.json
+TRAVEL_F, TRAVEL_R = 3.5, 3.0          # = vehicle.suspension in assets/morvehicles/entities/farmutv.json
 FX, RX, WY, WH, WR = -11.2, 26.4, 6.4, 10.4, 6.4
 LOCK = 20
 DRIVER = 6.16                          # seat centre, h

@@ -11,7 +11,7 @@ namespace DirtBike.Sim
     /// </summary>
     public sealed class EngineSpec
     {
-        public string Sounds = "dirtbike:sounds/engine/dirtbike/";
+        public string Sounds = "morvehicles:sounds/engine/dirtbike/";
         public float IdleRpm = 1750, RedlineRpm = 11800;
         /// <summary>2 (fires every revolution) or 4 (every other): one engine cycle is 360 * Stroke / 2 degrees.</summary>
         public int Stroke = 2;

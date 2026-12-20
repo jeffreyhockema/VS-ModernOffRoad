@@ -10,7 +10,7 @@ namespace SimHarness
 {
     /// <summary>
     /// The vehicle types (0.302) for the harness: reads the same <c>attributes.vehicle</c> block of
-    /// assets/dirtbike/entities/&lt;name&gt;.json that the mod's VehicleProfile reads (scale = multipliers on the
+    /// assets/morvehicles/entities/&lt;name&gt;.json that the mod's VehicleProfile reads (scale = multipliers on the
     /// defaults, set = absolute values), so the offline tests ride exactly the shipped tuning.
     /// <c>--vehicle &lt;name&gt;</c> anywhere on the command line makes every ride use that vehicle;
     /// <c>--vehicles</c> prints a side-by-side comparison.
@@ -26,11 +26,11 @@ namespace SimHarness
                 string d = AppContext.BaseDirectory;
                 for (int i = 0; i < 10 && d != null; i++)
                 {
-                    string c = Path.Combine(d, "assets", "dirtbike", "entities");
+                    string c = Path.Combine(d, "assets", "morvehicles", "entities");
                     if (Directory.Exists(c)) return c;
                     d = Path.GetDirectoryName(d.TrimEnd(Path.DirectorySeparatorChar));
                 }
-                return Path.Combine("assets", "dirtbike", "entities");
+                return Path.Combine("assets", "morvehicles", "entities");
             }
         }
 

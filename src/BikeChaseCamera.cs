@@ -212,7 +212,7 @@ namespace DirtBike
             catch (Exception e)
             {
                 broken = true;
-                capi.Logger.Error("[dirtbike] Riding camera disabled after an error (vanilla camera from now on): {0}", e);
+                capi.Logger.Error("[morvehicles] Riding camera disabled after an error (vanilla camera from now on): {0}", e);
                 try { EndRide(); } catch { }
                 eyeValid = false;
             }
