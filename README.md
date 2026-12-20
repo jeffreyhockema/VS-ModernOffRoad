@@ -22,7 +22,7 @@ and shrug off crashes.
 | Sport UTV | 31 / 48 | 2, side by side | tool locker, 6 slots | both trailers | the fastest on four wheels: heavy and planted, long suspension, big flat jumps (about 3.8 blocks full jump), power slides, climbs 1.5-block steps at a crawl |
 | Utility UTV | 20 / 29 | 2, side by side | bed, 24 slots | both trailers | the workhorse: strong and sure-footed, hills and trailers slow it the least, only low jumps |
 | Snowmobile | 34 / 53 on snow, about 21 at most on soil | rider + passenger | none | utility trailer | skis and a driven track: the fastest of them all on snow, bites on ice, grinds along slowly on bare ground |
-| Golf Cart | 11 / 15 | 2, side by side | basket, 12 slots | utility trailer | quiet and electric, pulls away softly, only small hops; climbs every 1-block step, no momentum climbing |
+| Golf Cart | 11 / 15 | 2, side by side | basket, 6 slots | utility trailer | quiet and electric, pulls away softly, only small hops; climbs every 1-block step, no momentum climbing |
 
 Everything but the two bikes is too wide for 1-block gaps; the buggy, both UTVs and the golf cart need 2 blocks of width and height.
 
@@ -96,7 +96,7 @@ proportion. Their own differences live in `attributes.vehicle` of `assets/dirtbi
 - The camera and rider follow a calmer line than the bike, so you see the bike work under you while the view stays steady.
 
 **Storage**
-- The utility UTV's bed (24 slots), the sport UTV's tool locker (6), the golf cart's basket (12) and the trailers (16 and 40) work like a chest: several players can look into one at once, food spoils as fast as it would in a chest standing there, and land claims apply (the same right as for opening a chest).
+- The utility UTV's bed (24 slots), the sport UTV's tool locker (6), the golf cart's basket (6) and the trailers (16 and 40) work like a chest: several players can look into one at once, food spoils as fast as it would in a chest standing there, and land claims apply (the same right as for opening a chest).
 - It also opens while somebody drives or sits in the vehicle, as long as you stand within reach. Drive off and it closes.
 - The contents stay with the vehicle or trailer through chunk unloads and restarts. One with something in it cannot be picked up.
 - Sport UTVs from before 0.600 had 16 slots. Whatever is still in the last ten stays there until you take it out.
@@ -340,7 +340,7 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
   - **Snowmobile** (34 / 53 on snow): skis and a driven track. The fastest of all on snow, which it rides on top of, sure-footed on ice, slow on bare ground.
   - **Trailers.** The utility trailer (16 slots) hitches to the ATV, golf cart, buggy, snowmobile and both UTVs; the cargo trailer (40 slots) to the two UTVs. Back up to one and right-click the drawbar.
   - **Sport UTV**: a spare wheel and a 6-slot tool locker instead of the 16-slot cargo bed. Cargo already in the bed is kept and can be taken out.
-  - **Golf cart**: the golf bags and clubs are gone; a cargo basket holds the same 12 slots.
+  - **Golf cart**: the golf bags and clubs are gone; a cargo basket with 6 slots (was 12) takes their place. Cargo already in the old slots is kept and can be taken out.
   - Headlights come on a little earlier at dusk, the paint no longer shines in patches in low sun, and a vehicle that is removed while somebody rides it lets its rider off.
 - **0.500.0-pre.2**: the enduro has a new front: one round headlight in a low mask on the forks instead of the tall fairing with its screen and two lamps. Lit headlamps on all vehicles are brighter.
 - **0.500.0-pre.1**: two new vehicles. The **golf cart** is a quiet electric runabout (11 blocks/s, 15 boosted), the cheapest thing to craft, with a roof, two seats and 12 storage slots next to the golf bags. The **sport UTV** is the new top tier: a turbocharged side-by-side, the fastest on four wheels (31 / 48), with long-travel suspension, two bucket seats and a 16-slot cargo bed. Right-click the bags or the bed to open the storage. Wide vehicles collide with their whole footprint, you get out on your own side, and the chase camera frames each vehicle by its size. The three older vehicles ride exactly as before.

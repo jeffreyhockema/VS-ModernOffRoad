@@ -183,7 +183,7 @@ def build(img_base, links):
         ("Sport UTV", "31 / 48", "1000 cc turbo twin, belt drive", "2", "6 slots", "Both trailers", "Planted, long suspension, power slides, big flat jumps"),
         ("Utility UTV", "20 / 29", "900 cc three-cylinder diesel", "2", "24 slots", "Both trailers", "Strong and sure-footed, low jumps"),
         ("Snowmobile", "34 / 53 on snow", "850 cc two-stroke twin", "2", "&ndash;", "Utility trailer", "Fastest on snow, bites on ice, about 21 at most on soil"),
-        ("Golf cart", "11 / 15", "Electric", "2", "12 slots", "Utility trailer", "Soft and quiet, small hops, climbs 1-block steps"),
+        ("Golf cart", "11 / 15", "Electric", "2", "6 slots", "Utility trailer", "Soft and quiet, small hops, climbs 1-block steps"),
     ]
     th = f"padding: 7px 10px; text-align: left; color: {DARK};"
     table = ('<table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">\n<tbody>\n'

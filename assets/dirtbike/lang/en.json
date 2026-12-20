@@ -36,7 +36,7 @@
 	"item-golfcart-orange": "Golf Cart (Orange)",
 	"item-golfcart-yellow": "Golf Cart (Yellow)",
 	"item-golfcart-black": "Golf Cart (Black)",
-	"itemdesc-golfcart-*": "A quiet electric runabout: slow, gentle and the cheapest of them all. Two seats, a roof, and a basket for luggage in the back (12 slots), and a tow ball for the utility trailer. It climbs any 1-block step, but it is no off-roader and only does small hops.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: a small hop\nSneak: get off\nRight click the basket: open the storage\nShift + right click: pick it back up (empty it first)",
+	"itemdesc-golfcart-*": "A quiet electric runabout: slow, gentle and the cheapest of them all. Two seats, a roof, and a basket for luggage in the back (6 slots), and a tow ball for the utility trailer. It climbs any 1-block step, but it is no off-roader and only does small hops.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: a small hop\nSneak: get off\nRight click the basket: open the storage\nShift + right click: pick it back up (empty it first)",
 
 	"item-utv-red": "Sport UTV (Red)",
 	"item-utv-blue": "Sport UTV (Blue)",
