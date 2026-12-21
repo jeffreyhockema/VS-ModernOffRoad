@@ -210,7 +210,7 @@ namespace DirtBike
             }
         }
 
-        static bool HasGroundBelow(IBlockAccessor ba, Vec3d at, int dimension)
+        internal static bool HasGroundBelow(IBlockAccessor ba, Vec3d at, int dimension)
         {
             var bp = new BlockPos((int)Math.Floor(at.X), 0, (int)Math.Floor(at.Z), dimension);
             foreach (double drop in new[] { 0.15, 1.15 })

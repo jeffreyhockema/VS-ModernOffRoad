@@ -44,6 +44,9 @@ namespace DirtBike
 
         public bool Has(int joint) => states[joint] != null;
 
+        /// <summary>The last frame of a joint's animation, 0 when the shape does not have it.</summary>
+        public int Last(int joint) => states[joint] == null ? 0 : states[joint].Animation.QuantityFrames - 1;
+
         public void Set(int joint, float frame)
         {
             RunningAnimation state = states[joint];

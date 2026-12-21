@@ -70,12 +70,12 @@ def build(img_base, links):
     out.append('<div style="padding: 28px 32px 8px;">')
     out.append('<p style="margin: 0 0 8px; font-size: 1.65em; font-weight: bold; line-height: 1.2; letter-spacing: -0.01em;">Blocky hills ride like dirt.</p>')
     out.append('<p style="margin: 0 0 18px; font-size: 1.1em; color: #4b4e44;">Eight vehicles for covering big distances: a motocross dirt bike, a big enduro, a sport ATV, '
-               'a dune buggy, a turbocharged side-by-side, a utility UTV, a snowmobile and an electric golf cart, plus two trailers for the cargo. They ride Vintage Story\'s blocky landscape on long-travel suspension: steps become '
+               'a dune buggy, a turbocharged side-by-side, a utility UTV, a snowmobile and an electric golf cart, plus three trailers, one of them with a bed. They ride Vintage Story\'s blocky landscape on long-travel suspension: steps become '
                'mounds, crests launch you, sand, snow, ice and mud each feel different, and the handling is forgiving enough that a '
                'mistake never costs you the ride.</p>')
     out.append('<div style="display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px;">')
     out.append(tile("8", "vehicles"))
-    out.append(tile("2", "trailers"))
+    out.append(tile("3", "trailers, one to sleep in"))
     out.append(tile("53", "blocks/s, the enduro on boost"))
     out.append("</div>")
     if links:
@@ -105,11 +105,12 @@ def build(img_base, links):
                'changing until 1.0. Most wanted feedback: how the vehicles feel on your terrain, the trailers, the engine sounds, and '
                'multiplayer. Tell us in the comments.</p>\n</div>\n</div>')
 
-    out.append(section(f"New in {ver}", '<div style="padding: 16px 20px 10px;">\n' + ul([
+    out.append(section("New in 0.600", '<div style="padding: 16px 20px 10px;">\n' + ul([
         "<strong>Dune buggy</strong> (29 / 45 blocks/s): light, two seats, a loose tail, at home on sand.",
         "<strong>Utility UTV</strong> (20 / 29): two seats, a 24-slot bed, and the best pull for a trailer.",
         "<strong>Snowmobile</strong> (34 / 53 on snow): skis and a driven track. Fastest of all on snow, sure-footed on ice, slow on bare ground.",
-        "<strong>Two trailers:</strong> the utility trailer (16 slots) hitches to the ATV, golf cart, buggy, snowmobile and both UTVs; "
+        "<strong>Sleeper trailer</strong> (new in pre.2): a teardrop camper with a bed for one and 12 slots, for every vehicle with a tow ball.",
+        "<strong>Two cargo trailers:</strong> the utility trailer (16 slots) hitches to the ATV, golf cart, buggy, snowmobile and both UTVs; "
         "the cargo trailer (40 slots) to the two UTVs.",
         "<strong>Creative tab:</strong> every vehicle and trailer is in its own \"Modern Off-Road Vehicles\" tab.",
         "<strong>Sport UTV:</strong> a spare wheel and a 6-slot tool locker replace the 16-slot cargo bed. "
@@ -150,6 +151,9 @@ def build(img_base, links):
              "16 slots. Fits the sport ATV, golf cart, dune buggy, snowmobile and both UTVs.", cols=2),
         card("20-cargotrailer.jpg", "Cargo trailer", "Cargo trailer",
              "40 slots under a canvas cover. Only the two UTVs can pull it.", cols=2),
+        card("25-sleepertrailer.jpg", "Sleeper trailer", "Sleeper trailer",
+             "A teardrop camper for one, small enough for everything with a tow ball. 12 slots behind the rear hatch and a bed that keeps you dry and warm. "
+             "Three more slots are on the bed: fill them on the road, and clear them before you sleep.", cols=1),
     ]) + "\n</div>"))
 
     out.append(section("Ride together", f'<div style="{GRID}">\n' + card(
@@ -203,12 +207,12 @@ def build(img_base, links):
     rows = [
         ("Dirt bike", "28 / 44", "250 cc four-stroke single", "2", "&ndash;", "&ndash;", "Light, the best jumper. Slips through 1-block gaps"),
         ("Enduro", "35 / 53", "890 cc 270&deg; parallel twin", "2", "&ndash;", "&ndash;", "Heavy and planted, lower jumps. Slips through 1-block gaps"),
-        ("Sport ATV", "27 / 42", "450 cc four-stroke single", "1", "&ndash;", "Utility trailer", "No lean, slides in hard turns, grips on ice"),
-        ("Dune buggy", "29 / 45", "1600 cc air-cooled flat four", "2", "&ndash;", "Utility trailer", "Light, loose tail, at home on sand"),
-        ("Sport UTV", "31 / 48", "1000 cc turbo twin, belt drive", "2", "6 slots", "Both trailers", "Planted, long suspension, power slides, big flat jumps"),
-        ("Utility UTV", "20 / 29", "900 cc three-cylinder diesel", "2", "24 slots", "Both trailers", "Strong and sure-footed, low jumps"),
-        ("Snowmobile", "34 / 53 on snow", "850 cc two-stroke twin", "2", "&ndash;", "Utility trailer", "Fastest on snow, bites on ice, about 21 at most on soil"),
-        ("Golf cart", "11 / 15", "Electric", "2", "6 slots", "Utility trailer", "Soft and quiet, small hops, climbs 1-block steps"),
+        ("Sport ATV", "27 / 42", "450 cc four-stroke single", "1", "&ndash;", "Utility, sleeper", "No lean, slides in hard turns, grips on ice"),
+        ("Dune buggy", "29 / 45", "1600 cc air-cooled flat four", "2", "&ndash;", "Utility, sleeper", "Light, loose tail, at home on sand"),
+        ("Sport UTV", "31 / 48", "1000 cc turbo twin, belt drive", "2", "6 slots", "All trailers", "Planted, long suspension, power slides, big flat jumps"),
+        ("Utility UTV", "20 / 29", "900 cc three-cylinder diesel", "2", "24 slots", "All trailers", "Strong and sure-footed, low jumps"),
+        ("Snowmobile", "34 / 53 on snow", "850 cc two-stroke twin", "2", "&ndash;", "Utility, sleeper", "Fastest on snow, bites on ice, about 21 at most on soil"),
+        ("Golf cart", "11 / 15", "Electric", "2", "6 slots", "Utility, sleeper", "Soft and quiet, small hops, climbs 1-block steps"),
     ]
     th = f"padding: 7px 10px; text-align: left; color: {DARK};"
     table = ('<table style="width: 100%; border-collapse: collapse; font-size: 0.95em;">\n<tbody>\n'
@@ -224,13 +228,14 @@ def build(img_base, links):
                          for n, g in [("Dirt bike", ". L .\nP G P\nP . P"), ("Enduro", ". L .\nS G S\nC G C"), ("Sport ATV", ". L .\nS G S\nS G S"),
                                       ("Dune buggy", "P L P\nS G S\nC G C"), ("Sport UTV", "2S L 2S\n G 2S G\n C  G C"), ("Utility UTV", "2S L 2S\n W G W\n C G C"),
                                       ("Snowmobile", ". L .\nS G S\nC C C"), ("Golf cart", "W L W\nM G M\nW . W"),
-                                      ("Utility trailer", ". L .\nW W W\nN M N"), ("Cargo trailer", " P L P\n2W 2W 2W\n N P N")])
+                                      ("Utility trailer", ". L .\nW W W\nN M N"), ("Cargo trailer", " P L P\n2W 2W 2W\n N P N"), ("Sleeper trailer", " P L P\n2W B 2W\n N 2W N")])
                + "</div>")
     controls = [
         ("Place", "Right-click a block with the vehicle (it faces where you look)"),
         ("Ride", "Right-click the vehicle; the first one in drives"),
         ("Storage", "Right-click the bed, locker, basket or trailer box, standing next to it"),
         ("Hitch / unhitch", "Back up to a trailer, stop, right-click its drawbar"),
+        ("Sleep", "Right-click the sleeper trailer's cabin; the three bed slots have to be empty"),
         ("Throttle / brake, reverse", "W / S"),
         ("Steer", "A / D"),
         ("Boost", "Sprint + W"),
@@ -247,7 +252,7 @@ def build(img_base, links):
                        '<p style="margin: 0 0 6px;"><strong>Creative:</strong> open the "Modern Off-Road Vehicles" tab.</p>\n'
                        '<p style="margin: 0 0 6px;"><strong>Survival:</strong> craft one in a 3&times;3 grid. The leather\'s colour picks the paint; plain leather gives red.</p>\n'
                        + recipes +
-                       '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips</p>\n</div>\n'
+                       '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips, B wooden bed</p>\n</div>\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n' + ctable + "\n</div>\n</div>\n</div>"))
 
     out.append(section("Servers and other mods", '<div style="padding: 16px 20px 10px;">\n'
@@ -295,6 +300,7 @@ GALLERY = [  # the images for ModDB's own image gallery, in upload order, with t
     ("15-golfcart.jpg", "The golf cart (render)"),
     ("19-trailer.jpg", "The utility trailer (render)"),
     ("20-cargotrailer.jpg", "The cargo trailer (render)"),
+    ("25-sleepertrailer.jpg", "The sleeper trailer (render)"),
     ("05-air-dirtbike.jpg", "Dirt bike in the air"),
     ("06-air-enduro.jpg", "Enduro in the air"),
     ("07-air-atv.jpg", "Sport ATV in the air"),

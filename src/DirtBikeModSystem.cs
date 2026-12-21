@@ -68,6 +68,8 @@ namespace DirtBike
             api.RegisterEntityBehaviorClass(EntityBehaviorVehicleStorage.Code, typeof(EntityBehaviorVehicleStorage));
             api.RegisterItemClass("ItemDirtBike", typeof(ItemDirtBike));
             api.RegisterMountable(DirtBikeSeat.MountableClassName, DirtBikeSeat.ResolveMountable);
+            api.RegisterMountable(SleeperBunk.MountableClassName, SleeperBunk.Resolve);
+            SleeperPatches.Apply(api);
 
             // same types in the same order on both sides
             api.Network.RegisterChannel(ChannelName)
@@ -157,6 +159,8 @@ namespace DirtBike
             serverChannel.SetMessageHandler<DismountRequestMsg>(OnDismountRequest);
             serverChannel.SetMessageHandler<LightModeMsg>((from, msg) => VehicleLights.ApplyOnServer(api.World, from?.Entity, msg));
             api.Event.PlayerJoin += player => serverChannel.SendPacket(Config, player);
+            // whoever left the game in a sleeper trailer wakes up on coming back
+            api.Event.PlayerNowPlaying += player => { if (player.Entity?.MountedOn is SleeperBunk) player.Entity.TryUnmount(); };
             if (OldModInstalled(api))
                 api.Event.PlayerNowPlaying += player => player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.GetL(player.LanguageCode, "morvehicles:old-mod-installed"), EnumChatType.Notification);
         }
@@ -332,6 +336,7 @@ namespace DirtBike
             speedometer = null;
             SurfaceMaterials.Reset();
             ObstacleClassifier.Reset();
+            SleeperPatches.Remove(capi != null ? EnumAppSide.Client : EnumAppSide.Server);
             sapiRef = null;
             base.Dispose();
         }

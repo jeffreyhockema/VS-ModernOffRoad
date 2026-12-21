@@ -18,13 +18,14 @@ namespace DirtBike
         static readonly DirtBikeConfig defaultCfg = new DirtBikeConfig();
         DirtBikeConfig Cfg => modSys?.Config ?? defaultCfg;
 
-        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7;
-        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded");
+        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7, BedLoaded = 8, Hatch = 9;
+        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded", "bedloaded", "hatch");
         readonly SuspensionMath susp = new SuspensionMath();
         readonly WheelGround wheelGround;
         readonly double[] ground = { double.NaN, double.NaN, double.NaN, double.NaN };
         VehicleEffects effects;
         double wheelAngle;
+        float hatch;
         long frame = -10;
 
         public TrailerRenderer(Entity entity, ICoreClientAPI api) : base(entity, api)
@@ -56,7 +57,7 @@ namespace DirtBike
             BikePose pose = trailer.Pose;
             wheelAngle = GameMath.Mod(wheelAngle + trailer.RolledNow / Math.Max(0.1, pose.WheelRadius), GameMath.TWOPI);
             UpdateSuspension(pose, dt);
-            UpdateJoints();
+            UpdateJoints(dt);
 
             double impact = trailer.TakeImpact();
             if (impact > 6)
@@ -93,7 +94,7 @@ namespace DirtBike
             susp.Update(default, axle, pose.BodyPitch, pose.Lean, ground, -Math.Tan(pose.Lean), 0.8, dt, snap);
         }
 
-        void UpdateJoints()
+        void UpdateJoints(float dt)
         {
             if (!joints.Begin(entity.AnimManager)) return;
             VehicleLights.Lamps lamps = trailer.Tow?.VehicleRenderer?.Lamps;
@@ -106,6 +107,11 @@ namespace DirtBike
             joints.Set(BrakeOn, lamps != null && lamps.Brake ? 1 : 0);
             joints.Set(Parked, trailer.Tow == null ? 1 : 0);
             joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
+            if (!joints.Has(Hatch)) return;
+            joints.Set(BedLoaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? 1 : 0);
+            // up in a third of a second, gently at both ends
+            hatch = GameMath.Clamp(hatch + (entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.OpenKey) ? dt : -dt) / 0.35f, 0f, 1f);
+            joints.Set(Hatch, hatch * hatch * (3 - 2 * hatch) * joints.Last(Hatch));
         }
 
         /// <summary>World position of the bottom of a wheel as drawn (even = left, odd = right).</summary>

@@ -24,7 +24,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vkit import render as R  # noqa: E402
 
-NAMES = ["dirtbike", "enduro", "atv", "golfcart", "utv", "buggy", "farmutv", "snowmobile", "trailer", "cargotrailer"]
+NAMES = ["dirtbike", "enduro", "atv", "golfcart", "utv", "buggy", "farmutv", "snowmobile", "trailer", "cargotrailer", "sleepertrailer"]
 COLORS = ["red", "blue", "green", "orange", "yellow", "black"]
 ITEM, SLOT = 25.6, 48.0       # GuiElementPassiveItemSlot: unscaledItemSize, unscaledSlotSize
 

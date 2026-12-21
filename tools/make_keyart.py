@@ -656,18 +656,19 @@ def shot_icon():
 
 def shot_lineup():
     sc = Scene()
-    sc.vehicle("atv", "orange", -6.55, 1.5, 24, pose=dict(steer=12))
-    sc.trailer("trailer", "orange", 1.85, 25, -6.55, 1.5, 24, fold=-8)
-    sc.vehicle("utv", "blue", -5.6, -3.4, 58)
-    sc.vehicle("snowmobile", "black", -2.0, 3.0, 48, pose=dict(steer=10))
-    sc.vehicle("farmutv", "green", -1.5, -2.6, 22)
-    sc.trailer("cargotrailer", "green", 2.55, 39.4, -1.5, -2.6, 22, fold=-8)
-    sc.vehicle("dirtbike", "red", 0.5, 4.2, 44, pose=dict(steer=13))
-    sc.vehicle("buggy", "orange", 3.1, 2.2, 122, pose=dict(steer=9))
-    sc.vehicle("enduro", "yellow", 5.9, 2.0, 112, pose=dict(steer=12))
-    sc.vehicle("golfcart", "yellow", 6.9, -2.6, 118)
+    sc.vehicle("atv", "orange", -7.5, 1.5, 24, pose=dict(steer=12))
+    sc.trailer("trailer", "orange", 1.85, 25, -7.5, 1.5, 24, fold=-8)
+    sc.vehicle("utv", "blue", -6.6, -3.4, 58)
+    sc.vehicle("snowmobile", "black", -2.9, 3.0, 48, pose=dict(steer=10))
+    sc.vehicle("farmutv", "green", -2.6, -2.6, 22)
+    sc.trailer("cargotrailer", "green", 2.55, 39.4, -2.6, -2.6, 22, fold=-8)
+    sc.vehicle("dirtbike", "red", -0.3, 4.2, 44, pose=dict(steer=13))
+    sc.vehicle("sleepertrailer", "blue", 5.5, -2.0, 28, pose=dict(bedloaded=0, loaded=0))
+    sc.vehicle("buggy", "orange", 2.5, 2.4, 122, pose=dict(steer=9))
+    sc.vehicle("enduro", "yellow", 6.3, 2.6, 112, pose=dict(steer=12))
+    sc.vehicle("golfcart", "red", 9.0, -1.6, 122)
     landscape(sc, flat=12)
-    return sc, dict(size=(1600, 600), eye=(0.15, 3.4, 15.8), at=(0.15, 1.0, 0), fov=23.6, shift=(0, 0.05), final=(1600, 600)), dict(LOOK, sun=(0.0, 0.10, -0.95)), None
+    return sc, dict(size=(1600, 600), eye=(0.15, 3.4, 15.8), at=(0.15, 1.0, 0), fov=26.4, shift=(0, 0.05), final=(1600, 600)), dict(LOOK, sun=(0.0, 0.10, -0.95)), None
 
 
 SHOTS = {"icon": shot_icon, "wide": shot_wide, "square": shot_square, "lineup": shot_lineup}

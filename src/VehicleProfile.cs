@@ -28,6 +28,7 @@ namespace DirtBike
     ///     lights: { ... },                     // headlights, see LightSpec
     ///     electric: true,                      // no exhaust (default: the engine block's electric flag)
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
+    ///     bunk: { efficiency, lie: { x, y, z }, eye: { forward, up }, box: { ... } },  // a bed to sleep in (trailers), see BunkSpec
     ///     storage: { slots: 16, title: "morvehicles:storage-utv", box: { x1, y1, z1, x2, y2, z2 } },  // see StorageSpec
     ///     exhaust: { x: 22.8, y: 14.3, z: 4.4 },  // muffler tip in model pixels (exhaust puffs)
     ///     engine: { sounds: "morvehicles:sounds/engine/dirtbike/", idle: 1750, redline: 11800,
@@ -61,6 +62,8 @@ namespace DirtBike
         public TowSpec Tow;
         /// <summary>Set when this is a trailer itself.</summary>
         public TrailerSpec Trailer;
+        /// <summary>The bed of a sleeper trailer; null = none.</summary>
+        public BunkSpec Bunk;
         public LightSpec Lights = new LightSpec();
         /// <summary>Battery electric: no exhaust smoke, no fuel smell.</summary>
         public bool Electric;
@@ -106,6 +109,7 @@ namespace DirtBike
             p.Surfaces = ReadSurfaces(v["surfaces"], code, log);
             p.Tow = TowSpec.Read(v["tow"]);
             p.Trailer = TrailerSpec.Read(v["trailer"]);
+            p.Bunk = BunkSpec.Read(v["bunk"]);
             p.Lights = LightSpec.Read(v["lights"], code, log);
             JsonObject ex = v["exhaust"];
             if (ex.Exists)
@@ -279,6 +283,38 @@ namespace DirtBike
         }
     }
 
+    /// <summary>The bed of a sleeper trailer. Boxes and points in model pixels as in <see cref="StorageSpec"/>.</summary>
+    public sealed class BunkSpec
+    {
+        /// <summary>As a bed block's sleepEfficiency (hay 0.58, wood 0.71, aged wood 0.79).</summary>
+        public float Efficiency = 0.70833333f;
+        /// <summary>Where the origin of the lying player goes (towards the feet of the game's lying pose, on the mattress): forward, up, left, blocks.</summary>
+        public float Forward, Up, Left;
+        /// <summary>The sleeper's eyes from there.</summary>
+        public float EyeForward = 1.2f, EyeUp = 0.28f, EyeLeft;
+        /// <summary>The cabin, which is what one clicks to lie down: forward, up, left.</summary>
+        public float Fwd0, Fwd1, Up0, Up1, Left0, Left1;
+
+        public static BunkSpec Read(JsonObject c)
+        {
+            if (c == null || !c.Exists) return null;
+            JsonObject b = c["box"], m = c["lie"];
+            var s = new BunkSpec();
+            s.Efficiency = c["efficiency"].AsFloat(s.Efficiency);
+            s.Forward = (8 - m["x"].AsFloat(8)) / 16f;
+            s.Up = m["y"].AsFloat(12) / 16f;
+            s.Left = (m["z"].AsFloat(8) - 8) / 16f;
+            s.EyeForward = c["eye"]["forward"].AsFloat(s.EyeForward);
+            s.EyeUp = c["eye"]["up"].AsFloat(s.EyeUp);
+            s.EyeLeft = -s.Left;   // in the middle
+            float x1 = b["x1"].AsFloat(), x2 = b["x2"].AsFloat(), y1 = b["y1"].AsFloat(), y2 = b["y2"].AsFloat(), z1 = b["z1"].AsFloat(), z2 = b["z2"].AsFloat();
+            s.Fwd0 = (8 - Math.Max(x1, x2)) / 16f; s.Fwd1 = (8 - Math.Min(x1, x2)) / 16f;
+            s.Up0 = Math.Min(y1, y2) / 16f; s.Up1 = Math.Max(y1, y2) / 16f;
+            s.Left0 = (Math.Min(z1, z2) - 8) / 16f; s.Left1 = (Math.Max(z1, z2) - 8) / 16f;
+            return s;
+        }
+    }
+
     /// <summary>
     /// Cargo space of a vehicle type: number of slots, lang key of the dialog title, and the part of the model that opens it
     /// on right click (a box in model pixels: x towards the rear, y up from the wheel line, z towards the left; the model
@@ -286,6 +322,11 @@ namespace DirtBike
     /// </summary>
     public sealed class StorageSpec
     {
+        /// <summary>So many more slots lie on the bed of a sleeper trailer (the last ones): with something in them nobody can sleep in it.</summary>
+        public int BedSlots;
+        /// <summary>The model has a lid that opens with the dialog (joint "hatch").</summary>
+        public bool Lid;
+        public int TotalSlots => Slots + BedSlots;
         public const int MaxSlots = 128;
         public int Slots;
         public string Title = "morvehicles:storage-title";
@@ -306,6 +347,8 @@ namespace DirtBike
             return new StorageSpec
             {
                 Slots = slots,
+                BedSlots = Math.Max(0, Math.Min(c["bedSlots"].AsInt(0), MaxSlots - slots)),
+                Lid = c["lid"].AsBool(false),
                 Title = c["title"].AsString("morvehicles:storage-title"),
                 Fwd0 = (8 - Math.Max(x1, x2)) / 16f, Fwd1 = (8 - Math.Min(x1, x2)) / 16f,
                 Up0 = Math.Min(y1, y2) / 16f, Up1 = Math.Max(y1, y2) / 16f,

@@ -764,6 +764,10 @@ public class ShotBotSystem : ModSystem, IRenderer
                 // immersive mouse mode on: without it the unfocused rig window has no grabbed mouse and the game ignores in-world clicks
                 holdImmersive ??= capi.Settings.Bool["immersiveMouseMode"];
                 capi.Settings.Bool["immersiveMouseMode"] = true;
+                // with the mouse not grabbed the game picks what is under the mouse pointer: put that in the middle
+                foreach (var (f, v) in new[] { ("MouseCurrentX", capi.Render.FrameWidth / 2), ("MouseCurrentY", capi.Render.FrameHeight / 2) })
+                    capi.World.GetType().GetField(f, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.SetValue(capi.World, v);
+                Log("mouse to the middle");
                 holdUntil = DateTime.UtcNow.AddMilliseconds(ms);
                 holdKeys = keys.Length > 0 ? keys : new[] { -1 };   // (-1: so Hold runs and restores the setting when the time is up)
                 useUntil = holdUntil;

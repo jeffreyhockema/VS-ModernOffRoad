@@ -40,6 +40,8 @@ Unused ones may be left out; the renderer skips missing animations.
 | `track` | 11 | crawler track: 0 = rest, 10 = every lug moved on by exactly one pitch (so it looks like rest again); `vehicle.crawler.pitch` in px |
 | `parked` | 2 | `v.toggle`: trailer stand (group `Parked`), shown while it is not hitched |
 | `loaded` | 2 | `v.toggle`: cargo (group `Loaded`), shown while the storage holds anything |
+| `bedloaded` | 2 | `v.toggle`: luggage on the bunk of the sleeper trailer (group `BedLoaded`), shown while the bed storage holds anything |
+| `hatch` | 21 | rear hatch of the sleeper trailer with its struts: 0 closed, 20 fully open (95 degrees) |
 
 The travel in px is the same number as in the entity json: `vehicle.suspension: { front: px, rear: px }`.
 Headlight position and brake lamp position are read from the `LightsOn*` / `BrakeOn*` groups, wheel positions from the groups

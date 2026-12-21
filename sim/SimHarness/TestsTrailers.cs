@@ -70,7 +70,7 @@ namespace SimHarness
         static void V7_TrailerRoad()
         {
             string info = ""; bool pass = true;
-            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("golfcart", "trailer"), ("buggy", "trailer"), ("snowmobile", "trailer"), ("utv", "cargotrailer"), ("farmutv", "cargotrailer") })
+            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("golfcart", "trailer"), ("buggy", "trailer"), ("snowmobile", "trailer"), ("utv", "cargotrailer"), ("farmutv", "cargotrailer"), ("golfcart", "sleepertrailer"), ("buggy", "sleepertrailer") })
             {
                 // weaving flat out, then backwards for a while with the wheel turned
                 var g = new Rig(Terrains.Flat(Mat.Soil), v, tr, 0, 0, Ride.Cruise(40, Ride.Weave)).Run(20);
@@ -87,7 +87,7 @@ namespace SimHarness
         static void V8_TrailerTerrain()
         {
             string info = ""; var bad = new List<string>();
-            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("utv", "cargotrailer") })
+            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("utv", "cargotrailer"), ("buggy", "sleepertrailer") })
                 foreach (string terr in new[] { "hills", "washboard", "stairs", "ramp6" })
                 {
                     var g = new Rig(Scenarios.TerrainByName(terr), v, tr, terr == "hills" ? 0.5 : -20, 0, terr == "ramp6" ? Boost : Ride.Cruise(terr == "stairs" ? 18 : 40, terr == "hills" ? Ride.Weave : null)).Run(terr == "hills" ? 40 : 12);

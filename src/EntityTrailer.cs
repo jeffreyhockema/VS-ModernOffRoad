@@ -22,7 +22,8 @@ namespace DirtBike
     public class EntityTrailer : Entity, IGroundVehicle
     {
         const string TowKey = "dirtbikeTow";
-        const int StorageBox = 1;
+        const string SleeperKey = "morvehiclesSleeper";
+        const int StorageBox = 1, BunkBox = 2;
         /// <summary>How far the ball may be from the coupler (blocks): parking a little off is fine, the trailer is pushed over.</summary>
         const double HitchReach = 3;
 
@@ -31,11 +32,13 @@ namespace DirtBike
         VoxelTerrain terrain;
         TrailerSim sim;
         bool following, placed;
-        double pubX, pubY, pubZ, idle;
+        double pubX, pubY, pubZ, idle, rolling;
         long lastToggle;
 
         public VehicleProfile Profile { get; private set; } = VehicleProfile.Default;
         public TrailerSpec Spec { get; private set; } = new TrailerSpec();
+        /// <summary>The bed; null on trailers without one.</summary>
+        public SleeperBunk Bunk { get; private set; }
 
         public override bool IsCreature => true;
         public override bool ApplyGravity => false;
@@ -52,6 +55,27 @@ namespace DirtBike
             Spec = Profile.Trailer ?? Spec;
             storage = GetBehavior<EntityBehaviorVehicleStorage>();
             if (storage != null && storage.Spec == null) storage = null;
+            if (Profile.Bunk != null)
+            {
+                Bunk = new SleeperBunk(this, Profile.Bunk);
+                if (storage != null) storage.BedTaken = () => Bunk.Occupied;
+                ShowSleeper(0);   // nobody is asleep in it after a restart
+            }
+        }
+
+        /// <summary>Server: tells the clients who lies in it (see <see cref="SleeperBunk.ClientTick"/>).</summary>
+        internal void ShowSleeper(long entityId)
+        {
+            if (World.Side == EnumAppSide.Server && WatchedAttributes.GetLong(SleeperKey, 0) != entityId) WatchedAttributes.SetLong(SleeperKey, entityId);
+        }
+
+        /// <summary>Server: it is being towed somewhere (a nudge while the vehicle is parked does not count).</summary>
+        public bool Rolling => rolling > 0.25;
+
+        public override void OnEntityDespawn(EntityDespawnData despawn)
+        {
+            if (World.Side == EnumAppSide.Server) Bunk?.Sleeper?.TryUnmount();
+            base.OnEntityDespawn(despawn);
         }
 
         // ================================================================== the vehicle in front
@@ -116,9 +140,11 @@ namespace DirtBike
             if (capi != null)
             {
                 tow?.Attach(this);
+                Bunk?.ClientTick(dt, WatchedAttributes.GetLong(SleeperKey, 0));
                 return;
             }
             if (World.Side != EnumAppSide.Server || !Alive) return;
+            Bunk?.ServerTick(dt);
             TrailerSim s = Sim;
             terrain.Dimension = Pos.Dimension;
             if (!placed || Math.Abs(Pos.X - pubX) + Math.Abs(Pos.Y - pubY) + Math.Abs(Pos.Z - pubZ) > 1e-6)
@@ -144,9 +170,11 @@ namespace DirtBike
                 tow.BallPosition(pose, out double bx, out double by, out double bz);
                 s.Follow(bx, by, bz, pose.Yaw, dt);
                 following = true;
+                rolling = Math.Abs(s.Speed) > 1.2 ? rolling + dt : 0;
             }
             else
             {
+                rolling = 0;
                 if (following) { following = false; s.Release(); }
                 // asleep: look once a second whether the ground is still there
                 if (s.Settled && (idle += dt) < 1) return;
@@ -193,6 +221,14 @@ namespace DirtBike
                 }
                 return spare;
             }
+        }
+
+        /// <summary>Server: the pose in an instance of its own (it is asked for from more than one thread).</summary>
+        internal BikePose FreshPose()
+        {
+            var p = new BikePose();
+            FromPos(p);
+            return p;
         }
 
         void FromPos(BikePose p)
@@ -320,7 +356,7 @@ namespace DirtBike
 
         // ================================================================== interaction
 
-        /// <summary>Two parts: the cargo space (box 1) opens, the drawbar and the chassis (box 0) hitch and unhitch.</summary>
+        /// <summary>The cargo space (box 1) opens, the cabin of a sleeper (box 2) is for sleeping, the drawbar and the chassis (box 0) hitch and unhitch.</summary>
         public override bool IntersectsRay(Ray ray, AABBIntersectionTest interesectionTester, out double intersectionDistance, ref int selectionBoxIndex)
         {
             intersectionDistance = 0;
@@ -331,6 +367,11 @@ namespace DirtBike
             {
                 r.Test(s.Fwd0, s.Fwd1, s.Up0, s.Up1, s.Left0, s.Left1, StorageBox);
                 front = s.Fwd1; floor = s.Up0;
+            }
+            if (Profile.Bunk is BunkSpec b)
+            {
+                r.Test(b.Fwd0, b.Fwd1, b.Up0, b.Up1, b.Left0, b.Left1, BunkBox);
+                front = Math.Max(front, b.Fwd1); floor = Math.Min(floor, b.Up0);
             }
             r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
             r.Test(front, Spec.Length + 0.15, 0, 0.85, -0.35, 0.35, 0);
@@ -344,12 +385,19 @@ namespace DirtBike
                 base.OnInteract(byEntity, itemslot, hitPosition, mode);
                 return;
             }
+            if (Bunk != null && byEntity.MountedOn == Bunk) return;   // from the bed: sneak gets up, everything else can wait
             if (byEntity.Controls.ShiftKey && byEntity.MountedOn == null)
             {
+                if (Bunk != null && Bunk.Occupied) { VehiclePickup.Error(byEntity, "bunk", "morvehicles:bunk-occupied"); return; }
                 VehiclePickup.Try(this, byEntity, storage);
                 return;
             }
             EntitySelection es = (byEntity as EntityPlayer)?.EntitySelection;
+            if (Bunk != null && es != null && es.Entity == this && es.SelectionBoxIndex == BunkBox)
+            {
+                if (World.Side == EnumAppSide.Server) Bunk.TrySleep(byEntity, storage != null && storage.BedFull);
+                return;
+            }
             if (storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox) storage.Use(byEntity);
             else if (World.Side == EnumAppSide.Server) ToggleHitch(byEntity);
         }
@@ -418,8 +466,11 @@ namespace DirtBike
 
         public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
         {
+            if (Bunk != null && player?.Entity?.MountedOn == Bunk)
+                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = "morvehicles:interact-getup", HotKeyCode = "sneak", MouseButton = EnumMouseButton.None } };
+            bool bed = Bunk != null && es != null && es.SelectionBoxIndex == BunkBox;
             bool cargo = storage != null && es != null && es.SelectionBoxIndex == StorageBox;
-            string action = cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
+            string action = bed ? (WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? "morvehicles:interact-bedfull" : "morvehicles:interact-sleep") : cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
             return new WorldInteraction[]
             {
                 new WorldInteraction { ActionLangCode = action, MouseButton = EnumMouseButton.Right },

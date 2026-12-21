@@ -362,7 +362,7 @@ def render(name, views=("hero",), color="red", pose=None, riders=None, size=(960
         ref = re.sub(r"((?:-paint|plastic)-)[a-z]+$", r"\g<1>" + color, ref.split(":")[-1])
         texs.append(load_tex(os.path.join(base, "textures", ref + ".png")))
         tm[code] = (len(texs) - 1, texs[-1])
-    fr = dict(steer=10, suspfront=10, susprear=10, suspfl=10, suspfr=10, susprl=10, susprr=10, lights=0, brake=0, track=0, parked=1, loaded=0)
+    fr = dict(steer=10, suspfront=10, susprear=10, suspfl=10, suspfr=10, susprl=10, susprr=10, lights=0, brake=0, track=0, parked=1, loaded=0, bedloaded=0, hatch=0)
     fr.update(pose or {})
     quads = flatten(s, tm, fr)
     for r in riders or []:

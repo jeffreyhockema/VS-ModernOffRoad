@@ -1,0 +1,53 @@
+{
+	code: "sleepertrailer",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 260,
+	hitboxSize: { x: 1.4, y: 1.75 },
+	selectionBoxSize: { x: 3.2, y: 1.8 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Sleeper trailer: a teardrop camper, small enough for any tow ball. The model's x = 8 is the axle.
+		vehicle: {
+			wheelRadius: 0.35,
+			suspension: { front: 0, rear: 2 },
+			// twelve places behind the rear hatch and three more on the bed: with something on it nobody can sleep there
+			storage: { slots: 12, bedSlots: 3, lid: true, title: "morvehicles:storage-sleepertrailer", box: { x1: 17.5, y1: 9, z1: -1.4, x2: 25.5, y2: 27, z2: 17.4 } },
+			// efficiency: as a wooden bed; lie: the origin of the game's lying pose, near the feet, on the mattress; eye: where the sleeper's eyes are from there (blocks)
+			bunk: { efficiency: 0.70833333, lie: { x: 12.4, y: 12.5, z: 6.3 }, eye: { forward: 1.2, up: 0.28 }, box: { x1: -15, y1: 8, z1: -1.4, x2: 17.5, y2: 28, z2: 17.4 } },
+			trailer: { class: 1, length: 2.5, speed: 0.9, power: 0.8, jump: 0.7, halfWidth: 0.9, tail: 1.1, height: 1.75 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "morvehicles:entity/sleepertrailer" },
+		textures: {
+			"paint": { base: "morvehicles:entity/vehicle/sleepertrailer-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "morvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "bedloaded", animation: "bedloaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "hatch", animation: "hatch", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "morvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

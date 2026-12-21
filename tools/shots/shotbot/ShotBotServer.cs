@@ -9,6 +9,7 @@ using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
+using Vintagestory.GameContent;
 
 namespace ShotBot;
 
@@ -27,7 +28,9 @@ namespace ShotBot;
 ///   /shot info radius                   lists the vehicles within radius
 ///   /shot fill code|air dx1 dy1 dz1 dx2 dy2 dz2   fills a box relative to the player's block (ramps, clearing)
 ///   /shot cover code radius             swaps the top solid block of every column within radius (snow over the land; trees, water stay)
-///   /shot cargo radius code n           puts n of an item or block into the storage of every vehicle within radius (info lists it)
+///   /shot cargo radius code n           puts n of an item or block into the storage of every vehicle within radius (info lists it);
+///                                       n 0 empties, a fifth word names the slot
+///   /shot me [tired|temp|wet value]     the player's state (bed, tiredness, body temperature, wetness), and sets one of them
 ///   /shot hitch radius                  hitches the loose trailers within radius to the vehicles in front of them
 ///   /shot wear radius DressType code|none   dresses every bot within radius (e.g. Face game:clothes-face-snow-goggles)
 /// Bots may ride the vehicles because a Harmony patch lets DirtBikeSeat.CanMount accept a bot (screenshot rig only).
@@ -92,6 +95,7 @@ public class ShotBotServerSystem : ModSystem
                 case "cover": return Cover(me, w);
                 case "cargo": return Cargo(me, w);
                 case "hitch": return Hitch(me, w);
+                case "me": return Me(me, w);
             }
         }
         catch (Exception e)
@@ -399,6 +403,21 @@ public class ShotBotServerSystem : ModSystem
         return b?.GetType().GetField("inv", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(b) as IInventory;
     }
 
+    TextCommandResult Me(Entity me, string[] w)
+    {
+        var tired = me.GetBehavior<EntityBehaviorTiredness>();
+        var body = me.GetBehavior<EntityBehaviorBodyTemperature>();
+        if (w.Length > 2)
+        {
+            float v = (float)D(w[2]);
+            if (w[1] == "tired") tired.Tiredness = v;
+            if (w[1] == "temp") body.CurBodyTemperature = v;
+            if (w[1] == "wet") body.Wetness = v;
+        }
+        var on = (me as EntityAgent)?.MountedOn;
+        return TextCommandResult.Success(FormattableString.Invariant($"on {on?.GetType().Name ?? "-"} {on?.SeatId} at {me.Pos.X:0.00} {me.Pos.Y:0.00} {me.Pos.Z:0.00} tired {tired?.Tiredness:0.00} asleep {tired?.IsSleeping} temp {body?.CurBodyTemperature:0.0} wet {body?.Wetness:0.00} hour {sapi.World.Calendar.TotalHours:0.0}"));
+    }
+
     TextCommandResult Cargo(Entity me, string[] w)
     {
         if (w.Length < 4) return TextCommandResult.Error("usage: /shot cargo radius code n");
@@ -409,9 +428,9 @@ public class ShotBotServerSystem : ModSystem
         foreach (Entity e in Around(me, w, 1, e => IsVehicle(e) || IsTrailer(e)))
         {
             IInventory inv = CargoOf(e);
-            ItemSlot slot = inv?.FirstOrDefault(s => s.Empty);
+            ItemSlot slot = w.Length > 4 ? inv?[(int)D(w[4])] : inv?.FirstOrDefault(s => s.Empty);
             if (slot == null) continue;
-            slot.Itemstack = new ItemStack(c, (int)D(w[3]));
+            slot.Itemstack = w[3] == "0" ? null : new ItemStack(c, (int)D(w[3]));
             slot.MarkDirty();
             n++;
         }

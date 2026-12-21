@@ -295,7 +295,7 @@ namespace DirtBike
             Vec3d cam = self.CameraPos;
             double rx = cam.X, ry = cam.Y, rz = cam.Z;
             IMountableSeat mySeat = self.MountedOn;
-            if (mySeat != null && carrier != null && mySeat.Entity == carrier)
+            if (mySeat != null && (carrier != null && mySeat.Entity == carrier || mySeat is SleeperBunk bunk && bunk.Trailer == entity))
             {
                 EntityPos sp = mySeat.SeatPosition;
                 rx = sp.X; ry = sp.InternalY; rz = sp.Z;

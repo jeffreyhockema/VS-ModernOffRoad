@@ -38,6 +38,10 @@ namespace DirtBike
         const string TreeKey = "dirtbikeStorage";
         /// <summary>Watched: the storage holds something (the renderers show the model's cargo then; what it is stays on the server).</summary>
         public const string LoadedKey = "dirtbikeLoaded";
+        /// <summary>Watched: there is something on the bed (<see cref="StorageSpec.BedSlots"/>).</summary>
+        public const string BedLoadedKey = "morvehiclesBedLoaded";
+        /// <summary>Watched: somebody has it open (models with a lid show it).</summary>
+        public const string OpenKey = "morvehiclesOpen";
         // entity packets; 1 and the inventory ids (7, 8, 9, 30) are the engine's
         const int PacketOpen = 5301, PacketClose = 5302;
         const string OpenSound = "game:sounds/block/chestopen", CloseSound = "game:sounds/block/chestclose";
@@ -61,6 +65,21 @@ namespace DirtBike
         /// <summary>Nothing in it. Server only (clients know the contents just while the dialog is open).</summary>
         public bool IsEmpty => inv == null || inv.Empty;
 
+        /// <summary>Something lies on the bed. Server only.</summary>
+        public bool BedFull => AnyIn(true);
+
+        /// <summary>Somebody sleeps in the bed: nothing can be put on it meanwhile (both sides).</summary>
+        public Func<bool> BedTaken;
+
+        bool AnyIn(bool bed)
+        {
+            for (int i = 0; inv != null && i < inv.Count; i++)
+                if (IsBedSlot(i) == bed && !inv[i].Empty) return true;
+            return false;
+        }
+
+        bool IsBedSlot(int slot) => slot >= Spec.Slots && slot < Spec.TotalSlots;
+
         public override void Initialize(EntityProperties properties, JsonObject attributes)
         {
             base.Initialize(properties, attributes);
@@ -70,17 +89,28 @@ namespace DirtBike
             if (Spec == null || sapi == null) return;
 
             ITreeAttribute saved = entity.Attributes.GetTreeAttribute(TreeKey);
-            MakeInventory(Math.Max(Spec.Slots, UsedSlots(saved)));
+            MakeInventory(Math.Max(Spec.TotalSlots, UsedSlots(saved)));
             if (saved != null) inv.FromTreeAttributes(saved);
             InitContainer();   // resolves the items
             inv.SlotModified += _ => Store();
             ShowLoaded();
+            ShowOpen(false);
         }
 
         void ShowLoaded()
         {
-            bool loaded = !inv.Empty;
-            if (entity.WatchedAttributes.GetBool(LoadedKey) != loaded) entity.WatchedAttributes.SetBool(LoadedKey, loaded);
+            Show(LoadedKey, AnyIn(false));
+            if (Spec.BedSlots > 0) Show(BedLoadedKey, AnyIn(true));
+        }
+
+        void ShowOpen(bool open)
+        {
+            if (Spec.Lid) Show(OpenKey, open);
+        }
+
+        void Show(string key, bool on)
+        {
+            if (entity.WatchedAttributes.GetBool(key) != on) entity.WatchedAttributes.SetBool(key, on);
         }
 
         /// <summary>Slots a saved inventory needs: an update that ships a smaller boot must not eat what is in the last slots.</summary>
@@ -95,7 +125,8 @@ namespace DirtBike
 
         void MakeInventory(int slots)
         {
-            inv = new VehicleInventory(this, slots, "dirtbikestorage", entity.EntityId.ToString(), entity.Api);
+            inv = new VehicleInventory(this, slots, "dirtbikestorage", entity.EntityId.ToString(), entity.Api,
+                (id, self) => IsBedSlot(id) ? new BedSlot(self, () => BedTaken?.Invoke() ?? false) : new ItemSlotSurvival(self));
             inv.BaseWeight = 1;   // as a chest: shift + click goes here before the player's own slots
             container = new CargoContainer(() => inv);
         }
@@ -152,6 +183,7 @@ namespace DirtBike
             player.InventoryManager.OpenInventory(inv);
             sapi.Network.SendEntityPacket(player, entity.EntityId, PacketOpen, Contents());
             if (first) Sound(OpenSound);
+            ShowOpen(true);
             entity.World.Logger.Audit("{0} opened the storage of a {1} at {2}.", player.PlayerName, entity.Code, entity.Pos.AsBlockPos);
         }
 
@@ -220,6 +252,7 @@ namespace DirtBike
             }
             int n = inv.openedByPlayerGUIds.Count;
             if (n == 0 && viewers > 0) { Sound(CloseSound); lastUse.Clear(); }
+            ShowOpen(n > 0);
             viewers = n;
         }
 
@@ -267,7 +300,8 @@ namespace DirtBike
             inv.ResolveBlocksOrItems();
             capi.World.Player.InventoryManager.OpenInventory(inv);
             if (dialog != null && dialog.IsOpened()) return;
-            dialog = new GuiDialogCreatureContents(inv, entity, capi, Code, Lang.Get(Spec.Title));
+            dialog = Spec.BedSlots > 0 && inv.Count == Spec.TotalSlots ? new GuiDialogSleeperStorage(inv, entity, capi, Code, Spec)
+                : new GuiDialogCreatureContents(inv, entity, capi, Code, Lang.Get(Spec.Title));
             if (dialog.TryOpen())
             {
                 dialog.OnClosed += () => dialog = null;   // it has closed the inventory and told the server
@@ -322,13 +356,22 @@ namespace DirtBike
         }
     }
 
+    /// <summary>A place on the bed of a sleeper trailer: takes nothing while somebody sleeps there.</summary>
+    public sealed class BedSlot : ItemSlotSurvival
+    {
+        readonly Func<bool> taken;
+        public BedSlot(InventoryBase inventory, Func<bool> taken) : base(inventory) { this.taken = taken; }
+        public override bool CanHold(ItemSlot sourceSlot) => !taken() && base.CanHold(sourceSlot);
+        public override bool CanTakeFrom(ItemSlot sourceSlot, EnumMergePriority priority = EnumMergePriority.AutoMerge) => !taken() && base.CanTakeFrom(sourceSlot, priority);
+    }
+
     /// <summary>The inventory of a vehicle: only for players who can reach it, whatever way their packets take.</summary>
     public sealed class VehicleInventory : InventoryGeneric
     {
         readonly EntityBehaviorVehicleStorage owner;
 
-        public VehicleInventory(EntityBehaviorVehicleStorage owner, int slots, string className, string instanceId, ICoreAPI api)
-            : base(slots, className, instanceId, api)
+        public VehicleInventory(EntityBehaviorVehicleStorage owner, int slots, string className, string instanceId, ICoreAPI api, NewSlotDelegate newSlot)
+            : base(slots, className, instanceId, api, newSlot)
         {
             this.owner = owner;
         }
