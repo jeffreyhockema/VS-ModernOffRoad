@@ -637,21 +637,21 @@ namespace DirtBike
             {
                 return new WorldInteraction[]
                 {
-                    new WorldInteraction { ActionLangCode = Profile.Fuel.Battery ? "morvehicles:interact-pack" : "morvehicles:interact-refuel", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = Profile.Fuel.Battery ? "modernvehicles:interact-pack" : "modernvehicles:interact-refuel", MouseButton = EnumMouseButton.Right },
                 };
             }
             if (storage != null && es != null && es.SelectionBoxIndex == StorageBox)
             {
                 return new WorldInteraction[]
                 {
-                    new WorldInteraction { ActionLangCode = "morvehicles:interact-storage", MouseButton = EnumMouseButton.Right },
-                    new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = "modernvehicles:interact-storage", MouseButton = EnumMouseButton.Right },
+                    new WorldInteraction { ActionLangCode = "modernvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
                 };
             }
             return new WorldInteraction[]
             {
-                new WorldInteraction { ActionLangCode = "morvehicles:interact-ride", MouseButton = EnumMouseButton.Right },
-                new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "modernvehicles:interact-ride", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "modernvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
             };
         }
     }

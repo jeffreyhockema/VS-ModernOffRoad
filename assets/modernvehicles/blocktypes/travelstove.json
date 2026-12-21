@@ -1,0 +1,66 @@
+{
+	// The camp stove of the travel trailer: works like a firepit (fuel, pot, warmth), in a cabinet (src/TravelFurniture.cs).
+	code: "travelstove",
+	class: "MorvTravelStove",
+	entityClass: "MorvTravelStove",
+	entityBehaviors: [ { name: "FirepitAmbient" }, { name: "TemperatureSensitive" } ],
+	behaviors: [ { name: "Lockable" }, { name: "Container" }, { name: "HorizontalOrientable", properties: { dropBlockFace: "south" } }, { name: "Ignitable" }, { name: "HeatSource" } ],
+	variantgroups: [
+		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" },
+		{ code: "burnstate", states: ["cold", "extinct", "lit"] }
+	],
+	attributes: {
+		reinforcable: true,
+		// blocks between the place of a pot in a firepit and the burners
+		potLift: 0.84,
+		handbook: { groupBy: ["travelstove-*"] }
+	},
+	shapebytype: {
+		"*-north-lit": { base: "modernvehicles:block/travel/stove-lit", rotateY: 180 },
+		"*-east-lit": { base: "modernvehicles:block/travel/stove-lit", rotateY: 90 },
+		"*-south-lit": { base: "modernvehicles:block/travel/stove-lit", rotateY: 0 },
+		"*-west-lit": { base: "modernvehicles:block/travel/stove-lit", rotateY: 270 },
+		"*-north-*": { base: "modernvehicles:block/travel/stove", rotateY: 180 },
+		"*-east-*": { base: "modernvehicles:block/travel/stove", rotateY: 90 },
+		"*-south-*": { base: "modernvehicles:block/travel/stove", rotateY: 0 },
+		"*-west-*": { base: "modernvehicles:block/travel/stove", rotateY: 270 }
+	},
+	textures: { "furniture": { base: "modernvehicles:block/travel/stove" } },
+	creativeinventory: { "general": ["*-south-cold"], "decorative": ["*-south-cold"], "modernvehicles": ["*-south-cold"] },
+	drawtype: "json",
+	blockmaterial: "Metal",
+	replaceable: 160,
+	resistance: 3,
+	lightAbsorption: 0,
+	lightHsvByType: {
+		"*-extinct": [7, 7, 2],
+		"*-lit": [7, 5, 11]
+	},
+	particlePropertiesByType: {
+		"*-lit": [
+			{
+				// a little steam and smoke over the burners
+				hsvaColor: [{ avg: 0, var: 0 }, { avg: 0, var: 0 }, { avg: 90, var: 30 }, { avg: 90, var: 30 }],
+				opacityEvolve: { transform: "linear", factor: -90 },
+				gravityEffect: { avg: 0, var: 0 },
+				posOffset: [ { avg: 0, var: 0.15 }, { avg: -0.05, var: 0 }, { avg: 0, var: 0.15 }],
+				velocity: [ { avg: 0, var: 0.02 }, { avg: 0.12, var: 0.04 }, { avg: 0, var: 0.02 }],
+				quantity: { avg: 0.03 },
+				size: { avg: 0.15, var: 0.05 },
+				sizeEvolve: { transform: "linear", factor: 0.6 },
+				particleModel: "Quad",
+				lifeLength: { avg: 2 },
+				selfPropelled: true
+			}
+		]
+	},
+	maxstacksize: 1,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionSelectionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.94, z2: 1 },
+	sounds: { "place": "game:block/anvil", "hit": "game:block/anvil", "break": "game:block/anvil", "walk": "game:walk/stone" },
+	materialDensity: 2500,
+	guitransform: { rotation: { x: -22.6, y: -45.3, z: 0 }, origin: { x: 0.5, y: 0.48, z: 0.5 }, scale: 1.12 },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

@@ -14,7 +14,7 @@ namespace DirtBike
     /// the type's attributes:
     /// <code>
     /// vehicle: {
-    ///     scale: { MaxSpeed: 1.25, ... },      // multipliers on the server's morvehicles.json values (SimTuning field names)
+    ///     scale: { MaxSpeed: 1.25, ... },      // multipliers on the server's modernvehicles.json values (SimTuning field names)
     ///     set:   { WheelFront: 0.92, ... },    // absolute SimTuning values (geometry, suspension, model constants)
     ///     wheelRadius: 0.4,                    // drawn tyre radius, blocks (wheel spin, lean pivot)
     ///     suspension: { front: 4.5, rear: 5 }, // travel of the model's wheels each way from ride height, model pixels (the
@@ -30,11 +30,11 @@ namespace DirtBike
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
     ///     bunk: { efficiency, lie: { x, y, z }, eye: { forward, up }, box: { ... } },  // a bed to sleep in (trailers), see BunkSpec
     ///     rack: [ { name, box, fits: [ ... ] }, ... ],   // places for tools (trailers), see RackSpec
-    ///     storage: { slots: 16, title: "morvehicles:storage-utv", box: { x1, y1, z1, x2, y2, z2 } },  // see StorageSpec
+    ///     storage: { slots: 16, title: "modernvehicles:storage-utv", box: { x1, y1, z1, x2, y2, z2 } },  // see StorageSpec
     ///     exhaust: { x: 22.8, y: 14.3, z: 4.4 },  // muffler tip in model pixels (exhaust puffs)
     ///     smoke: 2.5,                          // times the exhaust smoke of a healthy engine; above 1 it is dark and hangs in the air
     ///     fuel: { tank, per100km, climb, idle } or { metresPerPoint },  // see FuelSpec
-    ///     engine: { sounds: "morvehicles:sounds/engine/dirtbike/", idle: 1750, redline: 11800,
+    ///     engine: { sounds: "modernvehicles:sounds/engine/dirtbike/", idle: 1750, redline: 11800,
     ///               on: [...], off: [...], gears: [...], shiftTime, popRate, pops, starts, startTime, crossfade, xfadeOn, xfadeOff,
     ///               xfadeOnRatio, xfadeOffRatio, xfadeLoad, xfadeLoadRatio, cvt, electric, blowOff }   (see EngineSpec)
     /// }
@@ -144,7 +144,7 @@ namespace DirtBike
             {
                 if (!Enum.TryParse(kv.Key, true, out SurfaceKind kind) || !Enum.IsDefined(typeof(SurfaceKind), kind))
                 {
-                    log?.Warning("[morvehicles] {0}: vehicle.surfaces has no surface '{1}'; ignored.", code, kv.Key);
+                    log?.Warning("[modernvehicles] {0}: vehicle.surfaces has no surface '{1}'; ignored.", code, kv.Key);
                     continue;
                 }
                 JsonObject r = o[kv.Key];
@@ -191,7 +191,7 @@ namespace DirtBike
             }
             catch (Exception ex)
             {
-                log?.Warning("[morvehicles] {0}: bad engine sound block ({1}); using the dirt bike engine.", code, ex.Message);
+                log?.Warning("[modernvehicles] {0}: bad engine sound block ({1}); using the dirt bike engine.", code, ex.Message);
                 return new EngineSpec();
             }
         }
@@ -204,7 +204,7 @@ namespace DirtBike
                 FieldInfo f = typeof(SimTuning).GetField(kv.Key, BindingFlags.Public | BindingFlags.Instance);
                 if (f == null || f.FieldType != typeof(float) || (kv.Value.Type != JTokenType.Float && kv.Value.Type != JTokenType.Integer))
                 {
-                    log?.Warning("[morvehicles] {0}: vehicle tuning key '{1}' is not a number field of the ride model; ignored.", code, kv.Key);
+                    log?.Warning("[modernvehicles] {0}: vehicle tuning key '{1}' is not a number field of the ride model; ignored.", code, kv.Key);
                     continue;
                 }
                 into.Add((f, kv.Value.Value<float>()));
@@ -343,7 +343,7 @@ namespace DirtBike
         public int TotalSlots => Slots + BedSlots;
         public const int MaxSlots = 128;
         public int Slots;
-        public string Title = "morvehicles:storage-title";
+        public string Title = "modernvehicles:storage-title";
         /// <summary>The box in vehicle space, blocks: forward, up, left.</summary>
         public float Fwd0, Fwd1, Up0, Up1, Left0, Left1;
 
@@ -354,7 +354,7 @@ namespace DirtBike
             JsonObject b = c["box"];
             if (slots <= 0 || slots > MaxSlots || !b.Exists)
             {
-                log?.Warning("[morvehicles] {0}: vehicle.storage needs slots (1-{1}) and a box; no storage.", code, MaxSlots);
+                log?.Warning("[modernvehicles] {0}: vehicle.storage needs slots (1-{1}) and a box; no storage.", code, MaxSlots);
                 return null;
             }
             float x1 = b["x1"].AsFloat(), x2 = b["x2"].AsFloat(), y1 = b["y1"].AsFloat(), y2 = b["y2"].AsFloat(), z1 = b["z1"].AsFloat(), z2 = b["z2"].AsFloat();
@@ -363,7 +363,7 @@ namespace DirtBike
                 Slots = slots,
                 BedSlots = Math.Max(0, Math.Min(c["bedSlots"].AsInt(0), MaxSlots - slots)),
                 Lid = c["lid"].AsBool(false),
-                Title = c["title"].AsString("morvehicles:storage-title"),
+                Title = c["title"].AsString("modernvehicles:storage-title"),
                 Fwd0 = (8 - Math.Max(x1, x2)) / 16f, Fwd1 = (8 - Math.Min(x1, x2)) / 16f,
                 Up0 = Math.Min(y1, y2) / 16f, Up1 = Math.Max(y1, y2) / 16f,
                 Left0 = (Math.Min(z1, z2) - 8) / 16f, Left1 = (Math.Max(z1, z2) - 8) / 16f,

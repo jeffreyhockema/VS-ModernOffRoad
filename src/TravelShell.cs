@@ -113,7 +113,7 @@ namespace DirtBike
 
         public static TravelShellDef Get(ICoreAPI api)
         {
-            const string key = "morvehicles-travelshell";
+            const string key = "modernvehicles-travelshell";
             lock (cacheLock)
             {
                 if (api.ObjectCache.TryGetValue(key, out object o)) return (TravelShellDef)o;
@@ -121,7 +121,7 @@ namespace DirtBike
                 try { d = Read(api); }
                 catch (Exception e)
                 {
-                    api.Logger.Error("[morvehicles] config/travelshell.json or travelinterior.json cannot be read: the travel trailer will not set up. {0}", e);
+                    api.Logger.Error("[modernvehicles] config/travelshell.json or travelinterior.json cannot be read: the travel trailer will not set up. {0}", e);
                     d = new TravelShellDef();
                 }
                 api.ObjectCache[key] = d;
@@ -132,7 +132,7 @@ namespace DirtBike
         static TravelShellDef Read(ICoreAPI api)
         {
             var d = new TravelShellDef();
-            JObject root = api.Assets.Get(new AssetLocation("morvehicles", "config/travelshell.json")).ToObject<JObject>();
+            JObject root = api.Assets.Get(new AssetLocation("modernvehicles", "config/travelshell.json")).ToObject<JObject>();
             foreach (KeyValuePair<string, JToken> kv in (JObject)root["cells"])
             {
                 if (!Parse(kv.Key, out int i, out int j, out int k)) continue;
@@ -148,7 +148,7 @@ namespace DirtBike
                 if (o["low"] is JArray low) c.Low = Boxes(low);
                 d.Cells[Key(i, j, k)] = c;
             }
-            JObject inside = api.Assets.Get(new AssetLocation("morvehicles", "config/travelinterior.json")).ToObject<JObject>();
+            JObject inside = api.Assets.Get(new AssetLocation("modernvehicles", "config/travelinterior.json")).ToObject<JObject>();
             foreach (KeyValuePair<string, JToken> kv in (JObject)inside["blocks"])
                 if (Parse(kv.Key, out int i, out int j, out int k) && TravelSite.Inside(i, j, k)) d.Interior.Add((i, j, k, (string)kv.Value));
             return d;
@@ -235,7 +235,7 @@ namespace DirtBike
 
         public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos)
         {
-            Item item = world.GetItem(new AssetLocation("morvehicles", "traveltrailer-" + (Part(world.BlockAccessor, pos)?.Color ?? "red")));
+            Item item = world.GetItem(new AssetLocation("modernvehicles", "traveltrailer-" + (Part(world.BlockAccessor, pos)?.Color ?? "red")));
             return item == null ? null : new ItemStack(item);
         }
 
@@ -270,9 +270,9 @@ namespace DirtBike
         {
             string code = Kind switch
             {
-                "tongue" => "morvehicles:interact-packup",
-                "lampon" => "morvehicles:interact-lampoff",
-                "lampoff" => "morvehicles:interact-lampon",
+                "tongue" => "modernvehicles:interact-packup",
+                "lampon" => "modernvehicles:interact-lampoff",
+                "lampoff" => "modernvehicles:interact-lampon",
                 "doorclosed" => "blockhelp-door-openclose",
                 "dooropen" => "blockhelp-door-openclose",
                 _ => null,
@@ -281,7 +281,7 @@ namespace DirtBike
         }
 
         public override string GetPlacedBlockName(IWorldAccessor world, BlockPos pos) =>
-            Lang.Get("morvehicles:item-traveltrailer-" + (Part(world.BlockAccessor, pos)?.Color ?? "red"));
+            Lang.Get("modernvehicles:item-traveltrailer-" + (Part(world.BlockAccessor, pos)?.Color ?? "red"));
 
         public override string GetPlacedBlockInfo(IWorldAccessor world, BlockPos pos, IPlayer forPlayer) => "";
 
@@ -372,8 +372,8 @@ namespace DirtBike
 
         TravelMeshes(ICoreClientAPI capi)
         {
-            shape = Shape.TryGet(capi, "morvehicles:shapes/block/travelshell.json");
-            if (shape?.Elements == null) { capi.Logger.Error("[morvehicles] shapes/block/travelshell.json is missing."); return; }
+            shape = Shape.TryGet(capi, "modernvehicles:shapes/block/travelshell.json");
+            if (shape?.Elements == null) { capi.Logger.Error("[modernvehicles] shapes/block/travelshell.json is missing."); return; }
             Collect(shape.Elements);
         }
 
@@ -393,9 +393,9 @@ namespace DirtBike
         {
             lock (cacheLock)
             {
-                if (capi.ObjectCache.TryGetValue("morvehicles-travelmeshes", out object o)) return (TravelMeshes)o;
+                if (capi.ObjectCache.TryGetValue("modernvehicles-travelmeshes", out object o)) return (TravelMeshes)o;
                 var m = new TravelMeshes(capi);
-                capi.ObjectCache["morvehicles-travelmeshes"] = m;
+                capi.ObjectCache["modernvehicles-travelmeshes"] = m;
                 return m;
             }
         }
@@ -416,7 +416,7 @@ namespace DirtBike
                 if (name != null && groups.TryGetValue(name, out ShapeElement e)) parts.Add(e);
             if (parts.Count == 0) return new MeshData(4, 6);
             var cut = new Shape { Textures = shape.Textures, TextureWidth = shape.TextureWidth, TextureHeight = shape.TextureHeight, TextureSizes = shape.TextureSizes, Elements = parts.ToArray() };
-            tess.TesselateShape("morvehicles travel trailer", cut, out MeshData mesh, new Paint(capi, tess.GetTextureSource(block), be.Color));
+            tess.TesselateShape("modernvehicles travel trailer", cut, out MeshData mesh, new Paint(capi, tess.GetTextureSource(block), be.Color));
             mesh.Translate(3 - be.I, -be.J, 1 - be.K);
             if (be.Rot != 0) mesh.Rotate(new Vec3f(0.5f, 0.5f, 0.5f), 0, be.Rot * GameMath.PIHALF, 0);
             return mesh;

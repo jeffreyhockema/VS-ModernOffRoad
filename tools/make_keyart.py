@@ -630,7 +630,7 @@ def shot_wide():
     sc.trailer("cargotrailer", "green", 2.55, 39.4, 0.1, -3.0, 72, fold=-14)
     landscape(sc)
     return sc, dict(size=(960, 640), eye=(0.1, 1.35, 10.4), at=(0.1, 1.15, 0), fov=34, shift=(0, 0.13)), dict(LOOK), dict(
-        lines=["MODERN OFF-ROAD", "VEHICLES"], cell=8, pos=(44, 24), slant=False, center=True)
+        lines=["MODERN", "VEHICLES"], cell=10, pos=(44, 24), slant=False, center=True)
 
 
 def shot_square():
@@ -642,7 +642,7 @@ def shot_square():
     sc.vehicle("utv", "blue", 1.9, -3.5, 110)
     landscape(sc)
     return sc, dict(size=(960, 960), eye=(0.05, 1.7, 10.8), at=(0.05, 1.2, 0), fov=36, shift=(0, 0.19)), dict(LOOK, sun=(0.02, 0.082, -0.95), disc=6.0), dict(
-        lines=["MODERN", "OFF-ROAD", "VEHICLES"], cell=11, pos=(186, 24), slant=False, center=True)
+        lines=["MODERN", "VEHICLES"], cell=13, pos=(186, 24), slant=False, center=True)
 
 
 def shot_icon():

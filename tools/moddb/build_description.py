@@ -66,7 +66,7 @@ def build(img_base, links):
     out = []
     out.append(f'<div style="max-width: 1080px; margin: 0 auto; font-family: Inter, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif; '
                f'font-size: 16.5px; line-height: 1.65; color: {INK}; background: {PAPER}; border: 1px solid {LINE}; border-radius: 16px; '
-               f'overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.07);"><img style="{IMG}" src="{img("hero.jpg")}" alt="Modern Off-Road Vehicles" width="1280" />')
+               f'overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.07);"><img style="{IMG}" src="{img("hero.jpg")}" alt="Modern Vehicles" width="1280" />')
     out.append('<div style="padding: 28px 32px 8px;">')
     out.append('<p style="margin: 0 0 8px; font-size: 1.65em; font-weight: bold; line-height: 1.2; letter-spacing: -0.01em;">Blocky hills ride like dirt.</p>')
     out.append('<p style="margin: 0 0 18px; font-size: 1.1em; color: #4b4e44;">Ten vehicles for covering big distances: a smoking wreck of a starter bike, a motocross dirt bike, a big enduro, a sport ATV, '
@@ -89,11 +89,12 @@ def build(img_base, links):
 
     out.append('<div style="margin: 20px 32px; background: #fdecea; border: 2px solid #c0392b; border-radius: 12px; overflow: hidden;">\n'
                '<div style="padding: 12px 20px; background: #c0392b; color: #ffffff; font-weight: 800; font-size: 1.15em; letter-spacing: 0.02em;">'
-               '&#9888; Updating from Dirt Bike (0.500 or older)? Delete the old zip</div>\n<div style="padding: 14px 20px 8px;">\n'
-               '<p style="margin: 0 0 10px;">The mod was called Dirt Bike, and its mod id has changed from <code>dirtbike</code> to <code>morvehicles</code>, '
+               '&#9888; Updating from an older version? Delete the old zip</div>\n<div style="padding: 14px 20px 8px;">\n'
+               '<p style="margin: 0 0 10px;">The mod was called Modern Off-Road Vehicles (mod id <code>morvehicles</code>) and before that Dirt Bike '
+               '(<code>dirtbike</code>). Its mod id is now <code>modernvehicles</code>, '
                '<strong>so this download does not replace the old one</strong>. Your vehicles, their cargo and your settings carry over:</p>\n'
                '<p style="margin: 0 0 6px;">1. Back up your world.</p>\n'
-               '<p style="margin: 0 0 6px;">2. <strong>Delete <code>dirtbike_*.zip</code> from your Mods folder</strong>, then add this version. The two must not be installed together.</p>\n'
+               '<p style="margin: 0 0 6px;">2. <strong>Delete <code>morvehicles_*.zip</code> (or <code>dirtbike_*.zip</code>) from your Mods folder</strong>, then add this version. The two must not be installed together.</p>\n'
                '<p style="margin: 0 0 10px;">3. Start your world. Parked vehicles, their cargo, vehicle items in chests and inventories, and your settings are converted on the first start.</p>\n'
                '<p style="margin: 0 0 6px;">Do not go back to the old version afterwards, or open the world without the mod: the vehicles would be lost. '
                'Servers with <code>DisableAutoRemap</code> switched on need <code>/fixmapping applyall</code> once, then a restart.</p>\n</div>\n</div>')
@@ -130,7 +131,7 @@ def build(img_base, links):
         "<strong>Sleeper trailer:</strong> a teardrop camper with a bed for one and 12 slots, for every vehicle with a tow ball.",
         "<strong>Two cargo trailers:</strong> the utility trailer (16 slots) hitches to the ATV, golf cart, buggy, snowmobile and both UTVs; "
         "the cargo trailer (40 slots) to the two UTVs.",
-        "<strong>Creative tab:</strong> every vehicle and trailer is in its own \"Modern Off-Road Vehicles\" tab.",
+        "<strong>Creative tab:</strong> every vehicle and trailer is in its own \"Modern Vehicles\" tab.",
         "<strong>Sport UTV:</strong> a spare wheel and a 6-slot tool locker replace the 16-slot cargo bed. "
         "<strong>Golf cart:</strong> the golf bags and clubs are gone; a 6-slot cargo basket (was 12) takes their place. "
         "Cargo already in the old slots is kept and can still be taken out.",
@@ -290,16 +291,16 @@ def build(img_base, links):
                        '<div style="display: flex; flex-wrap: wrap; gap: 18px;">\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n'
                        '<p style="margin: 0 0 6px;"><strong>From the start:</strong> a Clunker is parked next to every new player. The world creation screen has a tab to change that.</p>\n'
-                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> open the "Modern Off-Road Vehicles" tab.</p>\n'
+                       '<p style="margin: 0 0 6px;"><strong>Creative:</strong> open the "Modern Vehicles" tab.</p>\n'
                        '<p style="margin: 0 0 6px;"><strong>Survival:</strong> craft one in a 3&times;3 grid. The leather\'s colour picks the paint; plain leather gives red.</p>\n'
                        + recipes +
                        '\n<p style="margin: 0; font-size: 0.9em; color: #6b6e62;">L leather, G temporal gear, P iron plate, S steel plate (2S: two in one slot), C steel chain, W planks (2W: two in one slot), M copper, bronze or iron plate, N copper, bronze or iron nails and strips, B wooden bed, H chest, O copper plate, Y rusty gear, R rope, I stick; a number means that many in the slot</p>\n</div>\n'
                        '<div style="flex: 1 1 calc(50% - 18px); min-width: 280px;">\n' + ctable + "\n</div>\n</div>\n</div>"))
 
     out.append(section("Servers and other mods", '<div style="padding: 16px 20px 10px;">\n'
-                       '<p style="margin: 0 0 10px;">Physics settings are in <code>ModConfig/morvehicles.json</code>, which the server sends to every '
+                       '<p style="margin: 0 0 10px;">Physics settings are in <code>ModConfig/modernvehicles.json</code>, which the server sends to every '
                        'player. The other vehicles scale with it, so a server that makes the dirt bike faster makes them faster too. '
-                       'Camera, sound and effects settings are in each player\'s own <code>ModConfig/morvehicles-client.json</code>. If you just '
+                       'Camera, sound and effects settings are in each player\'s own <code>ModConfig/modernvehicles-client.json</code>. If you just '
                        'want a fast way to travel, set <code>TerrainEffect</code> to 0 and every block rides like stone.</p>\n'
                        '<p style="margin: 0 0 6px;">No other mods needed. With <strong>Modern Power Tools</strong> the vehicles need its petrol and battery packs '
                        'and the tool trailer holds its tools; <code>FuelUse</code> and the world options set how much they burn, down to nothing. Slab blocks, including those from terrain slab mods, ride as gentle slopes.</p>\n'
@@ -366,7 +367,7 @@ def preview_page(desc):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modern Off-Road Vehicles ModDB Page</title>
+<title>Modern Vehicles ModDB Page</title>
 <link rel="artifact-thumbnail" href="img/hero.jpg">
 <style>
   :root {{ color-scheme: light; }}
@@ -391,7 +392,7 @@ def preview_page(desc):
 </head>
 <body>
 <div class="kit">
-  <h1>Modern Off-Road Vehicles: the ModDB page</h1>
+  <h1>Modern Vehicles: the ModDB page</h1>
   <p>Below is the description exactly as it goes into ModDB's HTML editor, laid out like the Modern Arsenal page. The copied
   HTML loads its images from the address below (the GitHub repository); the same text is in docs/moddb-description.html.</p>
   <div class="row"><div class="summary" id="sum">{e(SUMMARY)}</div><button type="button" id="copySum">Copy summary</button></div>

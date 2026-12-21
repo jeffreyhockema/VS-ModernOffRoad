@@ -416,9 +416,9 @@ namespace DirtBike
             if (Bunk != null && byEntity.MountedOn == Bunk) return;   // from the bed: sneak gets up, everything else can wait
             if (byEntity.Controls.ShiftKey && byEntity.MountedOn == null)
             {
-                if (Bunk != null && Bunk.Occupied) { VehiclePickup.Error(byEntity, "bunk", "morvehicles:bunk-occupied"); return; }
-                if (Spec.Parks && World.Side == EnumAppSide.Server && TravelPark.HasCargo(this)) { VehiclePickup.Error(byEntity, "travel", "morvehicles:pickup-travelfull"); return; }
-                if (Rack != null && World.Side == EnumAppSide.Server && !Rack.Empty) { VehiclePickup.Error(byEntity, "rack", "morvehicles:pickup-rackfull"); return; }
+                if (Bunk != null && Bunk.Occupied) { VehiclePickup.Error(byEntity, "bunk", "modernvehicles:bunk-occupied"); return; }
+                if (Spec.Parks && World.Side == EnumAppSide.Server && TravelPark.HasCargo(this)) { VehiclePickup.Error(byEntity, "travel", "modernvehicles:pickup-travelfull"); return; }
+                if (Rack != null && World.Side == EnumAppSide.Server && !Rack.Empty) { VehiclePickup.Error(byEntity, "rack", "modernvehicles:pickup-rackfull"); return; }
                 VehiclePickup.Try(this, byEntity, storage);
                 return;
             }
@@ -517,14 +517,14 @@ namespace DirtBike
             if (tow == null) Unhitch();   // a link to a vehicle that is gone
             else
             {
-                if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "morvehicles:hitch-moving"); return; }
+                if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "modernvehicles:hitch-moving"); return; }
                 Unhitch();
                 World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.8f);
                 if (Spec.Parks && !TravelPark.TryPark(this, byEntity, out string no)) VehiclePickup.Error(byEntity, "travel", no);
                 return;
             }
 
-            string why = to != null && TooFast(to) ? "morvehicles:hitch-moving" : null;
+            string why = to != null && TooFast(to) ? "modernvehicles:hitch-moving" : null;
             EntityDirtBike best = why != null ? null : to ?? FindVehicle(out why);
             if (best == null) { VehiclePickup.Error(byEntity, "hitch", why); return; }
             Hitch(best);
@@ -544,7 +544,7 @@ namespace DirtBike
             Coupler(out double cx, out double cy, out double cz);
             EntityDirtBike best = null;
             double bestD = double.PositiveInfinity;
-            why = "morvehicles:hitch-none";
+            why = "modernvehicles:hitch-none";
             foreach (Entity e in World.GetEntitiesAround(Pos.XYZ, 12, 6, e => e is EntityDirtBike))
             {
                 var v = (EntityDirtBike)e;
@@ -552,9 +552,9 @@ namespace DirtBike
                 v.BallPosition(v.Pose, out double bx, out double by, out double bz);
                 double d = Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz));
                 if (d > TowHitch.Reach || Math.Abs(by - cy) > TowHitch.ReachUp || d >= bestD) continue;
-                string no = v.Profile.Tow.Class < Spec.Class ? "morvehicles:hitch-class"
-                    : v.Towed != null ? "morvehicles:hitch-taken"
-                    : TooFast(v) ? "morvehicles:hitch-moving" : null;
+                string no = v.Profile.Tow.Class < Spec.Class ? "modernvehicles:hitch-class"
+                    : v.Towed != null ? "modernvehicles:hitch-taken"
+                    : TooFast(v) ? "modernvehicles:hitch-moving" : null;
                 if (no != null) { why = no; continue; }
                 best = v;
                 bestD = d;
@@ -575,21 +575,21 @@ namespace DirtBike
         public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
         {
             if (Bunk != null && player?.Entity?.MountedOn == Bunk)
-                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = "morvehicles:interact-getup", HotKeyCode = "sneak", MouseButton = EnumMouseButton.None } };
+                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = "modernvehicles:interact-getup", HotKeyCode = "sneak", MouseButton = EnumMouseButton.None } };
             int place = Rack?.PlaceOf(es) ?? -1;
             bool drawbar = es != null && es.SelectionBoxIndex == DrawbarBox;
             ItemStack held = player?.InventoryManager?.ActiveHotbarSlot?.Itemstack;
             if (Rack != null && !drawbar && Rack.Takes(held) && Rack.PlaceFor(held, place) is int free && (free >= 0 || place < 0 && es?.SelectionBoxIndex != StorageBox))
-                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = free >= 0 ? "morvehicles:interact-rackaway" : "morvehicles:interact-rackfull", MouseButton = EnumMouseButton.Right } };
+                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = free >= 0 ? "modernvehicles:interact-rackaway" : "modernvehicles:interact-rackfull", MouseButton = EnumMouseButton.Right } };
             if (place >= 0) return new WorldInteraction[] { Rack.Help(place) };
             bool bed = Bunk != null && es != null && es.SelectionBoxIndex == BunkBox;
             bool body = Spec.Parks && TowId == 0 && es != null && es.SelectionBoxIndex == BodyBox;
             bool cargo = storage != null && es != null && es.SelectionBoxIndex == StorageBox;
-            string action = body ? "morvehicles:interact-setup" : bed ? (WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? "morvehicles:interact-bedfull" : "morvehicles:interact-sleep") : cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
+            string action = body ? "modernvehicles:interact-setup" : bed ? (WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? "modernvehicles:interact-bedfull" : "modernvehicles:interact-sleep") : cargo ? "modernvehicles:interact-storage" : Tow != null ? "modernvehicles:interact-unhitch" : "modernvehicles:interact-hitch";
             return new WorldInteraction[]
             {
                 new WorldInteraction { ActionLangCode = action, MouseButton = EnumMouseButton.Right },
-                new WorldInteraction { ActionLangCode = "morvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
+                new WorldInteraction { ActionLangCode = "modernvehicles:interact-pickup", HotKeyCode = "shift", MouseButton = EnumMouseButton.Right },
             };
         }
     }

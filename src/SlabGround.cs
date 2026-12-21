@@ -28,15 +28,15 @@ namespace DirtBike
                 Type t = api.ModLoader.Systems.Select(m => m.GetType().Assembly.GetType("RealWorld.Blocks.TerrainSlabs", false)).FirstOrDefault(x => x != null);
                 if (t?.GetField("offsets", any)?.GetValue(null) is not bool[] lowered || t.GetField("attached", any)?.GetValue(null) is not bool[] left)
                 {
-                    api.Logger.Warning("[morvehicles] This version of Real World sorts its slabs differently: a travel trailer set up on half slabs may look torn apart.");
+                    api.Logger.Warning("[modernvehicles] This version of Real World sorts its slabs differently: a travel trailer set up on half slabs may look torn apart.");
                     return;
                 }
                 int n = 0;
                 foreach (Block b in api.World.Blocks)
                     if (b is BlockTravelShell && b.BlockId < lowered.Length && b.BlockId < left.Length) { lowered[b.BlockId] = false; left[b.BlockId] = true; n++; }
-                api.Logger.Notification("[morvehicles] Real World leaves {0} travel trailer blocks where they are on half slabs.", n);
+                api.Logger.Notification("[modernvehicles] Real World leaves {0} travel trailer blocks where they are on half slabs.", n);
             }
-            catch (Exception e) { api.Logger.Warning("[morvehicles] Travel trailers on Real World's half slabs: {0}", e.Message); }
+            catch (Exception e) { api.Logger.Warning("[modernvehicles] Travel trailers on Real World's half slabs: {0}", e.Message); }
         }
     }
 }

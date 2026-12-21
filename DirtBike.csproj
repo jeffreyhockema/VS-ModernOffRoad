@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>ModernOffRoadVehicles</AssemblyName>
+    <AssemblyName>ModernVehicles</AssemblyName>
     <RootNamespace>DirtBike</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -61,20 +61,20 @@
     <Compile Include="sim\DirtBike.Sim\*.cs" />
   </ItemGroup>
 
-  <!-- Package the mod: bin\<Configuration>\morvehicles_<version>.zip containing modinfo.json, the dll, assets/ and the licences -->
+  <!-- Package the mod: bin\<Configuration>\modernvehicles_<version>.zip containing modinfo.json, the dll, assets/ and the licences -->
   <Target Name="PackageMod" AfterTargets="Build">
     <PropertyGroup>
       <ModStage>$(MSBuildProjectDirectory)\obj\modstage</ModStage>
-      <ModZip>$(MSBuildProjectDirectory)\bin\$(Configuration)\morvehicles_$(ModVersion).zip</ModZip>
+      <ModZip>$(MSBuildProjectDirectory)\bin\$(Configuration)\modernvehicles_$(ModVersion).zip</ModZip>
     </PropertyGroup>
     <ItemGroup>
       <ModAssets Include="assets\**\*.*" />
     </ItemGroup>
     <RemoveDir Directories="$(ModStage)" />
-    <Copy SourceFiles="modinfo.json;worldconfig.json;modicon.png;LICENSE;LICENSE-CONTENT;CREDITS.md;$(OutputPath)ModernOffRoadVehicles.dll;$(OutputPath)ModernOffRoadVehicles.pdb" DestinationFolder="$(ModStage)" />
+    <Copy SourceFiles="modinfo.json;worldconfig.json;modicon.png;LICENSE;LICENSE-CONTENT;CREDITS.md;$(OutputPath)ModernVehicles.dll;$(OutputPath)ModernVehicles.pdb" DestinationFolder="$(ModStage)" />
     <Copy SourceFiles="@(ModAssets)" DestinationFiles="@(ModAssets->'$(ModStage)\assets\%(RecursiveDir)%(Filename)%(Extension)')" />
     <ItemGroup>
-      <OldZips Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\morvehicles_*.zip" />
+      <OldZips Include="$(MSBuildProjectDirectory)\bin\$(Configuration)\modernvehicles_*.zip" />
     </ItemGroup>
     <Delete Files="@(OldZips)" />
     <ZipDirectory SourceDirectory="$(ModStage)" DestinationFile="$(ModZip)" Overwrite="true" />

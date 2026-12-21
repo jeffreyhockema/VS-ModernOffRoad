@@ -46,7 +46,7 @@ namespace DirtBike
             if (hex != null)
             {
                 try { double[] c = ColorUtil.Hex2Doubles(hex); s.Color = Unit((float)c[0], (float)c[1], (float)c[2]); }
-                catch (Exception) { log?.Warning("[morvehicles] {0}: vehicle.lights.color '{1}' is not a #rrggbb colour; ignored.", code, hex); }
+                catch (Exception) { log?.Warning("[modernvehicles] {0}: vehicle.lights.color '{1}' is not a #rrggbb colour; ignored.", code, hex); }
             }
             return s;
         }
@@ -168,7 +168,7 @@ namespace DirtBike
             bike.WatchedAttributes.SetInt(ModeAttribute, next); // at once here; the server's copy follows and reaches everybody
             modSys.SendLightMode(bike.EntityId, next);
             capi.World.PlaySoundAt(new AssetLocation("game:sounds/toggleswitch"), capi.World.Player.Entity, null, true, 8, 0.6f);
-            capi.ShowChatMessage(Lang.Get(next == 0 ? "morvehicles:lights-auto" : next == 1 ? "morvehicles:lights-on" : "morvehicles:lights-off"));
+            capi.ShowChatMessage(Lang.Get(next == 0 ? "modernvehicles:lights-auto" : next == 1 ? "modernvehicles:lights-on" : "modernvehicles:lights-off"));
             return true;
         }
 

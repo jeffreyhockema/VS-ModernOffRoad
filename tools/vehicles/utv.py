@@ -13,7 +13,7 @@ from vkit import skin as K
 from vkit.shape import Part, arm_angle, rot, Vehicle
 from vehicles.hitch import tow_ball
 
-TRAVEL_F, TRAVEL_R = 5.0, 5.5          # = vehicle.suspension in assets/morvehicles/entities/utv.json
+TRAVEL_F, TRAVEL_R = 5.0, 5.5          # = vehicle.suspension in assets/modernvehicles/entities/utv.json
 FX, RX, WY, WH, WR = -10.4, 25.6, 6.0, 10.5, 6.0
 LOCK = 24
 SPARE, SPARE_LEAN = (25.5, 22.55), 70.0   # spare wheel: centre x, y and its plane's angle to the ground

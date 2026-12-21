@@ -11,7 +11,7 @@ Everything tonal is locked to the motor shaft (an order = cycles per shaft turn)
 turns and the noise is made periodic, so the loops have no seam. Neighbouring loops, and the on and off loop of one rpm,
 are a quarter period apart in every tone: the mixer's equal-power crossfades then neither bulge nor dip.
 
-    python tools/gen_electric.py            # writes assets/morvehicles/sounds/engine/golfcart/ and the json's xfade values
+    python tools/gen_electric.py            # writes assets/modernvehicles/sounds/engine/golfcart/ and the json's xfade values
     python tools/gen_electric.py --analyze  # level, A-weighted level against the ATV, seams, bands
 Needs numpy, scipy, soundfile.
 """

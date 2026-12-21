@@ -6,7 +6,7 @@
     python tools/item_preview.py ground --out ground.png    dropped, next to a one-block cube
     python tools/item_preview.py hand   --out hand.png      carried: third person from three sides, then first person
     python tools/item_preview.py fit [--angles 24,44] [--write]   the guiTransform that fills the slot at this tilt and turn
-    options: --names dirtbike,utv   --color red   --assets <other assets/morvehicles folder>   --set gui.scale=0.5,tp.rotation.y=90
+    options: --names dirtbike,utv   --color red   --assets <other assets/modernvehicles folder>   --set gui.scale=0.5,tp.rotation.y=90
 
 Sources (1.22): GUI InventoryItemRenderer.RenderItemstackToGui + gui.fsh, ground EntityItemRenderer.LoadModelMatrix, hand
 EntityShapeRenderer.RenderItem + EntityPlayerShapeRenderer. The game ignores fpHandTransform: first person uses tpHandTransform.

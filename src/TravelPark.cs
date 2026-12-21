@@ -21,7 +21,15 @@ namespace DirtBike
     public static class TravelPark
     {
         public const string TreeKey = "morvTravel";
-        const string Domain = "morvehicles";
+        const string Domain = "modernvehicles";
+
+        /// <summary>A block code saved by an older version (mod id morvehicles in 0.600 to 0.700) under the current mod id.</summary>
+        static AssetLocation Saved(string code)
+        {
+            var loc = new AssetLocation(code);
+            if (loc.Domain == "morvehicles") loc.Domain = Domain;
+            return loc;
+        }
         /// <summary>Of the 18 columns under the floor so many may lie deeper than half a block.</summary>
         const int HolesAllowed = 2;
         /// <summary>So many half slabs may stick up under it; they are taken out and put back when it leaves.</summary>
@@ -34,7 +42,7 @@ namespace DirtBike
         /// <summary>Server: sets it up where it stands or up to a block beside it. False and the reason when there is no place for it.</summary>
         public static bool TryPark(EntityTrailer trailer, EntityAgent byEntity, out string why)
         {
-            why = "morvehicles:park-ground";
+            why = "modernvehicles:park-ground";
             IWorldAccessor world = trailer.World;
             TravelShellDef def = TravelShellDef.Get(trailer.Api);
             if (world.Side != EnumAppSide.Server || def.Cells.Count == 0 || !trailer.Alive) return false;
@@ -54,7 +62,7 @@ namespace DirtBike
                     if (Level(world.BlockAccessor, site, out double uneven, ref why)) tries.Add((0.4 * (Math.Abs(x) + Math.Abs(z)) + 4 * uneven, site));
                 }
             }
-            why ??= "morvehicles:park-ground";
+            why ??= "modernvehicles:park-ground";
             foreach (var (_, site) in tries.OrderBy(t => t.cost))
             {
                 if (!Fits(world, def, site, trailer, player, ref why)) continue;
@@ -107,17 +115,17 @@ namespace DirtBike
                 for (int k = 0; k < TravelSite.InK; k++)
                 {
                     float h = Ground(ba, site.Cell(i, 0, k));
-                    if (float.IsNaN(h)) { why ??= "morvehicles:park-ground"; return false; }
+                    if (float.IsNaN(h)) { why ??= "modernvehicles:park-ground"; return false; }
                     // better a little timber under the wheels than the wheels in the ground
                     uneven += (h > 0 ? 2 * h : Math.Min(1, -h)) / (TravelSite.InI * TravelSite.InK);
                     if (h > 0.02f) slabs++;
                     if (h < -Half) { holes++; if (i == 3 && k != 1) holes += HolesAllowed; }
                 }
-            if (holes > HolesAllowed || slabs > SlabsAllowed) { why ??= "morvehicles:park-ground"; return false; }
+            if (holes > HolesAllowed || slabs > SlabsAllowed) { why ??= "modernvehicles:park-ground"; return false; }
             // the step stands in cell 2, 0, -1 (a slab there goes); in front of it one must be able to stand
             float step = Slab(ba, site.Cell(2, 0, -1)) != null ? 0 : Ground(ba, site.Cell(2, 0, -1)), front = Ground(ba, site.Cell(2, 0, -2));
             if (step >= -Half && front >= step - Half) return true;
-            why = "morvehicles:park-door";
+            why = "modernvehicles:park-door";
             return false;
         }
 
@@ -127,13 +135,13 @@ namespace DirtBike
             foreach (TravelShellDef.Cell c in def.Cells.Values)
             {
                 BlockPos p = site.Cell(c.I, c.J, c.K);
-                if (!Free(ba, p) && !(c.J == 0 && Slab(ba, p) != null)) { why = "morvehicles:park-noroom"; return false; }
+                if (!Free(ba, p) && !(c.J == 0 && Slab(ba, p) != null)) { why = "modernvehicles:park-noroom"; return false; }
             }
             for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
-                if (!Free(ba, site.Cell(i, j, k))) { why = "morvehicles:park-noroom"; return false; }
+                if (!Free(ba, site.Cell(i, j, k))) { why = "modernvehicles:park-noroom"; return false; }
 
-            if (Occupied(world, site, self, true)) { why = "morvehicles:park-occupied"; return false; }
-            if (player != null && !Allowed(world, site, player)) { why = "morvehicles:park-claimed"; return false; }
+            if (Occupied(world, site, self, true)) { why = "modernvehicles:park-occupied"; return false; }
+            if (player != null && !Allowed(world, site, player)) { why = "modernvehicles:park-claimed"; return false; }
             return true;
         }
 
@@ -217,7 +225,7 @@ namespace DirtBike
                 {
                     Block b = world.GetBlock(new AssetLocation(code));
                     if (b != null) b = world.GetBlock(b.GetRotatedBlockCode(turn));
-                    if (b == null) { world.Logger.Warning("[morvehicles] travelinterior.json: no block {0}", code); continue; }
+                    if (b == null) { world.Logger.Warning("[modernvehicles] travelinterior.json: no block {0}", code); continue; }
                     ba.SetBlock(b.Id, site.Cell(i, j, k));
                 }
             BlockPos m = site.Base;
@@ -235,10 +243,10 @@ namespace DirtBike
                 string[] n = kv.Key.Split('_');
                 if (kv.Value is not ITreeAttribute cell || n.Length != 3) continue;
                 BlockPos p = site.Cell(int.Parse(n[0]), int.Parse(n[1]), int.Parse(n[2]));
-                Block b = world.GetBlock(new AssetLocation(cell.GetString("code")));
+                Block b = world.GetBlock(Saved(cell.GetString("code")));
                 if (b == null)
                 {
-                    world.Logger.Warning("[morvehicles] A block in a travel trailer does not exist any more: {0}", cell.GetString("code"));
+                    world.Logger.Warning("[modernvehicles] A block in a travel trailer does not exist any more: {0}", cell.GetString("code"));
                     continue;
                 }
                 Block turned = world.GetBlock(b.GetRotatedBlockCode(turn)) ?? b;
@@ -284,8 +292,8 @@ namespace DirtBike
             if (player?.Entity == null || ba.GetBlockEntity(part) is not BlockEntityTravelShell be) return;
             TravelSite site = be.Site;
             TravelShellDef def = TravelShellDef.Get(world.Api);
-            if (!Allowed(world, site, player)) { VehiclePickup.Error(player.Entity, "travel", "morvehicles:park-claimed"); return; }
-            if (Occupied(world, site, null, false)) { VehiclePickup.Error(player.Entity, "travel", "morvehicles:pack-occupied"); return; }
+            if (!Allowed(world, site, player)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:park-claimed"); return; }
+            if (Occupied(world, site, null, false)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-occupied"); return; }
             string color = be.Color;
             EntityProperties type = world.GetEntityType(new AssetLocation(Domain, "traveltrailer-" + color));
             if (type == null || world.ClassRegistry.CreateEntity(type) is not EntityTrailer trailer) return;
@@ -333,12 +341,12 @@ namespace DirtBike
             {
                 BlockPos p = site.Cell(c.I, c.J, c.K);
                 if (ba.GetBlock(p) is BlockTravelShell && ba.GetBlockEntity(p) is BlockEntityTravelShell mine && mine.I == c.I && mine.J == c.J && mine.K == c.K)
-                    ba.SetBlock(mine.Under == null ? 0 : world.GetBlock(new AssetLocation(mine.Under))?.Id ?? 0, p);
+                    ba.SetBlock(mine.Under == null ? 0 : world.GetBlock(Saved(mine.Under))?.Id ?? 0, p);
             }
             world.SpawnEntity(trailer);
             bool hitched = trailer.HitchNearest();
             world.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), site.Base.X + 0.5, site.Base.Y + 1, site.Base.Z + 0.5, null, true, 20, 0.9f);
-            if (!hitched) VehiclePickup.Error(player.Entity, "travel", "morvehicles:pack-loose");
+            if (!hitched) VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-loose");
             world.Logger.Audit("{0} packed up a travel trailer at {1}.", player.PlayerName, site.Base);
         }
 

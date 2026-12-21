@@ -115,7 +115,7 @@ namespace DirtBike
 
         public EntityBehaviorDirtBikePhysics(Entity entity) : base(entity) { }
 
-        public override string PropertyName() => "morvehiclesphysics";
+        public override string PropertyName() => "modernvehiclesphysics";
 
         public override void Initialize(EntityProperties properties, JsonObject attributes)
         {

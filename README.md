@@ -1,6 +1,6 @@
-# Modern Off-Road Vehicles — a Vintage Story mod (1.22)
+# Modern Vehicles — a Vintage Story mod (1.22)
 
-(Called *Dirt Bike*, with the mod id `dirtbike`, up to 0.500. It is now `morvehicles`; see [Updating from Dirt Bike](#updating-from-dirt-bike-0500-and-older).)
+(Called *Dirt Bike*, mod id `dirtbike`, up to 0.500, and *Modern Off-Road Vehicles*, mod id `morvehicles`, from 0.600 to 0.700.0-pre.5. It is now `modernvehicles`; see [Updating from an older version](#updating-from-an-older-version).)
 
 Rideable off-road vehicles built for covering big distances fast, with forgiving arcade physics: a worn-out starter
 bike, a dirt bike, a big enduro (adventure bike), a sport ATV (quad), a dune buggy, a turbocharged sport UTV
@@ -33,11 +33,11 @@ The light trailers are the utility, the tool and the sleeper trailer.
 Everything but the bikes is too wide for 1-block gaps; the buggy, both UTVs and the golf cart need 2 blocks of width and height, the pickup 3.
 
 The other vehicles scale the server's config: a server that makes the dirt bike faster makes them faster in the same
-proportion. Their own differences live in `attributes.vehicle` of `assets/morvehicles/entities/<vehicle>.json`.
+proportion. Their own differences live in `attributes.vehicle` of `assets/modernvehicles/entities/<vehicle>.json`.
 
 **Getting one**
 - You start with one: the first time a player enters the world, a Clunker is parked next to them. The world options (below) change the vehicle or switch this off.
-- Creative: open the "Modern Off-Road Vehicles" tab, or search for a vehicle's name or "Trailer" (six colors each).
+- Creative: open the "Modern Vehicles" tab, or search for a vehicle's name or "Trailer" (six colors each).
 - Survival (3×3 grid). In every recipe the leather (normal) color picks the paint, and plain leather gives red:
   ```
   Dirt Bike         Enduro            Sport ATV         Snowmobile
@@ -68,7 +68,7 @@ proportion. Their own differences live in `attributes.vehicle` of `assets/morveh
 
 **World options**
 
-The world creation screen (Customize) has a tab "Off-Road Vehicles":
+The world creation screen (Customize) has a tab "Modern Vehicles":
 
 | Option | Default | What it does |
 |---|---|---|
@@ -176,7 +176,7 @@ With the mod **Modern Power Tools** installed, vehicles burn its petrol and the 
 | Pickup | 100 L | 16 L |
 | Golf Cart | battery pack | small pack 16 km, large pack 40 km |
 
-Sand, mud, climbs, boost and a trailer cost more. `FuelUse` in `morvehicles.json` multiplies the consumption for the whole server (0 = no fuel needed), on top of the world option.
+Sand, mud, climbs, boost and a trailer cost more. `FuelUse` in `modernvehicles.json` multiplies the consumption for the whole server (0 = no fuel needed), on top of the world option.
 
 **Foliage**
 What the bike pushes through depends on what it is. `RideThroughLeaves` must be on (off gives vanilla leaf walls again).
@@ -223,11 +223,13 @@ Breaking is decided by the server, respects land claims, and is rate limited (ab
 - Skimming over deep water needs boost speed.
 - Other players' bikes are drawn from an estimate based on network data, so they can look slightly different from what the driver sees, and other players do not see your water or skim state in the pose.
 
-## Updating from Dirt Bike (0.500 and older)
+## Updating from an older version
+
+The mod id was `dirtbike` (Dirt Bike, up to 0.500) and then `morvehicles` (Modern Off-Road Vehicles, 0.600 to 0.700.0-pre.5). It is now `modernvehicles`.
 
 1. Make a backup of your world.
-2. Delete the old `dirtbike_*.zip` from the `Mods` folder and put `morvehicles_*.zip` in. The two must not be installed together.
-3. Start the world. Parked vehicles with their cargo, and vehicle items in chests and inventories, are converted on their own. Settings are copied from `dirtbike.json` and `dirtbike-client.json` to the new file names; the old files stay.
+2. Delete the old `dirtbike_*.zip` or `morvehicles_*.zip` from the `Mods` folder and put `modernvehicles_*.zip` in. The old and the new must not be installed together.
+3. Start the world. Parked vehicles and trailers with their cargo, vehicle items in chests and inventories, travel trailer furniture and packed-up travel trailers are converted on their own. Settings are copied from `morvehicles.json` / `morvehicles-client.json` (or the `dirtbike` ones) to the new file names; the old files stay. World options and key bindings carry over unchanged.
 
 - Servers with `DisableAutoRemap` switched on: run `/fixmapping applyall` once, then restart.
 - Do not open a world with vehicles in it without the mod, and do not go back to the old version afterwards: the vehicles would be lost.
@@ -236,17 +238,17 @@ Breaking is decided by the server, respects land claims, and is rate limited (ab
 
 Two files, both in `VintagestoryData/ModConfig/`:
 
-- `morvehicles.json` (server, or single player) is created on first start and holds everything. The server sends it
+- `modernvehicles.json` (server, or single player) is created on first start and holds everything. The server sends it
   to every client, so multiplayer uses the server's physics numbers. If the file cannot be parsed, the mod keeps
-  it untouched, saves a copy as `morvehicles.json.bak`, logs an error and runs on the defaults until you fix it.
-- `morvehicles-client.json` (each player's own client) holds only the presentation keys: `ChaseCamera`,
+  it untouched, saves a copy as `modernvehicles.json.bak`, logs an error and runs on the defaults until you fix it.
+- `modernvehicles-client.json` (each player's own client) holds only the presentation keys: `ChaseCamera`,
   `ForceThirdPerson`, `CameraDistance`, `CameraHeight`, `SpeedFov`, `CameraLag`, `CameraFreeLookReturn`,
   `CameraCollision`, `CameraSeeThrough`, `CameraSeeThroughRadius`, `EngineVolume`, `ObstacleSoundVolume`,
   `Particles`, `EffectsLevel`, `TyreTracks`, `CameraShake`, `ShowSpeedometer`, `MaxLeanDegrees`. On that client these override the server's
-  values for the same keys. It is created on first join: in single player it is seeded from your `morvehicles.json`
+  values for the same keys. It is created on first join: in single player it is seeded from your `modernvehicles.json`
   (so camera settings you already tuned carry over), otherwise from the values the server sends. Edit it, restart
   the game; a malformed file is ignored (and left alone) for that session. After the file exists, changing those
-  keys in `morvehicles.json` no longer affects that client.
+  keys in `modernvehicles.json` no longer affects that client.
  Speeds are in blocks per second; accelerations are in
 blocks per second squared. Files from older versions are upgraded automatically: values you never touched get the
 new defaults and values you changed are kept (`ConfigVersion` tracks this, it is currently 8; leave it alone).
@@ -318,7 +320,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.700.0-pre.5.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/modernvehicles_0.700.0-pre.6.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -415,6 +417,7 @@ Current status: 81 of the 83 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.6**: the mod is now called **Modern Vehicles** and its mod id is `modernvehicles` (was `morvehicles`). Old worlds and settings are converted on the first start, from `morvehicles` as well as from `dirtbike`; **delete the old zip** and back up first (see Updating from an older version above). The creative tab and the world options tab are called "Modern Vehicles", and the logo says so.
 - **0.700.0-pre.5**: land that keeps up with you, and bikes that steer with the front wheel.
   - **Land ahead loads first.** Driving fast, you could run into the blank edge of the world, on the way out and on the way back over land you had just crossed. While somebody drives fast, the server now makes and sends the land in front of them first, and the game draws it first. The sides fill in as you slow down.
   - **Easing off.** Should the land ahead run short all the same, the vehicle slows down gently, the engine sputters (electric ones just lose drive), and a line on the screen says why. The throttle comes back with the land. `LoadAhead: false` in the config turns all of this off.

@@ -52,24 +52,24 @@ namespace DirtBike
             player.SetModdata(Key, new byte[] { 2 });
             if (!WorldOptions.Starter(api.World)) return;
             try { Park(player, WorldOptions.StarterVehicle(api.World)); }
-            catch (Exception e) { api.Logger.Error("[morvehicles] Could not park the starter vehicle of {0}: {1}", player.PlayerName, e); }
+            catch (Exception e) { api.Logger.Error("[modernvehicles] Could not park the starter vehicle of {0}: {1}", player.PlayerName, e); }
         }
 
         void Park(IServerPlayer player, string kind)
         {
             IWorldAccessor world = api.World;
             string color = Colors[world.Rand.Next(Colors.Length)];
-            EntityProperties type = world.GetEntityType(new AssetLocation("morvehicles", kind + "-" + color));
+            EntityProperties type = world.GetEntityType(new AssetLocation("modernvehicles", kind + "-" + color));
             if (type == null || VehicleProfile.For(type, api.Logger).Trailer != null)
             {
-                api.Logger.Warning("[morvehicles] World option morvStarterVehicle: there is no vehicle '{0}'; using the clunker.", kind);
-                type = world.GetEntityType(new AssetLocation("morvehicles", "clunker-" + color));
+                api.Logger.Warning("[modernvehicles] World option morvStarterVehicle: there is no vehicle '{0}'; using the clunker.", kind);
+                type = world.GetEntityType(new AssetLocation("modernvehicles", "clunker-" + color));
                 if (type == null) return;
             }
             Entity vehicle = world.ClassRegistry.CreateEntity(type);
             if (vehicle == null) return;
             EntityPos me = player.Entity.Pos;
-            string name = Lang.GetL(player.LanguageCode, "morvehicles:item-" + type.Code.Path);
+            string name = Lang.GetL(player.LanguageCode, "modernvehicles:item-" + type.Code.Path);
             if (FindSpot(world, type, vehicle.CollisionBox, me, out Vec3d at))
             {
                 vehicle.Pos.SetPos(at.X, at.Y, at.Z);
@@ -78,7 +78,7 @@ namespace DirtBike
                 vehicle.PositionBeforeFalling.Set(at.X, at.Y, at.Z);
                 VehicleFuel.Load(world, vehicle, VehicleProfile.For(type, api.Logger), null, VehicleFuel.StarterShare);
                 world.SpawnEntity(vehicle);
-                Tell(player, "morvehicles:starter-parked", name);
+                Tell(player, "modernvehicles:starter-parked", name);
                 return;
             }
             // spawned in a hole or on the water: then into the bag
@@ -86,7 +86,7 @@ namespace DirtBike
             if (item == null) return;
             var stack = new ItemStack(item);
             if (!player.InventoryManager.TryGiveItemstack(stack, true)) world.SpawnItemEntity(stack, me.XYZ);
-            Tell(player, "morvehicles:starter-item", name);
+            Tell(player, "modernvehicles:starter-item", name);
         }
 
         static void Tell(IServerPlayer player, string key, string name) =>

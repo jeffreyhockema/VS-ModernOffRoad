@@ -34,7 +34,7 @@ namespace DirtBike
     /// </summary>
     public class EntityBehaviorVehicleStorage : EntityBehavior
     {
-        public const string Code = "morvehiclesstorage";
+        public const string Code = "modernvehiclesstorage";
         const string TreeKey = "dirtbikeStorage";
         /// <summary>Watched: the storage holds something (the renderers show the model's cargo then; what it is stays on the server).</summary>
         public const string LoadedKey = "dirtbikeLoaded";

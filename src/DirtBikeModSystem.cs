@@ -10,14 +10,16 @@ namespace DirtBike
 {
     public class DirtBikeModSystem : ModSystem
     {
-        public const string ConfigFile = "morvehicles.json";
-        public const string ChannelName = "morvehicles";
+        public const string ConfigFile = "modernvehicles.json";
+        public const string ChannelName = "modernvehicles";
         /// <summary>
-        /// The mod id up to 0.500. Old worlds are converted by the game from config/remaps.json (items) and
-        /// config/remapentities.json (placed vehicles). What a saved vehicle carries besides its code must keep its name:
-        /// the entity classes EntityDirtBike / EntityTrailer, the mountable class and the dirtbike* attributes.
+        /// Earlier mod ids: dirtbike up to 0.500, morvehicles from 0.600 to 0.700. Old worlds are converted by the game from
+        /// config/remaps.json (items and blocks) and config/remapentities.json (placed vehicles). What a saved vehicle or
+        /// block carries besides its code must keep its name: the entity classes EntityDirtBike / EntityTrailer, the block
+        /// and block entity classes MorvTravel*, the mountable class morvehiclesbunk, the dirtbike* and morvehicles*
+        /// attributes, the world options morv* and the hotkey morvehicles-hitch (players' key bindings).
         /// </summary>
-        public const string OldModId = "dirtbike";
+        public static readonly string[] OldModIds = { "morvehicles", "dirtbike" };
 
         DirtBikeConfig config = new DirtBikeConfig();
 
@@ -49,22 +51,26 @@ namespace DirtBike
                 {
                     if (File.Exists(to) || !File.Exists(from)) return;
                     File.Copy(from, to);
-                    api.Logger.Notification("[morvehicles] Copied ModConfig/{0} to {1} (new mod id).", oldName, newName);
+                    api.Logger.Notification("[modernvehicles] Copied ModConfig/{0} to {1} (new mod id).", oldName, newName);
                 }
-                catch (Exception e) { api.Logger.Warning("[morvehicles] Could not copy ModConfig/{0} to {1}: {2}", oldName, newName, e.Message); }
+                catch (Exception e) { api.Logger.Warning("[modernvehicles] Could not copy ModConfig/{0} to {1}: {2}", oldName, newName, e.Message); }
             }
         }
 
-        static bool OldModInstalled(ICoreAPI api) => api.ModLoader.IsModEnabled(OldModId);
+        static string OldModInstalled(ICoreAPI api) => Array.Find(OldModIds, api.ModLoader.IsModEnabled);
 
         public override void Start(ICoreAPI api)
         {
-            AdoptOldConfig(api, "dirtbike.json", ConfigFile);
-            if (api.Side == EnumAppSide.Client) AdoptOldConfig(api, "dirtbike-client.json", DirtBikeClientConfig.FileName);
-            if (OldModInstalled(api)) api.Logger.Error("[morvehicles] The old version of this mod (mod id dirtbike) is installed as well. Remove the dirtbike_*.zip from the Mods folder.");
+            foreach (string old in OldModIds)   // the newest old file wins: the copy happens only while the new one is missing
+            {
+                AdoptOldConfig(api, old + ".json", ConfigFile);
+                if (api.Side == EnumAppSide.Client) AdoptOldConfig(api, old + "-client.json", DirtBikeClientConfig.FileName);
+            }
+            string oldMod = OldModInstalled(api);
+            if (oldMod != null) api.Logger.Error("[modernvehicles] An old version of this mod (mod id {0}) is installed as well. Remove the {0}_*.zip from the Mods folder.", oldMod);
             api.RegisterEntity("EntityDirtBike", typeof(EntityDirtBike));
             api.RegisterEntity("EntityTrailer", typeof(EntityTrailer));
-            api.RegisterEntityBehaviorClass("morvehiclesphysics", typeof(EntityBehaviorDirtBikePhysics));
+            api.RegisterEntityBehaviorClass("modernvehiclesphysics", typeof(EntityBehaviorDirtBikePhysics));
             api.RegisterEntityBehaviorClass(EntityBehaviorVehicleStorage.Code, typeof(EntityBehaviorVehicleStorage));
             api.RegisterItemClass("ItemDirtBike", typeof(ItemDirtBike));
             api.RegisterBlockClass("MorvTravelShell", typeof(BlockTravelShell));
@@ -135,7 +141,7 @@ namespace DirtBike
             dismountLast[uid ?? ""] = now;
             if (!bike.ProbeDeepWaterForRequest())
             {
-                sapiRef.Logger.Debug("[morvehicles] Ignored a dismount request from {0}: the bike is not in deep water.", name);
+                sapiRef.Logger.Debug("[modernvehicles] Ignored a dismount request from {0}: the bike is not in deep water.", name);
                 return false;
             }
             return true;
@@ -150,7 +156,7 @@ namespace DirtBike
             {
                 cfg = api.LoadModConfig<DirtBikeConfig>(ConfigFile);
                 if (cfg == null) cfg = new DirtBikeConfig { ConfigVersion = DirtBikeConfig.CurrentVersion };
-                else if (cfg.Migrate()) api.Logger.Notification("[morvehicles] Upgraded ModConfig/{0} to config version {1} (changed values were kept).", ConfigFile, DirtBikeConfig.CurrentVersion);
+                else if (cfg.Migrate()) api.Logger.Notification("[modernvehicles] Upgraded ModConfig/{0} to config version {1} (changed values were kept).", ConfigFile, DirtBikeConfig.CurrentVersion);
             }
             catch (Exception e)
             {
@@ -160,7 +166,7 @@ namespace DirtBike
                 string note;
                 try { File.Copy(path, path + ".bak", true); note = "a copy was saved as " + ConfigFile + ".bak"; }
                 catch (Exception e2) { note = "the backup copy failed (" + e2.Message + ")"; }
-                api.Logger.Error("[morvehicles] ModConfig/{0} is malformed ({1}). Running on DEFAULT values; the file is left untouched ({2}). Fix the file and restart.", ConfigFile, e.Message, note);
+                api.Logger.Error("[modernvehicles] ModConfig/{0} is malformed ({1}). Running on DEFAULT values; the file is left untouched ({2}). Fix the file and restart.", ConfigFile, e.Message, note);
                 cfg = new DirtBikeConfig { ConfigVersion = DirtBikeConfig.CurrentVersion };
             }
             Config = cfg;
@@ -168,7 +174,7 @@ namespace DirtBike
             if (writable)
             {
                 try { api.StoreModConfig(Config, ConfigFile); }
-                catch (Exception e) { api.Logger.Warning("[morvehicles] Could not write ModConfig/{0}: {1}", ConfigFile, e.Message); }
+                catch (Exception e) { api.Logger.Warning("[modernvehicles] Could not write ModConfig/{0}: {1}", ConfigFile, e.Message); }
             }
 
             sapiRef = api;
@@ -179,8 +185,9 @@ namespace DirtBike
             api.Event.PlayerJoin += player => serverChannel.SendPacket(Config, player);
             // whoever left the game in a sleeper trailer wakes up on coming back
             api.Event.PlayerNowPlaying += player => { if (player.Entity?.MountedOn is SleeperBunk) player.Entity.TryUnmount(); };
-            if (OldModInstalled(api))
-                api.Event.PlayerNowPlaying += player => player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.GetL(player.LanguageCode, "morvehicles:old-mod-installed"), EnumChatType.Notification);
+            string oldMod = OldModInstalled(api);
+            if (oldMod != null)
+                api.Event.PlayerNowPlaying += player => player.SendMessage(GlobalConstants.GeneralChatGroup, Lang.GetL(player.LanguageCode, "modernvehicles:old-mod-installed", oldMod), EnumChatType.Notification);
         }
 
         ICoreClientAPI capi;
@@ -223,9 +230,9 @@ namespace DirtBike
             // Headlights: after the camera (0.0), before the game collects the dynamic lights (0.1), see VehicleLights
             Lights = new VehicleLights(api, this);
             api.Event.RegisterRenderer(Lights, EnumRenderStage.Before, "dirtbike-lights");
-            api.Input.RegisterHotKey(VehicleLights.HotkeyCode, Lang.Get("morvehicles:hotkey-lights"), GlKeys.L, HotkeyType.CharacterControls);
+            api.Input.RegisterHotKey(VehicleLights.HotkeyCode, Lang.Get("modernvehicles:hotkey-lights"), GlKeys.L, HotkeyType.CharacterControls);
             api.Input.SetHotKeyHandler(VehicleLights.HotkeyCode, _ => Lights?.CycleMode() ?? false);
-            api.Input.RegisterHotKey(TowHitch.HotkeyCode, Lang.Get("morvehicles:hotkey-hitch"), GlKeys.U, HotkeyType.CharacterControls);
+            api.Input.RegisterHotKey(TowHitch.HotkeyCode, Lang.Get("modernvehicles:hotkey-hitch"), GlKeys.U, HotkeyType.CharacterControls);
             api.Input.SetHotKeyHandler(TowHitch.HotkeyCode, _ => SendHitch());
             api.Event.LeaveWorld += OnLeaveWorld;
 
@@ -233,7 +240,7 @@ namespace DirtBike
             api.Event.RegisterGameTickListener(UpdateHitchHint, 150);
         }
 
-        // ---- client-local presentation settings (ModConfig/morvehicles-client.json)
+        // ---- client-local presentation settings (ModConfig/modernvehicles-client.json)
         DirtBikeClientConfig clientCfg;
 
         void LoadClientConfig(ICoreClientAPI api)
@@ -245,7 +252,7 @@ namespace DirtBike
             catch (Exception e)
             {
                 // leave a malformed file alone; this session just uses the server's values
-                api.Logger.Error("[morvehicles] ModConfig/{0} is malformed ({1}); using the server's presentation values this session. The file was not changed.", DirtBikeClientConfig.FileName, e.Message);
+                api.Logger.Error("[modernvehicles] ModConfig/{0} is malformed ({1}); using the server's presentation values this session. The file was not changed.", DirtBikeClientConfig.FileName, e.Message);
                 clientCfg = null;
                 clientCfgBroken = true;
                 return;
@@ -267,7 +274,7 @@ namespace DirtBike
                     StoreClientConfig(api);
                 }
             }
-            catch (Exception e) { api.Logger.Debug("[morvehicles] No usable {0} to seed {1} from: {2}", ConfigFile, DirtBikeClientConfig.FileName, e.Message); }
+            catch (Exception e) { api.Logger.Debug("[modernvehicles] No usable {0} to seed {1} from: {2}", ConfigFile, DirtBikeClientConfig.FileName, e.Message); }
         }
 
         bool clientCfgBroken;
@@ -275,7 +282,7 @@ namespace DirtBike
         void StoreClientConfig(ICoreClientAPI api)
         {
             try { api.StoreModConfig(clientCfg, DirtBikeClientConfig.FileName); }
-            catch (Exception e) { api.Logger.Warning("[morvehicles] Could not write ModConfig/{0}: {1}", DirtBikeClientConfig.FileName, e.Message); }
+            catch (Exception e) { api.Logger.Warning("[modernvehicles] Could not write ModConfig/{0}: {1}", DirtBikeClientConfig.FileName, e.Message); }
         }
 
         void OnServerConfig(DirtBikeConfig server)
@@ -324,7 +331,7 @@ namespace DirtBike
         {
             IMountableSeat seat = capi.World?.Player?.Entity?.MountedOn;
             string text = seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? TowHitch.Hint(capi, v, ref hintHitched, ref hintUntil) : null;
-            if (seat?.Entity is EntityDirtBike d && seat.CanControl && d.Physics?.EasingOff == true) text = Lang.Get("morvehicles:hud-roadend");
+            if (seat?.Entity is EntityDirtBike d && seat.CanControl && d.Physics?.EasingOff == true) text = Lang.Get("modernvehicles:hud-roadend");
             if (text == null && hitchHint == null) return;
             (hitchHint ??= new HudHitchHint(capi)).Show(text);
         }

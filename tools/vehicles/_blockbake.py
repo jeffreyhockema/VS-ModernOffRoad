@@ -236,7 +236,7 @@ def emit(folder, sheet, shapes, density=4.0, sizes=((64, 64), (128, 64), (128, 9
                 fd["uv"] = [u[0], v[0], u[1], v[1]]
                 fd.update(dict(sorted(fd.items(), key=lambda t: t[0] != "texture")))
         shape = {"editor": {"allAngles": True, "entityTextureMode": False}, "textureWidth": W, "textureHeight": H, "textureSizes": {tex: [W, H]},
-                 "textures": {tex: f"morvehicles:block/{folder}/{sheet}"}, "elements": els}
+                 "textures": {tex: f"modernvehicles:block/{folder}/{sheet}"}, "elements": els}
         with open(os.path.join(sd, file + ".json"), "w", encoding="utf-8") as f:
             json.dump(shape, f, separators=(",", ":"))
         over = "" if (lo > -.31).all() and (hi < 16.31).all() else "   <-- leaves the cell"

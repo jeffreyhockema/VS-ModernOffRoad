@@ -15,7 +15,7 @@ namespace DirtBike
     /// </summary>
     public static class CameraWallPatch
     {
-        const string HarmonyId = "morvehicles.camerawalls";
+        const string HarmonyId = "modernvehicles.camerawalls";
         static Harmony harmony;
 
         /// <summary>True once the patch is applied. If it could not be (game update), the camera falls back to
@@ -31,14 +31,14 @@ namespace DirtBike
             try
             {
                 var target = AccessTools.Method(typeof(VanillaCamera), "LimitThirdPersonCameraToWalls");
-                if (target == null) { capi.Logger.Warning("[morvehicles] Camera.LimitThirdPersonCameraToWalls not found; the riding camera keeps vanilla wall collision."); return; }
+                if (target == null) { capi.Logger.Warning("[modernvehicles] Camera.LimitThirdPersonCameraToWalls not found; the riding camera keeps vanilla wall collision."); return; }
                 harmony = new Harmony(HarmonyId);
                 harmony.Patch(target, prefix: new HarmonyMethod(typeof(CameraWallPatch), nameof(Prefix)));
                 Active = true;
             }
             catch (Exception e)
             {
-                capi.Logger.Warning("[morvehicles] Could not patch the camera wall limiter ({0}); the riding camera keeps vanilla wall collision.", e.Message);
+                capi.Logger.Warning("[modernvehicles] Could not patch the camera wall limiter ({0}); the riding camera keeps vanilla wall collision.", e.Message);
                 Active = false;
             }
         }

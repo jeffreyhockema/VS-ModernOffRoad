@@ -234,7 +234,7 @@ namespace DirtBike
             if (s == null)
             {
                 failed[i] = true;
-                capi.Logger.Warning("[morvehicles] engine sound layer {0} not found", Loc(spec.LayerName(i)));
+                capi.Logger.Warning("[modernvehicles] engine sound layer {0} not found", Loc(spec.LayerName(i)));
                 return null;
             }
             layers[i] = s;

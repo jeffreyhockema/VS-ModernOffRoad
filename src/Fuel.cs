@@ -135,9 +135,9 @@ namespace DirtBike
         public string Info => Active ? Text(Spec, Level, Capacity) : null;
 
         static string Text(FuelSpec spec, float level, float packCapacity) =>
-            !spec.Battery ? Lang.Get("morvehicles:fuel-tank", level.ToString("0.0"), spec.Tank.ToString("0.#"))
-            : packCapacity <= 0 ? Lang.Get("morvehicles:fuel-nopack")
-            : Lang.Get("morvehicles:fuel-pack", Math.Round(100 * GameMath.Clamp(level / packCapacity, 0, 1)));
+            !spec.Battery ? Lang.Get("modernvehicles:fuel-tank", level.ToString("0.0"), spec.Tank.ToString("0.#"))
+            : packCapacity <= 0 ? Lang.Get("modernvehicles:fuel-nopack")
+            : Lang.Get("modernvehicles:fuel-pack", Math.Round(100 * GameMath.Clamp(level / packCapacity, 0, 1)));
 
         // ================================================================== use (server)
 
@@ -228,7 +228,7 @@ namespace DirtBike
             if (props == null) return;
             float factor = Factor(liquid), room = Spec.Tank - Level;
             int portions = Math.Min(liquid.StackSize, (int)(room / factor * props.ItemsPerLitre));
-            if (portions <= 0) { VehiclePickup.Error(player.Entity, "fuel", "morvehicles:fuel-full"); return; }
+            if (portions <= 0) { VehiclePickup.Error(player.Entity, "fuel", "modernvehicles:fuel-full"); return; }
             vehicle.WatchedAttributes.SetFloat(LevelKey, Level + portions / props.ItemsPerLitre * factor);
             if (!creative)
             {

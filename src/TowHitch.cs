@@ -88,17 +88,17 @@ namespace DirtBike
             IMountableSeat seat = driver?.MountedOn;
             if (msg == null || seat == null || !seat.CanControl || seat.Entity is not EntityDirtBike v || v.EntityId != msg.VehicleId) return;
             if (v.Towed is EntityTrailer behind) { behind.ToggleHitch(driver); return; }
-            if (v.Profile.Tow == null) { VehiclePickup.Error(driver, "hitch", "morvehicles:hitch-noball"); return; }
+            if (v.Profile.Tow == null) { VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-noball"); return; }
             EntityTrailer t = Nearest(v, Reach, out _, out bool fits);
             if (t == null && ParkedNear(v, Reach, out _, out bool strong) is BlockPos tongue)
             {
-                if (!strong) VehiclePickup.Error(driver, "hitch", "morvehicles:hitch-class");
-                else if (EntityTrailer.TooFast(v)) VehiclePickup.Error(driver, "hitch", "morvehicles:hitch-moving");
+                if (!strong) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-class");
+                else if (EntityTrailer.TooFast(v)) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-moving");
                 else TravelPark.PackUp(api.World, tongue, from);
                 return;
             }
-            if (t == null) VehiclePickup.Error(driver, "hitch", "morvehicles:hitch-nonenear");
-            else if (!fits) VehiclePickup.Error(driver, "hitch", "morvehicles:hitch-class");
+            if (t == null) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-nonenear");
+            else if (!fits) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-class");
             else t.ToggleHitch(driver, v);
         }
 
@@ -113,16 +113,16 @@ namespace DirtBike
                 hitchedTo = behind?.EntityId ?? 0;
                 until = hitchedTo != 0 ? now + 5000 : 0;
             }
-            if (behind != null) return now < until ? Lang.Get("morvehicles:hud-hitched", key) : null;
+            if (behind != null) return now < until ? Lang.Get("modernvehicles:hud-hitched", key) : null;
             if (v.Profile.Tow == null || Math.Abs(v.Physics?.Speed ?? 0) > 7) return null;
             EntityTrailer t = Nearest(v, Sight, out double d, out bool fits);
             if (t != null)
             {
-                if (!fits) return d < Reach ? Lang.Get("morvehicles:hud-tooheavy") : null;
-                return d > Reach ? Lang.Get("morvehicles:hud-backup", d.ToString("0.0")) : Lang.Get("morvehicles:hud-hitch", d.ToString("0.0"), key);
+                if (!fits) return d < Reach ? Lang.Get("modernvehicles:hud-tooheavy") : null;
+                return d > Reach ? Lang.Get("modernvehicles:hud-backup", d.ToString("0.0")) : Lang.Get("modernvehicles:hud-hitch", d.ToString("0.0"), key);
             }
             if (ParkedNear(v, Reach, out d, out fits) == null) return null;
-            return fits ? Lang.Get("morvehicles:hud-packup", key) : null;
+            return fits ? Lang.Get("modernvehicles:hud-packup", key) : null;
         }
     }
 
@@ -134,7 +134,7 @@ namespace DirtBike
         public HudHitchHint(ICoreClientAPI capi) : base(capi)
         {
             ElementBounds b = ElementBounds.Fixed(EnumDialogArea.CenterBottom, 0, -152, 640, 30);
-            SingleComposer = capi.Gui.CreateCompo("morvehicles-hitchhint", b)
+            SingleComposer = capi.Gui.CreateCompo("modernvehicles-hitchhint", b)
                 .AddDynamicText("", CairoFont.WhiteSmallishText().WithOrientation(EnumTextOrientation.Center).WithStroke(new double[] { 0, 0, 0, 0.8 }, 2), ElementBounds.Fixed(0, 2, 640, 26), "hint")
                 .Compose();
         }

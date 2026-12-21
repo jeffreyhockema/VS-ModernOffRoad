@@ -78,7 +78,7 @@ namespace DirtBike
 
         // ================================================================== server
 
-        const string ServerId = "morvehicles.roadahead";
+        const string ServerId = "modernvehicles.roadahead";
         static RoadAhead server;
         static Harmony harmony;
         ICoreServerAPI sapi;
@@ -117,7 +117,7 @@ namespace DirtBike
             catch (Exception e)
             {
                 try { h.UnpatchAll(ServerId); } catch { }
-                api.Logger.Warning("[morvehicles] The land ahead of fast vehicles is loaded in the game's normal order ({0}).", e.Message);
+                api.Logger.Warning("[modernvehicles] The land ahead of fast vehicles is loaded in the game's normal order ({0}).", e.Message);
             }
         }
 
@@ -229,7 +229,7 @@ namespace DirtBike
             {
                 me.ways = Array.Empty<Way>();
                 sortedAt = long.MaxValue / 2;
-                me.sapi.Logger.Warning("[morvehicles] Could not sort the chunk queue: {0}", e);
+                me.sapi.Logger.Warning("[modernvehicles] Could not sort the chunk queue: {0}", e);
             }
         }
 
@@ -298,7 +298,7 @@ namespace DirtBike
                 uploading ??= AccessTools.FieldRefAccess<ClientChunk, bool>("queuedForUpload");
                 api.Event.RegisterGameTickListener(ClientTick, 50);
             }
-            catch (Exception e) { api.Logger.Warning("[morvehicles] The land ahead of fast vehicles is drawn in the game's normal order ({0}).", e.Message); }
+            catch (Exception e) { api.Logger.Warning("[modernvehicles] The land ahead of fast vehicles is drawn in the game's normal order ({0}).", e.Message); }
         }
 
         void ClientTick(float dt)
@@ -326,7 +326,7 @@ namespace DirtBike
             TyronThreadPool.QueueTask(() =>
             {
                 try { SortDrawing(w, ahead, level, view); }
-                catch (Exception e) { capi.Logger.Warning("[morvehicles] Could not sort the chunks to draw: {0}", e.Message); }
+                catch (Exception e) { capi.Logger.Warning("[modernvehicles] Could not sort the chunks to draw: {0}", e.Message); }
                 finally { Volatile.Write(ref sorting, 0); }
             }, "roadahead");
         }

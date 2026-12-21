@@ -13,7 +13,7 @@ from vkit import skin as K
 from vkit.shape import Part, rot, Vehicle, arm_angle
 from vehicles.farmutv import P, _frame, arms, bars, bx, coilover, disc, east, link_group, link_pose, mir, over, plate, pose, sack, shaft
 
-TRAVEL_F, TRAVEL_R = 3.5, 3.0          # = vehicle.suspension in assets/morvehicles/entities/pickup.json
+TRAVEL_F, TRAVEL_R = 3.5, 3.0          # = vehicle.suspension in assets/modernvehicles/entities/pickup.json
 FX, RX, WY, WH, WR = -22.4, 36.8, 7.2, 13.4, 7.2
 LOCK = 22
 DRIVER, SEAT_X, SEAT_Y = 7.36, -14.24, 4.8       # front seats: h, and the seated pose's origin (riderPos .89, .3, .46)

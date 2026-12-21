@@ -1,6 +1,6 @@
 """Screenshot session for VS Cycle: a test server and an off-screen game client, driven step by step.
 
-    python tools/shots/session.py [--seed 1234] [--playstyle surviveandbuild] [--zip bin/Release/morvehicles_<version>.zip] [--vd 320]
+    python tools/shots/session.py [--seed 1234] [--playstyle surviveandbuild] [--zip bin/Release/modernvehicles_<version>.zip] [--vd 320]
 
 It reuses the VS Backrooms client rig (..\\VS Backrooms\\tools\\clientrig\\rig.py: the shared client lock, the isolated
 client data dir with a copy of your clientsettings.json, the window moved off-screen once the world has loaded) with
@@ -43,7 +43,7 @@ EXTRA = []   # --with: more mods for both sides
 def prepare_mods(mods, root):
     """Client and server mods: the mod zip and the ShotBot fork (its server half adds the /shot staging commands)."""
     os.makedirs(mods, exist_ok=True)
-    for old in glob.glob(os.path.join(mods, "morvehicles_*.zip")) + glob.glob(os.path.join(mods, "dirtbike_*.zip")):
+    for old in [z for n in ("modernvehicles", "morvehicles", "dirtbike") for z in glob.glob(os.path.join(mods, n + "_*.zip"))]:
         os.remove(old)
     shutil.copy(ZIP, mods)
     for e in EXTRA:
@@ -72,7 +72,7 @@ def prepare_client_data(data):
     with open(p, "w", encoding="utf-8") as f:
         json.dump(s, f, indent=2)
     os.makedirs(os.path.join(data, "ModConfig"), exist_ok=True)
-    with open(os.path.join(data, "ModConfig", "morvehicles-client.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(data, "ModConfig", "modernvehicles-client.json"), "w", encoding="utf-8") as f:
         json.dump(CLIENT_CFG, f, indent=2)
 
 
@@ -115,7 +115,7 @@ def main():
     a = ap.parse_args()
     EXTRA[:] = [os.path.abspath(e) for e in a.extra]
     VD = a.vd
-    ZIP = os.path.abspath(a.zip) if a.zip else sorted(glob.glob(os.path.join(REPO, "bin", "Release", "morvehicles_*.zip")), key=os.path.getmtime)[-1]
+    ZIP = os.path.abspath(a.zip) if a.zip else sorted(glob.glob(os.path.join(REPO, "bin", "Release", "modernvehicles_*.zip")), key=os.path.getmtime)[-1]
     a.mods = os.path.join(ROOT, "clientmods")
     a.world = {"worldType": "standard", "playStyle": a.playstyle, **dict(o.split("=", 1) for o in a.option)}
     inp, outp = os.path.join(ROOT, "in.txt"), os.path.join(ROOT, "out.txt")

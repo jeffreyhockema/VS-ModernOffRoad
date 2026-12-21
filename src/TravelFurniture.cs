@@ -32,7 +32,7 @@ namespace DirtBike
         static readonly System.Reflection.MethodInfo contentMesh = AccessTools.Method(typeof(BlockEntityFirepit), "getContentMesh");
         Lifted lifted;
 
-        public override string DialogTitle => Lang.Get("morvehicles:block-travelstove-title");
+        public override string DialogTitle => Lang.Get("modernvehicles:block-travelstove-title");
 
         /// <summary>How much higher than in a firepit the pot stands, blocks.</summary>
         float Lift => Block?.Attributes?["potLift"].AsFloat(0.5f) ?? 0.5f;
@@ -104,6 +104,6 @@ namespace DirtBike
         }
 
         public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world, BlockSelection selection, IPlayer forPlayer) =>
-            new[] { new WorldInteraction { ActionLangCode = Variant["state"] == "on" ? "morvehicles:interact-lampoff" : "morvehicles:interact-lampon", MouseButton = EnumMouseButton.Right } };
+            new[] { new WorldInteraction { ActionLangCode = Variant["state"] == "on" ? "modernvehicles:interact-lampoff" : "modernvehicles:interact-lampon", MouseButton = EnumMouseButton.Right } };
     }
 }

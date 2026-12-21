@@ -1,0 +1,28 @@
+[
+	{
+		// The utility trailer with a rack: four iron plates, planks and two nails and strips. No temporal gear. The leather color picks the paint job.
+		ingredientPattern: "PLP,WWW,NPN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"W": { type: "item", code: "game:plank-*" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:tooltrailer-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "PLP,WWW,NPN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"W": { type: "item", code: "game:plank-*" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:tooltrailer-red" }
+	}
+]

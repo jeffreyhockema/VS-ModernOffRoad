@@ -1,0 +1,4 @@
+[
+	// Without a place in this list a tab comes last, and from the 17th on the game puts tabs on the right edge of the window.
+	{ "op": "add", "path": "/tabConfigs/-", "value": { "code": "modernvehicles", "listOrder": 0.62 }, "file": "game:config/creativetabs.json", "side": "Universal" }
+]

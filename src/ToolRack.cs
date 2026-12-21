@@ -160,12 +160,12 @@ namespace DirtBike
             ItemStack held = slot?.Itemstack;
             int free = PlaceFor(held, place);
             if (free >= 0) place = free;
-            else if (place < 0) { VehiclePickup.Error(player.Entity, "rack", "morvehicles:rack-full"); return; }
+            else if (place < 0) { VehiclePickup.Error(player.Entity, "rack", "modernvehicles:rack-full"); return; }
             ItemStack here = At(place);
             bool fits = held != null && Spec.Places[place].For(held) != null;
             if (here == null && !fits)
             {
-                VehiclePickup.Error(player.Entity, "rack", held == null ? "morvehicles:rack-empty" : "morvehicles:rack-nofit");
+                VehiclePickup.Error(player.Entity, "rack", held == null ? "modernvehicles:rack-empty" : "modernvehicles:rack-nofit");
                 return;
             }
             if (fits && (here == null || slot.StackSize == 1))
@@ -188,10 +188,10 @@ namespace DirtBike
         /// <summary>Client: what the mouse can do at a place.</summary>
         public WorldInteraction Help(int place)
         {
-            if (At(place) != null) return new WorldInteraction { ActionLangCode = "morvehicles:interact-racktake", MouseButton = EnumMouseButton.Right };
+            if (At(place) != null) return new WorldInteraction { ActionLangCode = "modernvehicles:interact-racktake", MouseButton = EnumMouseButton.Right };
             examples ??= new ItemStack[Spec.Places.Length][];
             examples[place] ??= Examples(Spec.Places[place]);
-            return new WorldInteraction { ActionLangCode = "morvehicles:interact-rackput", MouseButton = EnumMouseButton.Right, Itemstacks = examples[place] };
+            return new WorldInteraction { ActionLangCode = "modernvehicles:interact-rackput", MouseButton = EnumMouseButton.Right, Itemstacks = examples[place] };
         }
 
         ItemStack[] Examples(RackSpec.Place p)

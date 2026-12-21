@@ -3,14 +3,14 @@ using System;
 namespace DirtBike
 {
     /// <summary>
-    /// Per-player presentation settings, stored in the client's own ModConfig/morvehicles-client.json. On join, the
+    /// Per-player presentation settings, stored in the client's own ModConfig/modernvehicles-client.json. On join, the
     /// values here replace the server-synced ones for these keys on this client only; physics keys stay with the
-    /// server. First creation seeds the file from morvehicles.json (single player, so tuned camera keys carry over)
+    /// server. First creation seeds the file from modernvehicles.json (single player, so tuned camera keys carry over)
     /// or else from the server's values.
     /// </summary>
     public class DirtBikeClientConfig
     {
-        public const string FileName = "morvehicles-client.json";
+        public const string FileName = "modernvehicles-client.json";
         public const int CurrentVersion = 2;
         /// <summary>Format version of this file. Leave it alone.</summary>
         public int ConfigVersion;

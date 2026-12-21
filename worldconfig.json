@@ -4,13 +4,13 @@
 		{
 			"code": "morvStarter",
 			"dataType": "bool",
-			"category": "morvehicles",
+			"category": "modernvehicles",
 			"default": "true"
 		},
 		{
 			"code": "morvStarterVehicle",
 			"dataType": "dropdown",
-			"category": "morvehicles",
+			"category": "modernvehicles",
 			"values": ["clunker", "dirtbike", "enduro", "atv", "golfcart", "utv", "farmutv", "buggy", "snowmobile", "pickup"],
 			"names": ["Clunker", "Dirt Bike", "Enduro Bike", "Sport ATV", "Golf Cart", "Sport UTV", "Utility UTV", "Dune Buggy", "Snowmobile", "Pickup"],
 			"default": "clunker"
@@ -18,13 +18,13 @@
 		{
 			"code": "morvFuel",
 			"dataType": "bool",
-			"category": "morvehicles",
+			"category": "modernvehicles",
 			"default": "true"
 		},
 		{
 			"code": "morvFuelUse",
 			"dataType": "dropdown",
-			"category": "morvehicles",
+			"category": "modernvehicles",
 			"values": ["1", "2", "5", "10", "20"],
 			"names": ["Realistic", "x2", "x5", "x10", "x20"],
 			"default": "1"

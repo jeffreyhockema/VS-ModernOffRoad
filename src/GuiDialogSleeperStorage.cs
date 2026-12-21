@@ -37,7 +37,7 @@ namespace DirtBike
                 .AddShadedDialogBG(ElementBounds.Fill)
                 .AddDialogTitleBar(Lang.Get(spec.Title), () => TryClose())
                 .AddItemSlotGrid(inv, Send, Cols, Enumerable.Range(0, spec.Slots).ToArray(), cargo, "slots")
-                .AddStaticText(Lang.Get("morvehicles:storage-onbed"), CairoFont.WhiteDetailText(), label)
+                .AddStaticText(Lang.Get("modernvehicles:storage-onbed"), CairoFont.WhiteDetailText(), label)
                 .AddItemSlotGrid(inv, Send, spec.BedSlots, Enumerable.Range(spec.Slots, spec.BedSlots).ToArray(), bed, "bed")
                 .Compose();
         }

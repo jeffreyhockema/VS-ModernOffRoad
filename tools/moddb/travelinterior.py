@@ -23,7 +23,7 @@ from vkit.render import find_game, flatten, load_tex, raster  # noqa: E402
 from vkit.mats import vnoise  # noqa: E402
 from vkit.shape import rot  # noqa: E402
 
-A = os.path.join(REPO, "assets", "morvehicles")
+A = os.path.join(REPO, "assets", "modernvehicles")
 IMG = os.path.join(REPO, "docs", "moddb", "img")
 SUN = np.array([.40, .62, -.68]) / np.linalg.norm([.40, .62, -.68])          # from the door side, a little from behind
 

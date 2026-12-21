@@ -1,4 +1,4 @@
-"""Tyre track texture (assets/morvehicles/textures/fx/tyretracks.png), used by src/TyreTracks.cs.
+"""Tyre track texture (assets/modernvehicles/textures/fx/tyretracks.png), used by src/TyreTracks.cs.
 
 32 x 32, tiles along v (the rolling direction). The colour is multiplied by the ground's own colour (tread half) or a
 rubber / wet colour (smear half), the alpha by the strength of the track.
@@ -12,7 +12,7 @@ import random
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                   "assets", "morvehicles", "textures", "fx", "tyretracks.png")
+                   "assets", "modernvehicles", "textures", "fx", "tyretracks.png")
 N = 32
 H = 16
 

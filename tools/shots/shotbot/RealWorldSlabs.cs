@@ -53,7 +53,7 @@ public class RealWorldSlabsSystem : ModSystem
             int y = 180;
             for (int dx = -12; dx <= 12; dx++) for (int dz = -12; dz <= 12; dz++) for (int dy = 0; dy < 8; dy++)
                 ba.SetBlock(dy == 0 ? stone : dy == 1 ? slab : 0, new BlockPos(x + dx, y + dy, z + dz, 0));
-            Entity e = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation("morvehicles:traveltrailer-red")));
+            Entity e = api.World.ClassRegistry.CreateEntity(api.World.GetEntityType(new AssetLocation("modernvehicles:traveltrailer-red")));
             e.Pos.SetPos(x + 0.5, y + 1.5, z + 0.5);
             e.Pos.Yaw = turn * GameMath.PIHALF;
             api.World.SpawnEntity(e);
@@ -68,7 +68,7 @@ public class RealWorldSlabsSystem : ModSystem
                 {
                     var p = new BlockPos(x + dx, y + dy, z + dz, 0);
                     Block b = ba.GetBlock(p);
-                    if (b.Code?.Domain != "morvehicles") continue;
+                    if (b.Code?.Domain != "modernvehicles") continue;
                     shell++;
                     if (lowered != null && (bool)lowered.Invoke(null, new object[] { ba, p })) { low++; kinds.Add(b.Code.Path); }
                     if (dy == 2 && ba.GetBlockEntity(p) is BlockEntity be && be.GetType().GetField("Low")?.GetValue(be) is true) reach++;

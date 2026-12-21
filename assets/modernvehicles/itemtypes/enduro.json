@@ -1,0 +1,39 @@
+{
+	code: "enduro",
+	class: "ItemDirtBike",
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	shape: { base: "modernvehicles:entity/enduro", ignoreElements: ["LightsOn*", "BrakeOn*"] },
+	textures: {
+		"paint": { base: "modernvehicles:entity/vehicle/enduro-paint-{color}" }
+	},
+	attributes: {
+		rotateWhenFalling: false,
+		handbook: {
+			groupBy: ["enduro-*"]
+		}
+	},
+	heldTpIdleAnimation: "holdbothhandslarge",
+	maxstacksize: 1,
+	materialDensity: 600,
+	creativeinventory: { "general": ["*"], "items": ["*"], "tools": ["*"], "modernvehicles": ["*"] },
+	guiTransform: {
+		translation: { x: -1, y: 4.4, z: 0 },
+		rotation: { x: 24, y: 44, z: 0 },
+		origin: { x: 0.5, y: 0.5, z: 0.5 },
+		scaleXyz: { x: 0.729, y: -0.729, z: 0.729 }
+	},
+	tpHandTransform: {
+		translation: { x: -1.64, y: -2.27, z: -1.13 },
+		rotation: { x: -102, y: 175.4, z: 103.5 },
+		origin: { x: 0.5, y: 0.5, z: 0.5 },
+		scale: 0.3
+	},
+	groundTransform: {
+		translation: { x: 0, y: 0, z: 0 },
+		rotation: { x: 0, y: 0, z: 0 },
+		origin: { x: 0.5, y: 0, z: 0.5 },
+		scale: 1.4
+	}
+}

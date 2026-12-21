@@ -37,7 +37,7 @@ namespace DirtBike
     /// </summary>
     public sealed class OcclusionCutaway : IRenderer
     {
-        const string HarmonyId = "morvehicles.cutaway";
+        const string HarmonyId = "modernvehicles.cutaway";
         /// <summary>Seconds over which the cut fades in when it starts (it switches off at once).</summary>
         const double FadeInTime = 0.25;
 
@@ -84,7 +84,7 @@ namespace DirtBike
                 var use = AccessTools.Method(typeof(ShaderProgramBase), "Use");
                 if (load == null || compile == null || use == null)
                 {
-                    capi.Logger.Warning("[morvehicles] Shader hooks not found (game update?); the riding camera does not see through blocks.");
+                    capi.Logger.Warning("[modernvehicles] Shader hooks not found (game update?); the riding camera does not see through blocks.");
                     return;
                 }
                 harmony = new Harmony(HarmonyId);
@@ -95,7 +95,7 @@ namespace DirtBike
             }
             catch (Exception e)
             {
-                capi.Logger.Warning("[morvehicles] Could not hook the chunk shaders ({0}); the riding camera does not see through blocks.", e.Message);
+                capi.Logger.Warning("[modernvehicles] Could not hook the chunk shaders ({0}); the riding camera does not see through blocks.", e.Message);
                 try { harmony?.UnpatchAll(HarmonyId); } catch { }
                 harmony = null;
                 Patched = false;
@@ -159,7 +159,7 @@ namespace DirtBike
                 string code = CutawayShader.Inject(fs.Code, out string why);
                 if (code == null)
                 {
-                    log?.Warning("[morvehicles] Shader {0}: {1}; the riding camera cannot see through these blocks.", program.PassName, why);
+                    log?.Warning("[modernvehicles] Shader {0}: {1}; the riding camera cannot see through these blocks.", program.PassName, why);
                     return;
                 }
                 vanillaCode[slot] = fs.Code;
@@ -168,7 +168,7 @@ namespace DirtBike
             }
             catch (Exception e)
             {
-                log?.Warning("[morvehicles] Could not edit a chunk shader ({0}); it stays vanilla.", e.Message);
+                log?.Warning("[modernvehicles] Could not edit a chunk shader ({0}); it stays vanilla.", e.Message);
             }
         }
 
@@ -180,7 +180,7 @@ namespace DirtBike
             if (slot < 0 || !injected[slot] || vanillaCode[slot] == null || __instance.FragmentShader == null) return;
             try
             {
-                log?.Warning("[morvehicles] Shader {0} did not compile with the see-through code; using the vanilla shader (the riding camera does not see through these blocks).", __instance.PassName);
+                log?.Warning("[modernvehicles] Shader {0} did not compile with the see-through code; using the vanilla shader (the riding camera does not see through these blocks).", __instance.PassName);
                 __instance.FragmentShader.Code = vanillaCode[slot];
                 injected[slot] = false;
                 vanillaCode[slot] = null;
@@ -193,7 +193,7 @@ namespace DirtBike
             }
             catch (Exception e)
             {
-                log?.Warning("[morvehicles] Recompiling {0} failed: {1}", __instance.PassName, e.Message);
+                log?.Warning("[modernvehicles] Recompiling {0} failed: {1}", __instance.PassName, e.Message);
             }
             finally { recompiling = false; }
         }
@@ -238,7 +238,7 @@ namespace DirtBike
             catch (Exception e)
             {
                 uploadBroken = true;
-                log?.Error("[morvehicles] See-through camera disabled after an error setting shader uniforms: {0}", e.Message);
+                log?.Error("[modernvehicles] See-through camera disabled after an error setting shader uniforms: {0}", e.Message);
             }
         }
 
@@ -283,7 +283,7 @@ namespace DirtBike
                 shape = default;
                 strength = 0;
                 uploadBroken = true;
-                capi.Logger.Error("[morvehicles] See-through camera disabled after an error: {0}", e);
+                capi.Logger.Error("[modernvehicles] See-through camera disabled after an error: {0}", e);
             }
         }
 

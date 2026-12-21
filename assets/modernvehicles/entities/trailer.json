@@ -1,0 +1,49 @@
+{
+	code: "trailer",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 120,
+	hitboxSize: { x: 1.1, y: 1.1 },
+	selectionBoxSize: { x: 2.2, y: 1.2 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Utility trailer: a light open box on one axle. Anything with a tow ball pulls it. The model's x = 8 is the axle.
+		vehicle: {
+			wheelRadius: 0.325,
+			suspension: { front: 0, rear: 2 },
+			storage: { slots: 16, title: "modernvehicles:storage-trailer", box: { x1: -5.5, y1: 7.5, z1: -1, x2: 20.5, y2: 17.5, z2: 17 } },
+			// class: the smallest tow ball it fits; length: axle to coupler (blocks); speed, power, jump: what is left to the vehicle
+			trailer: { class: 1, length: 1.85, speed: 0.92, power: 0.85, jump: 0.75, halfWidth: 0.85, tail: 0.85, height: 1.1 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/trailer" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/trailer-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

@@ -9,7 +9,7 @@ wherever we put it. So each of the game's layers is the engine at exactly the la
 or closed (overrun), and the crank angle is known at every sample: every loop is a whole number of engine cycles that
 starts at the same crank angle, which is what the game's phase alignment (EngineSound.AlignPhase) assumes.
 
-    python tools/esim_engine.py --build atv               # writes assets/morvehicles/sounds/engine/atv/ layers + start/stop
+    python tools/esim_engine.py --build atv               # writes assets/modernvehicles/sounds/engine/atv/ layers + start/stop
                                                            # (build atv first: dirtbike and enduro reuse its tone match)
     python tools/esim_engine.py --demo atv OUT.wav [IR..]  # a ride gesture per exhaust impulse response, to compare
     python tools/esim_engine.py --render atv SCHED OUT     # a raw render of a schedule (see tools/esim/esrender.cpp)
@@ -33,11 +33,11 @@ ESIM = os.path.join(HERE, "esim")
 EXE = os.path.join(ESIM, ".build", "render", "Release", "esrender.exe")
 LIB = os.path.join(ESIM, ".build", "engine-sim")      # the renderer's working folder: its es/ script library
 WORK = os.path.join(ESIM, ".work")
-OUT = os.path.join(HERE, "..", "assets", "morvehicles", "sounds", "engine")
+OUT = os.path.join(HERE, "..", "assets", "modernvehicles", "sounds", "engine")
 SR = 44100
 
 # ESIM_ENTITIES: another folder with the entity jsons (or just their engine blocks), to try things without touching them
-ENTITIES = os.environ.get("ESIM_ENTITIES") or os.path.join(HERE, "..", "assets", "morvehicles", "entities")
+ENTITIES = os.environ.get("ESIM_ENTITIES") or os.path.join(HERE, "..", "assets", "modernvehicles", "entities")
 
 # Per vehicle: the engine script and how the layers are made. idle, redline, stroke and the on / off layer rpm come
 # from the entity json's engine block (vehicle(name)), so the loops always match what the game asks for.
@@ -219,7 +219,7 @@ VEHICLES = {
 
 
 def vehicle_block(name):
-    """The engine block of assets/morvehicles/entities/<name>.json (idle, redline, stroke, on, off)."""
+    """The engine block of assets/modernvehicles/entities/<name>.json (idle, redline, stroke, on, off)."""
     import re
     txt = open(os.path.join(ENTITIES, name + ".json"), encoding="utf-8").read()
     blk = txt[txt.index("engine: {"):]

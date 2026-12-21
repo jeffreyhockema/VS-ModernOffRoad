@@ -2,7 +2,7 @@
 game will: T(x, y, z) Rx Ry Rz scale (p - 8) on the item's mesh. The other mod is only read.
 
     python tools/rack_preview.py --views hero,heror,rear,side --out x.png
-      --json rack.json    write the places (for attributes of assets/morvehicles/entities/tooltrailer.json)
+      --json rack.json    write the places (for attributes of assets/modernvehicles/entities/tooltrailer.json)
       --fit 1             which entry of every place's "fits" to draw (default 0; -1 = nothing; name=code picks by name,
                           e.g. "0,trimmer=game:scythe-*"; places without that entry stay empty)
       --only a,b          draw only these places          --boxes     show the click boxes

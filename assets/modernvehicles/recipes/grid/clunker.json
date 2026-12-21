@@ -1,0 +1,30 @@
+[
+	{
+		// Scrap: three copper plates, eight rusty gears, rope and a stick. No temporal gear. The leather color picks the paint job.
+		ingredientPattern: "_LS,PRP,GPG",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"S": { type: "item", code: "game:stick" },
+			"P": { type: "item", code: "game:metalplate-copper" },
+			"R": { type: "item", code: "game:rope" },
+			"G": { type: "item", code: "game:gear-rusty", quantity: 4 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:clunker-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "_LS,PRP,GPG",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"S": { type: "item", code: "game:stick" },
+			"P": { type: "item", code: "game:metalplate-copper" },
+			"R": { type: "item", code: "game:rope" },
+			"G": { type: "item", code: "game:gear-rusty", quantity: 4 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:clunker-red" }
+	}
+]

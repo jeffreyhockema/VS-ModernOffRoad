@@ -15,7 +15,7 @@ namespace DirtBike
     /// </summary>
     public static class SleeperPatches
     {
-        const string ClientId = "morvehicles.sleeper.client", ServerId = "morvehicles.sleeper.server";
+        const string ClientId = "modernvehicles.sleeper.client", ServerId = "modernvehicles.sleeper.server";
         static Harmony client, server;
 
         public static void Apply(ICoreAPI api)
@@ -26,7 +26,7 @@ namespace DirtBike
                 Type type = isClient ? typeof(ModSleeping) : typeof(EntityBehaviorBodyTemperature);
                 string name = isClient ? "FastTick" : "updateBodyTemperature";
                 var target = AccessTools.Method(type, name);
-                if (target == null) { api.Logger.Warning("[morvehicles] {0}.{1} not found: the sleeper trailer goes without it.", type.Name, name); return; }
+                if (target == null) { api.Logger.Warning("[modernvehicles] {0}.{1} not found: the sleeper trailer goes without it.", type.Name, name); return; }
                 if (isClient)
                 {
                     if (client != null) return;
@@ -42,7 +42,7 @@ namespace DirtBike
                     server = h;
                 }
             }
-            catch (Exception e) { api.Logger.Warning("[morvehicles] Sleeper trailer: {0}", e.Message); }
+            catch (Exception e) { api.Logger.Warning("[modernvehicles] Sleeper trailer: {0}", e.Message); }
         }
 
         public static void Remove(EnumAppSide side)

@@ -1,4 +1,4 @@
-# Modern Off-Road Vehicles: credits and third-party notices
+# Modern Vehicles: credits and third-party notices
 
 The mod's code is licensed under the GNU GPL v3.0 (`LICENSE`). Its content (models, textures, sounds, lang text,
 documentation and screenshots) is licensed under Creative Commons Attribution-ShareAlike 4.0 (`LICENSE-CONTENT`).
@@ -6,7 +6,7 @@ The third-party work below keeps its own licence.
 
 ## Engine sounds
 
-The petrol engines' loops, starts, stops and afterfire pops in `assets/morvehicles/sounds/engine/` are rendered with
+The petrol engines' loops, starts, stops and afterfire pops in `assets/modernvehicles/sounds/engine/` are rendered with
 [Engine Simulator](https://github.com/ange-yaghi/engine-sim) by AngeTheGreat (Ange Yaghi), including its exhaust
 impulse responses, under the MIT licence below. The pickup's V8 script (`tools/esim/engines/v8x5000.mr`) follows the
 layout of that project's example `07_gm_ls.mr`. The golf cart's electric drive (`tools/gen_electric.py`), the gear

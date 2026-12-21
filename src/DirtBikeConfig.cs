@@ -5,7 +5,7 @@ using ProtoBuf;
 namespace DirtBike
 {
     /// <summary>
-    /// Tunables, stored in ModConfig/morvehicles.json on the server and synced to every client
+    /// Tunables, stored in ModConfig/modernvehicles.json on the server and synced to every client
     /// (the controlling client runs the bike physics, so it must use the server's numbers).
     /// All speeds are in blocks per second, accelerations in blocks per second squared.
     ///
@@ -99,7 +99,7 @@ namespace DirtBike
 
         // ---- feel / presentation (client side)
         // These keys are the defaults the server syncs; every client may override them in its own
-        // ModConfig/morvehicles-client.json (see DirtBikeClientConfig). MaxLeanDegrees is also a physics value.
+        // ModConfig/modernvehicles-client.json (see DirtBikeClientConfig). MaxLeanDegrees is also a physics value.
         /// <summary>Master switch of the riding camera (false = vanilla camera while riding, as before 2.1).</summary>
         public bool ChaseCamera = true;
         /// <summary>Legacy (before 2.1: yaw follow rate, default 2.2). Only used when it was changed and CameraLag

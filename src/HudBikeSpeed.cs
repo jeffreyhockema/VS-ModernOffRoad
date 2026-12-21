@@ -35,7 +35,7 @@ namespace DirtBike
             if (kmh == shownSpeed && boosting == shownBoost) return;
             shownSpeed = kmh;
             shownBoost = boosting;
-            SingleComposer.GetDynamicText("speed").SetNewText(Lang.Get("morvehicles:hud-speed", kmh) + (boosting ? "  »" : ""));
+            SingleComposer.GetDynamicText("speed").SetNewText(Lang.Get("modernvehicles:hud-speed", kmh) + (boosting ? "  »" : ""));
         }
 
         /// <summary>0..1; below 0: no gauge.</summary>
@@ -48,7 +48,7 @@ namespace DirtBike
                 shownFuel = share;
                 SingleComposer.GetStatbar("fuel").SetValue(share * 100);
             }
-            if (dry && (!wasDry || vehicle != vehicleId)) capi.TriggerIngameError(this, "nofuel", Lang.Get(battery ? "morvehicles:fuel-emptypack" : "morvehicles:fuel-empty"));
+            if (dry && (!wasDry || vehicle != vehicleId)) capi.TriggerIngameError(this, "nofuel", Lang.Get(battery ? "modernvehicles:fuel-emptypack" : "modernvehicles:fuel-empty"));
             wasDry = dry;
             vehicle = vehicleId;
         }

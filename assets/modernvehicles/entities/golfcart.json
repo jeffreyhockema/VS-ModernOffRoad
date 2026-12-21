@@ -1,0 +1,116 @@
+{
+	code: "golfcart",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 420,
+	hitboxSize: { x: 1.2, y: 1.9 },
+	selectionBoxSize: { x: 2.8, y: 2.1 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Electric golf cart: slow, quiet, gentle, carries two and their luggage.
+		vehicle: {
+			scale: {
+				MaxSpeed: 0.415, BoostMaxSpeed: 0.357,
+				// a soft pull; slopes weigh half (motor torque), so it still crawls up a 1:1 block staircase
+				Acceleration: 0.5, BoostAcceleration: 0.42, SlopeGravityFactor: 0.45,
+				EnginePower: 0.45, BoostEnginePower: 0.35,
+				BrakeDeceleration: 0.5, ReverseMaxSpeed: 0.8, ReverseAcceleration: 0.6,
+				JumpMinVelocity: 0.55, JumpMaxVelocity: 0.43,
+				AirThrottleSpeed: 0.5, AirThrottleAcceleration: 0.5, AirControl: 0.6,
+				TurnRateLowSpeed: 0.75, TurnRateHighSpeed: 1.1, SteerResponsiveness: 0.75,
+				MaxSlipAngleDegrees: 0.4,
+				MomentumStepHeight: 0.5,
+				LipPop: 0.4, MaxRampLaunchVelocity: 0.5,
+				SuspensionFrequency: 0.75, SuspensionTravel: 0.8,
+				LeanResponse: 0.6
+			},
+			set: {
+				// four wheels: how far the front wheels turn (degrees), hold of the tyres, share of the drive in front
+				SteerLock: 38, CorneringStiffness: 240, DriveFront: 0,
+				WheelFront: 0.85, WheelRear: -0.8,
+				NoseOffset: 1.3, TailOffset: -1.3,
+				FootprintHalfWidth: 0.6,
+				// the roof: fits under a 2-high opening
+				ChassisHeight: 1.8, MinHeadroom: 1.6,
+				CgHeight: 0.3, WheelieMaxDegrees: 0,
+				LeanFactor: -0.16,
+				CrossSlopeTilt: 0.9,
+				MinGrip: 0.5
+			},
+			wheelRadius: 0.2625,
+			fuel: { metresPerPoint: 40 },
+			// tow ball (model px) and the largest trailer class it takes
+			tow: { x: 31.6, y: 6, class: 1 },
+			electric: true,
+			// a bit further back and higher than the bikes' camera: over the roof, never in it
+			camera: { distance: 0.4, height: 0.5, lookUp: 0.35, minDistance: 3.4 },
+			// the cargo basket behind the seat; box in model pixels
+			storage: { slots: 6, title: "modernvehicles:storage-golfcart", box: { x1: 19.9, y1: 7.5, z1: 1.8, x2: 30.1, y2: 17.4, z2: 14.2 } },
+			suspension: { front: 1.6, rear: 1.6 },
+			// electric motor and one reduction gear (tools/gen_electric.py): motor and gear whine that rises with speed over a
+			// soft tyre rumble, a fainter regen whine off the throttle, next to nothing at a standstill
+			engine: {
+				sounds: "modernvehicles:sounds/engine/golfcart/",
+				electric: true,
+				stroke: 2, idle: 160, redline: 4200, crossfade: 0.5,
+				on: [250, 420, 700, 1150, 1800, 2700, 3800],
+				off: [250, 420, 700, 1150, 1800, 2700, 3800],
+				xfadeOn: [-0.02, 0.02, 0.01, 0.01, 0.01, 0.00], xfadeOnRatio: [1.29, 1.28, 1.27, 1.24, 1.22, 1.18],
+				xfadeOff: [0.00, -0.01, -0.01, -0.03, 0.01, -0.00, -0.01], xfadeOffRatio: [2.51, 1.29, 1.28, 1.27, 1.24, 1.22, 1.18],
+				xfadeLoad: [-0.01, -0.02, 0.02, -0.02, 0.03, -0.01, -0.01], xfadeLoadRatio: [0.50, 0.50, 0.50, 0.50, 0.50, 0.50, 0.50],
+				gears: [1.06],
+				shiftTime: 0, popRate: 0, pops: 0, starts: 2, startTime: 0.6
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.5,
+					attributes: { riderPos: { x: 0.02, y: 0.1375, z: 0.33 }, animation: "sitidle2", withFpVariant: false }
+				},
+				{
+					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.5,
+					attributes: { riderPos: { x: 0.02, y: 0.1375, z: -0.33 }, animation: "sitidle2", withFpVariant: false }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/golfcart" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/golfcart-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "modernvehiclesphysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprl", animation: "susprl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprr", animation: "susprr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesphysics" },
+			{ code: "seatable" },
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

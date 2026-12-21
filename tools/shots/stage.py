@@ -28,7 +28,7 @@ class Cam:
     def place(s, code, f, r, face, dy="g"):
         """f forward, r right (blocks); face: 180 = towards the camera, 0 = away, 90 = to the right."""
         dx, dz = s.at(f, r)
-        return f"cmd /shot place morvehicles:{code} {dx:.2f} {dy} {dz:.2f} {(180 - (s.h + face)) % 360:.0f}"
+        return f"cmd /shot place modernvehicles:{code} {dx:.2f} {dy} {dz:.2f} {(180 - (s.h + face)) % 360:.0f}"
 G = "+Face=game:clothes-face-snow-goggles"
 WHO = dict(a="skin11 short liver merchant"+G, b="skin14 short-trimmed harvestgold herder"+G, c="skin6 messy eerieblack rider"+G, d="skin11 short liver hunter"+G, e="skin3 short liver arctic"+G)
 def ride(c, code, f, r, face, who, dy="g"):

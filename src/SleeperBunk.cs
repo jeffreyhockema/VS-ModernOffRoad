@@ -57,9 +57,9 @@ namespace DirtBike
             if (!(byEntity is EntityPlayer ep) || Occupied && Sleeper == byEntity) return;
             IPlayer player = Trailer.World.PlayerByUid(ep.PlayerUID);
             if (player == null || !Trailer.World.Claims.TryAccess(player, Trailer.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
-            string no = Occupied ? "morvehicles:bunk-occupied"
-                : bedFull ? "morvehicles:bunk-full"
-                : Trailer.Rolling ? "morvehicles:bunk-moving"
+            string no = Occupied ? "modernvehicles:bunk-occupied"
+                : bedFull ? "modernvehicles:bunk-full"
+                : Trailer.Rolling ? "modernvehicles:bunk-moving"
                 : Storm ? "cantsleep-tempstorm"
                 : ep.GetBehavior<EntityBehaviorTiredness>() is EntityBehaviorTiredness t && t.Tiredness <= MinTiredness ? "not-tired-enough"
                 : null;

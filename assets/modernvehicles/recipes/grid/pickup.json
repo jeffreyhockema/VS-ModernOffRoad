@@ -1,0 +1,28 @@
+[
+	{
+		// The biggest: twelve steel plates, two steel chains and four temporal gears. The leather color picks the paint job.
+		ingredientPattern: "SLS,SGS,CGC",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"S": { type: "item", code: "game:metalplate-steel", quantity: 3 },
+			"C": { type: "item", code: "game:metalchain-steel" },
+			"G": { type: "item", code: "game:gear-temporal", quantity: 2 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:pickup-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "SLS,SGS,CGC",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"S": { type: "item", code: "game:metalplate-steel", quantity: 3 },
+			"C": { type: "item", code: "game:metalchain-steel" },
+			"G": { type: "item", code: "game:gear-temporal", quantity: 2 }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:pickup-red" }
+	}
+]
