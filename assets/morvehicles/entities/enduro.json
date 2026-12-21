@@ -36,6 +36,7 @@
 				CgHeight: 0.5
 			},
 			wheelRadius: 0.4,
+			fuel: { tank: 15, per100km: 6.5, climb: 0.04, idle: 0.6 },
 			suspension: { front: 4, rear: 4 },
 			exhaust: { x: 29.3, y: 12.7, z: 3.4 },
 			// big four-stroke parallel twin, 270-degree crank (tools/esim/engines/twin890.mr, rendered by tools/esim_engine.py)

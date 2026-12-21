@@ -40,6 +40,7 @@
 				Sand: { grip: 1.05, drag: 0.4, sink: 0.04 }
 			},
 			wheelRadius: 0.375,
+			fuel: { tank: 38, per100km: 14, climb: 0.08, idle: 0.8 },
 			camera: { distance: 1.0, height: 0.45, lookUp: 0.3, minDistance: 3.4 },
 			suspension: { front: 3, rear: 3.5 },
 			lights: { color: "#ffe2b0" },

@@ -23,7 +23,7 @@ namespace DirtBike
     {
         const string TowKey = "dirtbikeTow";
         const string SleeperKey = "morvehiclesSleeper";
-        const int StorageBox = 1, BunkBox = 2;
+        const int StorageBox = 1, BunkBox = 2, BodyBox = 3;
         /// <summary>How far the ball may be from the coupler (blocks): parking a little off is fine, the trailer is pushed over.</summary>
         const double HitchReach = 3;
 
@@ -39,6 +39,8 @@ namespace DirtBike
         public TrailerSpec Spec { get; private set; } = new TrailerSpec();
         /// <summary>The bed; null on trailers without one.</summary>
         public SleeperBunk Bunk { get; private set; }
+        /// <summary>The tools on it; null on trailers without places for them.</summary>
+        public ToolRack Rack { get; private set; }
 
         public override bool IsCreature => true;
         public override bool ApplyGravity => false;
@@ -55,6 +57,7 @@ namespace DirtBike
             Spec = Profile.Trailer ?? Spec;
             storage = GetBehavior<EntityBehaviorVehicleStorage>();
             if (storage != null && storage.Spec == null) storage = null;
+            if (Profile.Rack != null) Rack = new ToolRack(this, Profile.Rack);
             if (Profile.Bunk != null)
             {
                 Bunk = new SleeperBunk(this, Profile.Bunk);
@@ -269,6 +272,7 @@ namespace DirtBike
         Entity IGroundVehicle.Body => this;
         bool IGroundVehicle.Simulated => Tow?.Physics?.LocallySimulated ?? false;
         bool IGroundVehicle.Driven => false;
+        bool IGroundVehicle.EngineRuns => false;
 
         public void WheelContact(int wheel, out double x, out double y, out double z, out bool grounded)
         {
@@ -373,6 +377,17 @@ namespace DirtBike
                 r.Test(b.Fwd0, b.Fwd1, b.Up0, b.Up1, b.Left0, b.Left1, BunkBox);
                 front = Math.Max(front, b.Fwd1); floor = Math.Min(floor, b.Up0);
             }
+            if (Rack != null)
+                for (int i = 0; i < Rack.Spec.Places.Length; i++)
+                {
+                    RackSpec.Place p = Rack.Spec.Places[i];
+                    r.Test(p.Fwd0, p.Fwd1, p.Up0, p.Up1, p.Left0, p.Left1, ToolRack.FirstBox + i);
+                }
+            if (Spec.Parks)
+            {
+                front = Spec.Length - 1.65;
+                r.Test(-Spec.Tail, front, 0.4, Spec.Height, -Spec.HalfWidth, Spec.HalfWidth, BodyBox);
+            }
             r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
             r.Test(front, Spec.Length + 0.15, 0, 0.85, -0.35, 0.35, 0);
             return r.Finish(this, ray, interesectionTester, ref intersectionDistance, ref selectionBoxIndex);
@@ -389,6 +404,8 @@ namespace DirtBike
             if (byEntity.Controls.ShiftKey && byEntity.MountedOn == null)
             {
                 if (Bunk != null && Bunk.Occupied) { VehiclePickup.Error(byEntity, "bunk", "morvehicles:bunk-occupied"); return; }
+                if (Spec.Parks && World.Side == EnumAppSide.Server && TravelPark.HasCargo(this)) { VehiclePickup.Error(byEntity, "travel", "morvehicles:pickup-travelfull"); return; }
+                if (Rack != null && World.Side == EnumAppSide.Server && !Rack.Empty) { VehiclePickup.Error(byEntity, "rack", "morvehicles:pickup-rackfull"); return; }
                 VehiclePickup.Try(this, byEntity, storage);
                 return;
             }
@@ -398,8 +415,33 @@ namespace DirtBike
                 if (World.Side == EnumAppSide.Server) Bunk.TrySleep(byEntity, storage != null && storage.BedFull);
                 return;
             }
+            int place = Rack?.PlaceOf(es) ?? -1;
+            if (place >= 0)
+            {
+                if (World.Side == EnumAppSide.Server && (byEntity as EntityPlayer)?.Player is Vintagestory.API.Server.IServerPlayer user) Rack.Use(user, itemslot, place);
+                return;
+            }
             if (storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox) storage.Use(byEntity);
-            else if (World.Side == EnumAppSide.Server) ToggleHitch(byEntity);
+            else if (World.Side != EnumAppSide.Server) return;
+            else if (Spec.Parks && TowId == 0 && es != null && es.Entity == this && es.SelectionBoxIndex == BodyBox) SetUp(byEntity);
+            else ToggleHitch(byEntity);
+        }
+
+        /// <summary>The travel trailer becomes a place to live in; the player hears why when there is no room for it here.</summary>
+        void SetUp(EntityAgent byEntity)
+        {
+            long now = World.ElapsedMilliseconds;
+            if (now - lastToggle < 600) return;
+            lastToggle = now;
+            if (!TravelPark.TryPark(this, byEntity, out string why)) VehiclePickup.Error(byEntity, "travel", why);
+        }
+
+        /// <summary>Server: hangs it on the nearest vehicle that is ready for it.</summary>
+        internal bool HitchNearest()
+        {
+            EntityDirtBike v = FindVehicle(out _);
+            if (v != null) Hitch(v);
+            return v != null;
         }
 
         void ToggleHitch(EntityAgent byEntity)
@@ -420,6 +462,7 @@ namespace DirtBike
                 if (TooFast(tow)) { VehiclePickup.Error(byEntity, "hitch", "morvehicles:hitch-moving"); return; }
                 Unhitch();
                 World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.8f);
+                if (Spec.Parks && !TravelPark.TryPark(this, byEntity, out string no)) VehiclePickup.Error(byEntity, "travel", no);
                 return;
             }
 
@@ -460,6 +503,12 @@ namespace DirtBike
             return best;
         }
 
+        public override void Die(EnumDespawnReason reason = EnumDespawnReason.Death, DamageSource damageSourceForDeath = null)
+        {
+            if (Alive && reason == EnumDespawnReason.Death && World.Side == EnumAppSide.Server) Rack?.DropAll();
+            base.Die(reason, damageSourceForDeath);
+        }
+
         public override bool ReceiveDamage(DamageSource damageSource, float damage) => false;
 
         public override bool CanCollect(Entity byEntity) => false;
@@ -468,9 +517,12 @@ namespace DirtBike
         {
             if (Bunk != null && player?.Entity?.MountedOn == Bunk)
                 return new WorldInteraction[] { new WorldInteraction { ActionLangCode = "morvehicles:interact-getup", HotKeyCode = "sneak", MouseButton = EnumMouseButton.None } };
+            int place = Rack?.PlaceOf(es) ?? -1;
+            if (place >= 0) return new WorldInteraction[] { Rack.Help(place) };
             bool bed = Bunk != null && es != null && es.SelectionBoxIndex == BunkBox;
+            bool body = Spec.Parks && TowId == 0 && es != null && es.SelectionBoxIndex == BodyBox;
             bool cargo = storage != null && es != null && es.SelectionBoxIndex == StorageBox;
-            string action = bed ? (WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? "morvehicles:interact-bedfull" : "morvehicles:interact-sleep") : cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
+            string action = body ? "morvehicles:interact-setup" : bed ? (WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? "morvehicles:interact-bedfull" : "morvehicles:interact-sleep") : cargo ? "morvehicles:interact-storage" : Tow != null ? "morvehicles:interact-unhitch" : "morvehicles:interact-hitch";
             return new WorldInteraction[]
             {
                 new WorldInteraction { ActionLangCode = action, MouseButton = EnumMouseButton.Right },

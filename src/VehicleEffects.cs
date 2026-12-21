@@ -99,6 +99,7 @@ namespace DirtBike
         static readonly int[] WaterDrops = { 0xC9DCE6, 0xDCE9F0, 0xB4CDDB, 0xEFF6FA };
         static readonly int[] SmokeGrey = { 0xC4C4C6, 0xB2B2B5, 0xD2D2D2 };
         static readonly int[] ExhaustGrey = { 0x7C7B7A, 0x8A8988, 0x6E6D6C };
+        static readonly int[] ExhaustOil = { 0x3A3835, 0x524F4B, 0x6A6762, 0x474440 };
         static readonly int[] ExhaustDark = { 0x2E2C2A, 0x3A3836, 0x242322 };
         static readonly int[] SparkOrange = { 0xFFC86A, 0xFFA63C, 0xFFE2A0 };
         static readonly int[] FlameOrange = { 0xFFB347, 0xFF8A2A, 0xFFD98A };
@@ -794,7 +795,7 @@ namespace DirtBike
 
         void EngineParticles(BikePose pose, float dt)
         {
-            bool now = bike.Driven;
+            bool now = bike.EngineRuns;
             if (riderKnown && now && !occupied) startBurst = 0.55f;  // the engine catches
             occupied = now;
             riderKnown = true;
@@ -813,7 +814,8 @@ namespace DirtBike
             bool cold = temperature < 4f;                            // the breath of the engine shows in the cold
 
             float rate = 4f + 12f * throttle + 8f * Clamp01(pose.EngineLoad) * throttle + (burst ? 34f : 0f) + (cold ? 6f : 0f);
-            int n = Take(ref exhaustAcc, rate, dt, 12);
+            bool dirty = vp.Smoke > 1;                               // a worn engine burns its oil: thick dark clouds that hang behind it
+            int n = Take(ref exhaustAcc, rate * vp.Smoke * (dirty ? 1.6f : 1f), dt, dirty ? 24 : 12);
             if (n > 0)
             {
                 float blow = 0.8f + 1.8f * throttle;
@@ -824,7 +826,18 @@ namespace DirtBike
                 exhaust.Grow = burst ? 2.6f : 1.5f + throttle;
                 exhaust.Life = 0.5f; exhaust.LifeAdd = burst ? 1f : 0.6f;
                 exhaust.Alpha = burst ? 105 : (int)(38 + 34 * throttle + (cold ? 25 : 0));
-                exhaust.Palette = burst ? ExhaustDark : cold ? White : ExhaustGrey;
+                exhaust.Palette = burst || dirty ? ExhaustDark : cold ? White : ExhaustGrey;
+                if (dirty)
+                {
+                    float thick = Math.Min(3f, vp.Smoke) - 1f;
+                    // (many small puffs that drift apart, not one block of soot)
+                    exhaust.Palette = ExhaustOil;
+                    exhaust.JitterH = 0.05f; exhaust.JitterV = 0.05f;
+                    exhaust.SpreadH = 0.3f; exhaust.SpreadV = 0.28f;
+                    exhaust.Grow = burst ? 1.7f : exhaust.Grow + 0.35f * thick;
+                    exhaust.Life += 0.45f * thick; exhaust.LifeAdd += 0.7f * thick;
+                    exhaust.Alpha = Math.Min(130, exhaust.Alpha + (int)(20 * thick));
+                }
                 exhaust.Emit(capi, n);
             }
 

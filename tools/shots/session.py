@@ -37,6 +37,7 @@ SHOTBOT_OUT = os.path.join(HERE, "shotbot", "out", "Mods", "shotbot")
 CLIENT_CFG = {"CameraFreeLookReturn": 60}
 VD = 320
 ZIP = None
+EXTRA = []   # --with: more mods for both sides
 
 
 def prepare_mods(mods, root):
@@ -45,12 +46,16 @@ def prepare_mods(mods, root):
     for old in glob.glob(os.path.join(mods, "morvehicles_*.zip")) + glob.glob(os.path.join(mods, "dirtbike_*.zip")):
         os.remove(old)
     shutil.copy(ZIP, mods)
+    for e in EXTRA:
+        shutil.copy(e, mods)
     shutil.rmtree(os.path.join(mods, "shotbot"), ignore_errors=True)
     shutil.copytree(SHOTBOT_OUT, os.path.join(mods, "shotbot"))
     smods = os.path.join(root, "servermods")
     shutil.rmtree(smods, ignore_errors=True)
     os.makedirs(smods)
     shutil.copy(ZIP, smods)
+    for e in EXTRA:
+        shutil.copy(e, smods)
     shutil.copytree(SHOTBOT_OUT, os.path.join(smods, "shotbot"))
     return smods
 
@@ -104,11 +109,14 @@ def main():
     ap.add_argument("--vd", type=int, default=VD)
     ap.add_argument("--zip", default=None)
     ap.add_argument("--playstyle", default="creativebuilding", help="e.g. surviveandbuild (then /gamemode creative)")
+    ap.add_argument("--with", dest="extra", action="append", default=[], help="another mod zip for both sides, e.g. outdoorpower_*.zip")
+    ap.add_argument("--option", action="append", default=[], help="a world option, e.g. morvStarterVehicle=atv")
     a = ap.parse_args()
+    EXTRA[:] = [os.path.abspath(e) for e in a.extra]
     VD = a.vd
     ZIP = os.path.abspath(a.zip) if a.zip else sorted(glob.glob(os.path.join(REPO, "bin", "Release", "morvehicles_*.zip")), key=os.path.getmtime)[-1]
     a.mods = os.path.join(ROOT, "clientmods")
-    a.world = {"worldType": "standard", "playStyle": a.playstyle}
+    a.world = {"worldType": "standard", "playStyle": a.playstyle, **dict(o.split("=", 1) for o in a.option)}
     inp, outp = os.path.join(ROOT, "in.txt"), os.path.join(ROOT, "out.txt")
     os.makedirs(ROOT, exist_ok=True)
     for f in (inp, outp):

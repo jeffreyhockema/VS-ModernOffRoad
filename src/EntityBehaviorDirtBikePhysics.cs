@@ -238,6 +238,12 @@ namespace DirtBike
                 input.Forward = c.Forward; input.Backward = c.Backward;
                 input.Left = c.Left; input.Right = c.Right;
                 input.Jump = c.Jump; input.Sprint = c.Sprint;
+                if (entity is EntityDirtBike v && v.Fuel?.Dry == true)
+                {
+                    // out of fuel: it rolls, steers and brakes, but nothing drives it
+                    input.Forward = input.Sprint = false;
+                    if (sim.Cur.Speed < 0.3f) input.Backward = false;
+                }
             }
             StepSim(dt, input);
             PushLocalRider();

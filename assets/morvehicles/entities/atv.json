@@ -34,6 +34,7 @@
 				MinGrip: 0.5
 			},
 			wheelRadius: 0.3,
+			fuel: { tank: 12, per100km: 8, climb: 0.05, idle: 0.6 },
 			// wheel travel each way from ride height, model px (the suspension animations use the same numbers)
 			suspension: { front: 3, rear: 3 },
 			// tow ball (model px) and the largest trailer class it takes

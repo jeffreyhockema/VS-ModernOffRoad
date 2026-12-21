@@ -121,6 +121,14 @@ ENGINES = {
 ENGINES["buggy"] = dict(
     ENGINES["atv"], seed=17,
     shift=dict(modes=((95, 0.06, 1.0), (240, 0.035, 0.9), (640, 0.016, 0.5), (1500, 0.007, 0.35)), second=0.035, noise=0.05))
+# the clunker's: worn dogs and a sloppy lever, a clunk with a rattle after it
+ENGINES["clunker"] = dict(
+    ENGINES["atv"], seed=23,
+    shift=dict(modes=((170, 0.035, 1.0), (460, 0.022, 0.8), (1250, 0.012, 0.6), (2300, 0.006, 0.4)), second=0.045, noise=0.07))
+# the pickup's: an automatic; clutches take over inside a heavy case under the floor, a soft low thud and no dogs
+ENGINES["pickup"] = dict(
+    ENGINES["atv"], seed=29,
+    shift=dict(modes=((70, 0.07, 1.0), (160, 0.04, 0.7), (420, 0.015, 0.3), (1100, 0.006, 0.1)), second=0.0, noise=0.015))
 
 
 # ====================================================================== filters

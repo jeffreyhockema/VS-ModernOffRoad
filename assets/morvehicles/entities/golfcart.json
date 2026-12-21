@@ -39,6 +39,7 @@
 				MinGrip: 0.5
 			},
 			wheelRadius: 0.2625,
+			fuel: { metresPerPoint: 40 },
 			// tow ball (model px) and the largest trailer class it takes
 			tow: { x: 31.6, y: 6, class: 1 },
 			electric: true,

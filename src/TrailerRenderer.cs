@@ -18,14 +18,15 @@ namespace DirtBike
         static readonly DirtBikeConfig defaultCfg = new DirtBikeConfig();
         DirtBikeConfig Cfg => modSys?.Config ?? defaultCfg;
 
-        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7, BedLoaded = 8, Hatch = 9;
-        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded", "bedloaded", "hatch");
+        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7, BedLoaded = 8, Hatch = 9, Ramp = 10;
+        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded", "bedloaded", "hatch", "ramp");
         readonly SuspensionMath susp = new SuspensionMath();
         readonly WheelGround wheelGround;
         readonly double[] ground = { double.NaN, double.NaN, double.NaN, double.NaN };
         VehicleEffects effects;
+        ToolRackRenderer rack;
         double wheelAngle;
-        float hatch;
+        float hatch, ramp;
         long frame = -10;
 
         public TrailerRenderer(Entity entity, ICoreClientAPI api) : base(entity, api)
@@ -107,6 +108,9 @@ namespace DirtBike
             joints.Set(BrakeOn, lamps != null && lamps.Brake ? 1 : 0);
             joints.Set(Parked, trailer.Tow == null ? 1 : 0);
             joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
+            // the ramp of the tool trailer lies on the ground while it stands on its own
+            ramp = GameMath.Clamp(ramp + (trailer.Tow == null && !trailer.Rolling ? dt : -dt) / 1.1f, 0f, 1f);
+            if (joints.Has(Ramp)) joints.Set(Ramp, ramp * ramp * (3 - 2 * ramp) * joints.Last(Ramp));
             if (!joints.Has(Hatch)) return;
             joints.Set(BedLoaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? 1 : 0);
             // up in a third of a second, gently at both ends
@@ -139,6 +143,7 @@ namespace DirtBike
             // who sits on the vehicle in front sees it relative to the seat, like the vehicle itself: rigid at the hitch
             DirtBikeRenderer.PlaceModel(trailer.Pose, entity, trailer.Tow, self, ModelMat, OriginPos);
             if (isShadowPass) DoRender3DAfterOIT(dt, true);
+            if (trailer.Rack != null) (rack ??= new ToolRackRenderer(capi, trailer.Rack)).Render(dt, isShadowPass, ModelMat, lightrgbs);
         }
 
         public override void Dispose()

@@ -36,7 +36,8 @@ WORK = os.path.join(ESIM, ".work")
 OUT = os.path.join(HERE, "..", "assets", "morvehicles", "sounds", "engine")
 SR = 44100
 
-ENTITIES = os.path.join(HERE, "..", "assets", "morvehicles", "entities")
+# ESIM_ENTITIES: another folder with the entity jsons (or just their engine blocks), to try things without touching them
+ENTITIES = os.environ.get("ESIM_ENTITIES") or os.path.join(HERE, "..", "assets", "morvehicles", "entities")
 
 # Per vehicle: the engine script and how the layers are made. idle, redline, stroke and the on / off layer rpm come
 # from the entity json's engine block (vehicle(name)), so the loops always match what the game asks for.
@@ -168,6 +169,51 @@ VEHICLES = {
         even_orders=dict(per_turn=2, n=6, strength=0.7, max_db=7.0),
         align_bands=((40, 330), (330, 660), (660, 1100)),   # its firing note climbs to 277 Hz: kept in one band
         align_load=True,
+    ),
+    "clunker": dict(
+        script="clunker350.mr", node="clunker350", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=5.0,
+        cycle_var=(0.14, 0.38), idle_var=0.75, low_var=(2000, 0.75),   # it never fires twice the same; at idle now and then hardly at all
+        idle_hunt=0.045,                            # ... and the idle speed sags after a weak cycle and jumps after a good one
+        levels=dict(on=(-9.5, 0.0), off_drop=(9.0, 6.5), idle=-15.0, limiter=-1.0, gain_db=1.0),
+        intake=dict(db=-13.0, band=(300, 1300), res=(1500, 1.5), top_db=3.0),   # an open bell mouth, no filter left
+        leak=dict(db=-32.0, band=(900, 4500)),      # gas chuffing out of the holes in the pipe
+        # tappets far too loose, a slapping piston, and a loose mudguard and heat shield that buzz along
+        mech=dict(valve=(-8.0, -17.0), valve_band=(1300, 4600), rot=-17.0, rot_band=(300, 1900), decay=(0.004, 0.010),
+                  gear_teeth=21, max_db=-6.0, lash=0.32e-3, rattle=0.8, rattle_band=(1700, 5200)),
+        eq="atv",
+        post_eq=((80, 160, -4), (160, 250, -2), (330, 800, 11), (1000, 1600, 6), (1800, 3000, 3), (3000, 5000, 1),
+                 (6000, 10000, -2)),
+        off_eq=((300, 600, -2), (1000, 5000, -2)),
+        align_load=True, start_peak=0.5,
+        # a kick starter: two or three swings that only make it cough, then it catches, nearly dies and picks itself up
+        start=dict(kind="kick", db=-5.0, length=2.8, coughs=(
+            ((0.33, -7.0, 0.8), (1.03, -1.0, 0.7), (1.17, -5.0, 0.8)),
+            ((1.20, -1.0, 0.7), (1.36, -4.0, 0.75)),
+            ((0.27, -8.0, 0.85), (0.88, -3.0, 0.75), (1.48, -1.0, 0.7))), variants=(
+            (None, ("0.30 start 0.10", "0.42 kill 0.0", "0.30 start 0.12", "0.36 kill 0.0", "0.34 start 0.25",
+                    "0.22 free 0.35", "0.36 850 0.0 ramp", "0.30 {idle} 0.2 ramp", "0.8 {idle} 0.0")),
+            (7, ("0.26 start 0.05", "0.50 kill 0.0", "0.36 start 0.25", "0.12 free 0.2", "0.34 kill 0.0", "0.34 start 0.25",
+                 "0.16 free 0.5", "0.34 {idle} 0.0 ramp", "0.98 {idle} 0.0")),
+            (13, ("0.24 start 0.05", "0.36 kill 0.0", "0.26 start 0.05", "0.34 kill 0.0", "0.26 start 0.08", "0.30 kill 0.0",
+                  "0.36 start 0.25", "0.20 free 0.45", "0.40 {idle} 0.0 ramp", "0.68 {idle} 0.0")))),
+    ),
+    "pickup": dict(
+        script="v8x5000.mr", node="v8x5000", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=4.0,
+        cycle_var=(0.05, 0.15), idle_var=1.0,
+        levels=dict(on=(-9.0, 0.0), off_drop=(9.5, 7.0), idle=-14.0, limiter=-1.0, gain_db=-0.5),
+        intake=dict(db=-15.0, band=(110, 520), res=(600, 1.5), top_db=3.0),     # one big airbox, long runners
+        # chain-driven overhead cams under a cover, all behind a firewall: only a fine tick is left
+        mech=dict(valve=(-25.0, -31.0), valve_band=(1100, 4200), rot=-29.0, rot_band=(180, 1200), decay=(0.004, 0.010),
+                  gear_teeth=36),
+        eq="atv",
+        # a sports exhaust: deep, a full growling middle, the finest rasp taken off
+        post_eq=((40, 90, 2), (120, 230, -2), (320, 800, 12), (900, 1600, 8), (1800, 3000, 8), (3000, 5000, 4),
+                 (6000, 10000, -3)),
+        # every half crank order on its own: at 2700 rpm the firing note itself (order 4) all but vanished from the loop,
+        # and the burble (orders 1.5, 2.5, 3.5 ...) came and went with it
+        even_orders=dict(per_turn=0.5, n=20, strength=0.75, max_db=12.0),
+        align_load=True,
+        starter=dict(ratio=15.0, bars=12, teeth=10), start_peak=0.45,
     ),
 }
 
@@ -355,9 +401,12 @@ def loops(v, **args):
     out, ink, mech = {}, {}, {}
     for k, (x, fr) in res.items():
         rpm = v["idle"] if k == "idle" else float(k.split("-")[1])
+        x = pipe_leak(v, x)
         vt, rot = mechanical_audio(v, fr, len(x), on=k.startswith("on-"))
         y, c, cut3 = hold_loop(v, x, fr, rpm, v["loop_s"] * (1.5 if k == "idle" else 1.0),
                                np.stack([intake_audio(v, fr, len(x)), vt, rot]))
+        if k == "idle" and v.get("idle_hunt"):
+            y, *cut3 = lumpy(y, c, v["idle_hunt"], y, *cut3)
         out[k] = (y, c, rpm)
         ink[k] = cut3[0]
         mech[k] = (cut3[1], cut3[2])
@@ -366,6 +415,7 @@ def loops(v, **args):
     cut = v.get("limiter_rev", v["rev_limit"])
     x, fr = render(v, ["0.6 start 0.2", f"1.6 {cut - 400} 1.0 ramp", "0.3 free 1.0", "2.6 free 1.0"],
                    **dict(args, rev_limit=cut))
+    x = pipe_leak(v, x)
     t0 = 0.6 + 1.6 + 0.6
     s, L, F = int(t0 * SR), int(1.5 * SR), int(0.04 * SR)
     y = _cut(x, s, L, F)
@@ -406,7 +456,42 @@ def intake_audio(v, fr, n):
     return signal.sosfilt(signal.butter(1, hi * 2.5, fs=SR, output="sos"), d)
 
 
-LASH = 0.15e-3   # m: valve clearance; the valve leaves / meets its seat where the cam's lift crosses it
+def pipe_leak(v, x):
+    """A pipe with holes in it (vehicle option `leak`): beside the pulse from its end, every blowdown hisses out of the
+    side. Noise in `leak.band` that follows the exhaust's own pressure pulses, so a weak cycle leaks less; `leak.db` re
+    the exhaust as rendered (before the tone match, which it goes through like the rest of the exhaust)."""
+    p = v.get("leak")
+    if not p:
+        return x
+    rng = np.random.default_rng(int(hashlib.sha1((v["name"] + "leak").encode()).hexdigest()[:8], 16))
+    e = np.abs(signal.sosfiltfilt(signal.butter(2, 500, fs=SR, output="sos"), x))
+    e = signal.lfilter([1 - np.exp(-1 / (0.002 * SR))], [1, -np.exp(-1 / (0.002 * SR))], e)
+    h = signal.sosfilt(signal.butter(2, p["band"], "band", fs=SR, output="sos"), rng.normal(0, 1, len(x)))
+    # e is a mean of |x|, about 0.8 of its RMS or less; both scale with x, so loops and one-shots leak alike
+    return x + 10 ** (p["db"] / 20) * h / np.std(h) * e * 1.25
+
+
+def lumpy(ref, cycles, depth, *ys):
+    """A worn engine's idle hunts (vehicle option `idle_hunt`): the dyno holds the crank at one speed, so its speed is put
+    in here. A cycle that burnt well (by the loudness of `ref`, the exhaust) kicks the crank on, a weak one lets it sag, and
+    the flywheel carries some of it into the next few. Each y is played through the same periodic change of speed: the
+    loop keeps its length, its cycles and its seam. depth: the speed's standard deviation (share)."""
+    from scipy.interpolate import CubicSpline
+    n = len(ref)
+    edge = np.linspace(0, n, cycles + 1)
+    e = np.array([_rms(ref[int(a):int(b)]) for a, b in zip(edge[:-1], edge[1:])])
+    d = e / e.mean() - 1
+    w = 0.55 ** np.arange(cycles)
+    s = np.fft.irfft(np.fft.rfft(d) * np.fft.rfft(w), cycles)          # circular: the last cycles lead into the first
+    s = np.clip((s - s.mean()) / (s.std() + 1e-12), -2.2, 2.2)
+    mid = np.append((np.arange(cycles) + 0.75) / cycles, 1 + 0.75 / cycles)   # felt after its power stroke
+    sp = 1 + depth * CubicSpline(mid, np.append(s, s[0]), bc_type="periodic")((np.arange(n) / n - mid[0]) % 1 + mid[0])
+    pos = np.concatenate([[0], np.cumsum(sp)])
+    pos = pos[:-1] * n / pos[-1]
+    return [CubicSpline(np.arange(n + 1), np.append(y, y[0]), bc_type="periodic")(pos) for y in ys]
+
+
+LASH = 0.15e-3   # m: valve clearance; the valve leaves / meets its seat where the cam's lift crosses it (mech.lash: its own)
 
 
 def _modal_ir(rng, band, decay, n_modes=5):
@@ -433,6 +518,7 @@ def mechanical_audio(v, fr, n, on=True):
     primary gears' mesh (`gear_teeth` per crank turn) and bearing rumble, in `mech.rot_band`. Returns (valvetrain,
     rotation), each at a fixed physical scale (so a start or a limiter bounce comes out as loud as the valves move)."""
     m = v["mech"]
+    lash = m.get("lash", LASH)
     va = fr["valves"][:n]
     ang = va[:, 0]
     rng = np.random.default_rng(int(hashlib.sha1((v["name"] + "mech").encode()).hexdigest()[:8], 16))
@@ -450,19 +536,37 @@ def mechanical_audio(v, fr, n, on=True):
         for j, L in enumerate((li, le)):
             vel = np.gradient(L) * SR
             acc = np.gradient(vel) * SR
-            up = (L > LASH).astype(int)
+            up = (L > lash).astype(int)
             closes = np.nonzero(np.diff(up) == -1)[0] + 1
             opens = np.nonzero(np.diff(up) == 1)[0] + 1
             imp[j][closes] += np.abs(vel[closes]) * ev.lognormal(0, 0.2, len(closes))
             imp[j][opens] += 0.45 * np.abs(vel[opens]) * ev.lognormal(0, 0.2, len(opens))
-            accn += np.sqrt(np.abs(acc)) * (L > LASH)
-        both = (li > LASH) & (le > LASH)        # overlap: the exhaust TDC; the firing TDC is a crank turn later
+            accn += np.sqrt(np.abs(acc)) * (L > lash)
+        both = (li > lash) & (le > lash)        # overlap: the exhaust TDC; the firing TDC is a crank turn later
         if both.any():
             a = ang[both] * (2 * np.pi / (4 * np.pi))
             tdc.append((np.angle(np.mean(np.exp(1j * a))) * 2 + 2 * np.pi) % (4 * np.pi))
     vt = signal.fftconvolve(imp[0], ir_in)[:n] + signal.fftconvolve(imp[1], ir_ex)[:n]
     hiss = signal.sosfilt(signal.butter(2, m["valve_band"], "band", fs=SR, output="sos"), rng.normal(0, 1, n))
     vt += 0.0025 * hiss * accn
+    if m.get("rattle"):
+        # loose sheet metal (mech.rattle: its RMS re the valvetrain's): each firing throws it up, it lands and bounces a few
+        # times, faster and weaker; now and then it stays quiet
+        rev0 = np.unwrap(ang, period=4 * np.pi)
+        hit = np.zeros(n)
+        for a0 in tdc:
+            for k0 in np.nonzero(np.diff(np.floor((rev0 - a0) / (4 * np.pi))) > 0)[0] + 1:
+                if ev.random() < 0.2:
+                    continue
+                t, gap, a = k0 + ev.uniform(0.002, 0.006) * SR, ev.uniform(0.007, 0.013) * SR, ev.lognormal(0, 0.35)
+                for _ in range(ev.integers(2, 6)):
+                    if t >= n:
+                        break
+                    hit[int(t)] += a
+                    t, gap, a = t + gap, gap * ev.uniform(0.55, 0.8), a * ev.uniform(0.45, 0.8)
+        tin = signal.fftconvolve(hit, _modal_ir(rng, m["rattle_band"], (0.006, 0.018), 7))[:n]
+        # against the valvetrain while the engine runs (a fixed share of the typical valve closing strike)
+        vt += m["rattle"] * tin * (_rms(vt) / (_rms(tin) + 1e-30))
     # rotation
     rev = np.unwrap(ang, period=4 * np.pi) / (2 * np.pi)       # crank turns
     slap = np.zeros(n)
@@ -947,6 +1051,34 @@ def off_curve(c, v, rpm):
 START_VARIANTS = ((None, 0.25), (7, 0.22), (13, 0.15))
 
 
+def kick_starter(v, fr, schedule, n):
+    """A kick starter instead of the electric one (vehicle option `start`: kind "kick"): for every swing of the schedule
+    (its `start` lines) the ratchet's pawl drops in, the kick gears whirr at the crank's speed, the lever hits its stop and
+    snaps back up on its spring. Unscaled, the swings' RMS 1."""
+    t = np.arange(n) / SR
+    rng = np.random.default_rng(int(hashlib.sha1((v["name"] + "kick").encode()).hexdigest()[:8], 16))
+    rev = np.cumsum(np.interp(t, fr["t"], fr["rpm"])) / 60 / SR
+    mesh = np.sin(2 * np.pi * 27 * rev) + 0.5 * np.sin(2 * np.pi * 54 * rev + 0.6) + 0.35 * np.sign(np.sin(2 * np.pi * 27 * rev))
+    mesh = signal.sosfilt(signal.butter(1, (150, 1500), "band", fs=SR, output="sos"), mesh)
+    grit = signal.sosfilt(signal.butter(2, (700, 3000), "band", fs=SR, output="sos"), rng.normal(0, 1, n))
+    whirr = mesh / np.std(mesh) + 0.7 * grit / np.std(grit) * (0.5 + 0.5 * np.abs(np.sin(np.pi * 27 * rev)))
+    y, swing, knocks, t0 = np.zeros(n), np.zeros(n, bool), np.zeros(n), 0.0
+    clack = np.zeros(n)
+    for ln in schedule:
+        p = ln.split()
+        d = float(p[0])
+        if p[1] == "start":
+            y += whirr * np.clip((t - t0) / 0.05, 0, 1) * np.clip((t0 + d - t) / 0.015, 0, 1)
+            swing |= (t >= t0) & (t < t0 + d)
+            for at, a, buf in ((t0 + 0.004, 0.45, clack), (t0 + d, 1.0, knocks), (t0 + d + rng.uniform(0.15, 0.2), 0.6, clack)):
+                if at < t[-1]:
+                    buf[int(at * SR)] += a * rng.uniform(0.85, 1.15)
+        t0 += d
+    y /= _rms(y[swing]) + 1e-12
+    return (y + 1.4 * signal.fftconvolve(knocks, _modal_ir(rng, (140, 1100), (0.008, 0.02), 5))[:n]
+            + 1.0 * signal.fftconvolve(clack, _modal_ir(rng, (900, 3200), (0.004, 0.012), 5))[:n])
+
+
 def build(name, out_dir=None, parts="both", write_assets=True, **override):
     """Renders and writes every layer, start, stop and pops for a vehicle. parts: "both" (shipped: exhaust, intake and
     mechanical), or "exhaust" / "intake" / "mech" alone at their levels in the full mix (for listening to each
@@ -1098,27 +1230,50 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
 
     def oneshot_parts(x, fr):
         """exhaust, intake and mechanical of a one-shot render, in the loops' unscaled units (the idle's mix)."""
+        x = pipe_leak(v, x)
         xi = intake_audio(v, fr, len(x)) * k_in
+        if v.get("start_peak"):        # the throttle plate jumps in the schedule: the inrush of air must not click
+            lim = float(np.percentile(np.abs(xi), 99.0))
+            xi = gs.softlimit(xi, lim, 0.6 * lim)
         vt, rot = mechanical_audio(v, fr, len(x), on=False)
         x = pipe_ring(v, x, loop=False)
         if tm:
             x = eq_oneshot(x, c, g_idle)
         return x, xi, vt * mfac["idle"][0] + rot * mfac["idle"][1]
     catches = []
-    for si, (seed, crack) in enumerate(START_VARIANTS):
-        x, fr = render(v, start_schedule(v, crack), **({} if seed is None else dict(seed=seed)))
+    own = v.get("start")
+    puffs = afterfire(v, c, g if tm else None)[POP_VARIANTS:2 * POP_VARIANTS] if own and own.get("coughs") else []
+    # own: its own starter and schedules (seconds in all: `length`, the json's startTime)
+    start_s = own["length"] if own else START_S
+    variants = ([(seed, [ln.format(idle=v["idle"]) for ln in sch]) for seed, sch in own["variants"]] if own
+                else [(seed, start_schedule(v, crack)) for seed, crack in START_VARIANTS])
+    for si, (seed, sched) in enumerate(variants):
+        x, fr = render(v, sched, **({} if seed is None else dict(seed=seed)))
         x, xi, xm = oneshot_parts(x, fr)
-        caught = fr["t"][np.argmax(fr["rpm"] > 0.8 * v["idle"])]
-        if fr["rpm"].max() < 0.8 * v["idle"] or caught > 1.0:
+        up = np.nonzero(np.diff((fr["rpm"] > 0.8 * v["idle"]).astype(int)) == 1)[0]
+        if not len(up) or (not own and fr["t"][up[0] + 1] > 1.0) or fr["rpm"][np.searchsorted(fr["t"], start_s) - 1] < 0.8 * v["idle"]:
             raise RuntimeError(f"the engine does not catch on the starter (max {fr['rpm'].max():.0f} rpm)")
+        caught = fr["t"][up[-1 if own else 0] + 1]
         catches.append(float(caught))
-        n = int(START_S * SR)
+        n = int(start_s * SR)
         ride = level_ride((x + xi + xm)[:n] * k_idle, idle_rms * 10 ** (START_OVER / 20), gain_only=True)  # from the
         eng = {"both": x + xi + xm, "exhaust": x, "intake": xi, "mech": xm}[parts][:n] * k_idle * ride  # full sound
-        mot = starter_motor(v, fr, caught, n) * idle_rms * 10 ** (STARTER_DB / 20)
+        mot = (kick_starter(v, fr, sched, n) if own and own.get("kind") == "kick" else starter_motor(v, fr, caught, n))
+        starter_db = (own or {}).get("db", STARTER_DB)
+        mot = mot * idle_rms * 10 ** (starter_db / 20)
         st = eng + (mot if parts == "both" else 0)
-        st *= np.clip((START_S - np.arange(n) / SR) / 0.35, 0, 1) ** 0.5
-        gs.write(os.path.join(d, "start.ogg" if si == 0 else f"start{si + 1}.ogg"), gs.softlimit(st * gain))
+        if puffs and parts in ("both", "exhaust"):
+            # a charge that lights without carrying the engine over: a dull double thud down the pipe (start.coughs: per
+            # variant (seconds, dB re the pop files, pitch))
+            for j, (at, db, pitch) in enumerate(own["coughs"][si]):
+                z = gs.lowpass(puffs[(si + j) % len(puffs)], 1800)
+                z = np.interp(np.arange(0, len(z) - 1, pitch), np.arange(len(z)), z)
+                i0 = int(at * SR)
+                z = z[:max(0, n - i0)]
+                st[i0:i0 + len(z)] += z * 10 ** (db / 20) / gain
+        st *= np.clip((start_s - np.arange(n) / SR) / 0.35, 0, 1) ** 0.5
+        gs.write(os.path.join(d, "start.ogg" if si == 0 else f"start{si + 1}.ogg"),
+                 gs.softlimit(st * gain, *((v["start_peak"], 0.7 * v["start_peak"]) if v.get("start_peak") else ())))
     caught = catches[0]
     pre = ["0.6 start 0.2", f"0.8 {v['idle']} {v['idle_throttle']} ramp", f"{SETTLE:.3f} {v['idle']} {v['idle_throttle']}"]
     x, fr = render(v, pre + ["1.6 kill 0.0"])
@@ -1127,7 +1282,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
     sp = {"both": x + xi + xm, "exhaust": x, "intake": xi, "mech": xm}[parts][s0:s0 + int(1.5 * SR)] * k_idle
     sp *= np.clip(np.arange(len(sp)) / (0.02 * SR), 0, 1)
     gs.write(os.path.join(d, "stop.ogg"), gs.softlimit(sp * gain))
-    print(f"  starts (catch at {', '.join(f'{x:.2f}' for x in catches)} s, starter motor {STARTER_DB:+.0f} dB re idle) "
+    print(f"  starts (catch at {', '.join(f'{x:.2f}' for x in catches)} s, starter {starter_db:+.0f} dB re idle) "
           f"/ stop rendered; gain {gain:.3g}")
     for i, z in enumerate(afterfire(v, c, g if tm else None)):
         gs.write(os.path.join(d, f"pop{i + 1}.ogg"), z * (0 if parts in ("intake", "mech") else 1))
@@ -1143,7 +1298,7 @@ def build(name, out_dir=None, parts="both", write_assets=True, **override):
             json.dump(dict(engine=v["script"], ir=v["ir"], levels=lv, cycle_var=v.get("cycle_var"), idle_var=v.get("idle_var"),
                            cycle_corr=v.get("cycle_corr", CYCLE_CORR), low_var=v.get("low_var"),
                            **({"off_var": v["off_var"]} if v.get("off_var") else {}),
-                           turbo=v.get("turbo"), **{k: v[k] for k in ("pipe", "even_orders") if v.get(k)},
+                           turbo=v.get("turbo"), **{k: v[k] for k in ("start_peak", "pipe", "even_orders", "leak", "idle_hunt", "start") if v.get(k)},
                            post_eq=v.get("post_eq"), off_eq=v.get("off_eq"), intake=v["intake"], intake_re_exhaust_db=rel,
                            intake_top_lift_db=top_lift, mech=mv, mech_re_exhaust_db=mech_db, start_catch_s=catches,
                            crossfade=rho, align_bands=ab,

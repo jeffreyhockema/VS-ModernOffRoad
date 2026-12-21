@@ -67,6 +67,11 @@ namespace DirtBike
             api.RegisterEntityBehaviorClass("morvehiclesphysics", typeof(EntityBehaviorDirtBikePhysics));
             api.RegisterEntityBehaviorClass(EntityBehaviorVehicleStorage.Code, typeof(EntityBehaviorVehicleStorage));
             api.RegisterItemClass("ItemDirtBike", typeof(ItemDirtBike));
+            api.RegisterBlockClass("MorvTravelShell", typeof(BlockTravelShell));
+            api.RegisterBlockClass("MorvTravelStove", typeof(BlockTravelStove));
+            api.RegisterBlockClass("MorvTravelLamp", typeof(BlockTravelLamp));
+            api.RegisterBlockEntityClass("MorvTravelShell", typeof(BlockEntityTravelShell));
+            api.RegisterBlockEntityClass("MorvTravelStove", typeof(BlockEntityTravelStove));
             api.RegisterMountable(DirtBikeSeat.MountableClassName, DirtBikeSeat.ResolveMountable);
             api.RegisterMountable(SleeperBunk.MountableClassName, SleeperBunk.Resolve);
             SleeperPatches.Apply(api);
@@ -127,6 +132,7 @@ namespace DirtBike
 
         public override void StartServerSide(ICoreServerAPI api)
         {
+            _ = new StarterVehicle(api);
             DirtBikeConfig cfg;
             bool writable = true;
             try
@@ -286,6 +292,9 @@ namespace DirtBike
                 speedometer ??= new HudBikeSpeed(capi);
                 if (!speedometer.IsOpened()) speedometer.TryOpen();
                 speedometer.SetSpeed(phys.Speed, phys.Boosting);
+                VehicleFuel fuel = ((EntityDirtBike)seat.Entity).Fuel;
+                bool counts = fuel != null && fuel.Active && capi.World.Player.WorldData.CurrentGameMode != EnumGameMode.Creative;
+                speedometer.SetFuel(counts ? fuel.Share : -1, counts && fuel.Dry, ((EntityDirtBike)seat.Entity).Profile.Fuel.Battery, seat.Entity.EntityId);
             }
             else if (speedometer != null && speedometer.IsOpened())
             {

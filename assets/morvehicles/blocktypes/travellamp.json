@@ -1,0 +1,29 @@
+{
+	// A small hanging lamp with a switch (right click).
+	code: "travellamp",
+	class: "MorvTravelLamp",
+	variantgroups: [ { code: "state", states: ["off", "on"] } ],
+	behaviors: [ { name: "UnstableFalling", properties: { attachableFaces: ["up"], fallSideways: false, ignorePlaceTest: false } } ],
+	attributes: { handbook: { groupBy: ["travellamp-*"] } },
+	shapeByType: {
+		"*-off": { base: "morvehicles:block/travel/lamp" },
+		"*-on": { base: "morvehicles:block/travel/lamp-lit" }
+	},
+	textures: { "furniture": { base: "morvehicles:block/travel/lamp" } },
+	creativeinventory: { "general": ["*-off"], "decorative": ["*-off"], "morvehicles": ["*-off"] },
+	drops: [ { type: "block", code: "travellamp-off" } ],
+	drawtype: "json",
+	blockmaterial: "Metal",
+	replaceable: 160,
+	resistance: 0.6,
+	lightAbsorption: 0,
+	lightHsvByType: { "*-on": [6, 4, 16] },
+	maxstacksize: 8,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionbox: null,
+	selectionbox: { x1: 0.27, y1: 0.56, z1: 0.27, x2: 0.73, y2: 1, z2: 0.73 },
+	sounds: { "place": "game:block/glass", "hit": "game:block/glass", "break": "game:block/glass" },
+	materialDensity: 700,
+	guitransform: { rotation: { x: -22.6, y: -45.3, z: 0 }, origin: { x: 0.5, y: 0.78, z: 0.5 }, scale: 2.2 }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using DirtBike.Sim;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -128,6 +129,12 @@ namespace DirtBike
         bool IGroundVehicle.Simulated => Physics?.LocallySimulated ?? false;
         bool IGroundVehicle.Driven => Rider != null;
 
+        /// <summary>Tank or battery pack (set up in Initialize).</summary>
+        public VehicleFuel Fuel { get; private set; }
+
+        /// <summary>Somebody drives and the tank is not empty.</summary>
+        public bool EngineRuns => Rider != null && Fuel?.Dry != true;
+
         // ---- trailer (0.600)
         EntityTrailer towed;
 
@@ -207,6 +214,7 @@ namespace DirtBike
             storage = GetBehavior<EntityBehaviorVehicleStorage>();
             if (storage != null && storage.Spec == null) storage = null;
             capi = api as ICoreClientAPI;
+            Fuel = new VehicleFuel(this);
             // Public delegate field, invoked by EntityBehaviorPlayerPhysics on the local player's mount after its tick
             // loop. Nothing in the engine assigns it for non-player entities (verified); never touch the player's.
             if (capi != null)
@@ -229,6 +237,7 @@ namespace DirtBike
             // removed under somebody (an admin's command, broken): off they get, or they would hang in the air as its rider
             if (despawn?.Reason is EnumDespawnReason.Removed or EnumDespawnReason.Death)
                 GetBehavior<EntityBehaviorDirtBikePhysics>()?.UnmountAll();
+            if (capi == null) Fuel?.Flush();
             PhysicsUpdateWatcher = null;
             Effects?.Dispose();
             Effects = null;
@@ -248,7 +257,11 @@ namespace DirtBike
             }
             // Server: the physics manager skips mounts driven by a live player (PhysicsManager: tickable is a
             // PhysicsBehaviorBase whose Controller is an alive EntityPlayer), so foliage breaking runs here.
-            else if (Physics != null && Physics.ControlledByLivePlayer) Physics.TickBreaking(dt);
+            else
+            {
+                if (Physics != null && Physics.ControlledByLivePlayer) Physics.TickBreaking(dt);
+                Fuel?.ServerTick(dt);
+            }
         }
 
         /// <summary>The rider in the controllable seat drives; physics hooks key off Seatable.Controller.</summary>
@@ -557,6 +570,12 @@ namespace DirtBike
                 TryPickup(byEntity);
                 return;
             }
+            // a can or a battery pack in the hand is for the vehicle, wherever one clicks it
+            if (mode == EnumInteractMode.Interact && byEntity.MountedOn?.Entity != this && Fuel != null && Fuel.Takes(itemslot?.Itemstack))
+            {
+                if (World.Side == EnumAppSide.Server && (byEntity as EntityPlayer)?.Player is IServerPlayer pourer) Fuel.Refuel(pourer, itemslot);
+                return;
+            }
             if (mode == EnumInteractMode.Interact && OnStorage(byEntity))
             {
                 storage.Use(byEntity);
@@ -569,6 +588,7 @@ namespace DirtBike
         void TryPickup(EntityAgent byEntity)
         {
             EntityTrailer behind = Towed;
+            Fuel?.Flush();
             if (VehiclePickup.Try(this, byEntity, storage)) behind?.Unhitch();
         }
 
@@ -580,8 +600,22 @@ namespace DirtBike
 
         public override bool CanCollect(Entity byEntity) => false;
 
+        public override string GetInfoText()
+        {
+            string fuel = Fuel?.Info;
+            if (fuel == null) return base.GetInfoText();
+            return new StringBuilder(base.GetInfoText()?.TrimEnd()).AppendLine().AppendLine(fuel).ToString().TrimStart();
+        }
+
         public override WorldInteraction[] GetInteractionHelp(IClientWorldAccessor world, EntitySelection es, IClientPlayer player)
         {
+            if (Fuel != null && Fuel.Takes(player?.InventoryManager?.ActiveHotbarSlot?.Itemstack))
+            {
+                return new WorldInteraction[]
+                {
+                    new WorldInteraction { ActionLangCode = Profile.Fuel.Battery ? "morvehicles:interact-pack" : "morvehicles:interact-refuel", MouseButton = EnumMouseButton.Right },
+                };
+            }
             if (storage != null && es != null && es.SelectionBoxIndex == StorageBox)
             {
                 return new WorldInteraction[]

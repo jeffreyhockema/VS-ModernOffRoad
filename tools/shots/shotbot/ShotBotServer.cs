@@ -96,6 +96,11 @@ public class ShotBotServerSystem : ModSystem
                 case "cargo": return Cargo(me, w);
                 case "hitch": return Hitch(me, w);
                 case "me": return Me(me, w);
+                case "fuel": return Fuel(me, w);
+                case "flat": return Flat(me, w);
+                case "box": return Box(me, w);
+                case "room": return RoomAt(me, w);
+                case "off": { bool was = (me as EntityAgent)?.TryUnmount() ?? false; return TextCommandResult.Success("off " + was); }
             }
         }
         catch (Exception e)
@@ -292,6 +297,59 @@ public class ShotBotServerSystem : ModSystem
         }
         foreach (Entity e in list) e.Die(EnumDespawnReason.Removed);
         return TextCommandResult.Success($"removed {list.Count}");
+    }
+
+    /// <summary>fuel litres [r]: sets the tank level (or pack charge) of the vehicles around.</summary>
+    TextCommandResult Fuel(Entity me, string[] w)
+    {
+        var all = Around(me, w, 2, e => IsVehicle(e) && !IsTrailer(e));
+        foreach (Entity e in all) if (Arg(w, 1, "?") != "?") e.WatchedAttributes.SetFloat("morvFuel", (float)D(w[1]));
+        return TextCommandResult.Success(string.Join("; ", all.Select(e => e.Code + " " + e.WatchedAttributes.GetFloat("morvFuel", -1).ToString("0.00", CultureInfo.InvariantCulture) + " " + e.WatchedAttributes.GetString("morvPack", ""))));
+    }
+
+    /// <summary>box [put code n | list]: puts a stack into (or lists) every container block within 8 blocks.</summary>
+    TextCommandResult Box(Entity me, string[] w)
+    {
+        BlockPos c = me.Pos.AsBlockPos;
+        var lines = new List<string>();
+        sapi.World.BlockAccessor.WalkBlocks(c.AddCopy(-8, -3, -8), c.AddCopy(8, 4, 8), (b, x, y, z) =>
+        {
+            if (b.EntityClass == null || sapi.World.BlockAccessor.GetBlockEntity(new BlockPos(x, y, z, c.dimension)) is not BlockEntityContainer be) return;
+            if (Arg(w, 1, "list") == "put")
+            {
+                var loc = new AssetLocation(w[2]);
+                CollectibleObject o = (CollectibleObject)sapi.World.GetItem(loc) ?? sapi.World.GetBlock(loc);
+                foreach (ItemSlot s in be.Inventory) if (s.Empty && s is not ItemSlotOutput) { s.Itemstack = new ItemStack(o, (int)D(Arg(w, 3, "1"))); s.MarkDirty(); break; }
+                be.MarkDirty(true);
+            }
+            lines.Add($"{b.Code.Path} @{x - c.X},{y - c.Y},{z - c.Z}: " + string.Join(",", be.Inventory.Where(s => !s.Empty).Select(s => s.StackSize + "x" + s.Itemstack.Collectible.Code.Path)));
+        });
+        return TextCommandResult.Success(string.Join("\n", lines));
+    }
+
+    /// <summary>room: what the game thinks of the room the player is in.</summary>
+    TextCommandResult RoomAt(Entity me, string[] w)
+    {
+        Room r = sapi.ModLoader.GetModSystem<RoomRegistry>().GetRoomForPosition(me.Pos.AsBlockPos);
+        return TextCommandResult.Success(r == null ? "no room" : $"exits {r.ExitCount} cooling {r.CoolingWallCount} noncooling {r.NonCoolingWallCount} skylight {r.SkylightCount}/{r.NonSkylightCount} size {r.Location.SizeX}x{r.Location.SizeY}x{r.Location.SizeZ}");
+    }
+
+    /// <summary>flat [r] [block]: a level place around the player, at the height of their feet, with nothing on it.</summary>
+    TextCommandResult Flat(Entity me, string[] w)
+    {
+        int r = (int)D(Arg(w, 1, "14"));
+        Block ground = sapi.World.GetBlock(new AssetLocation(Arg(w, 2, "game:soil-medium-normal")));
+        IBulkBlockAccessor ba = sapi.World.GetBlockAccessorBulkUpdate(true, true);
+        BlockPos c = me.Pos.AsBlockPos;
+        var pos = new BlockPos(0, 0, 0, c.dimension);
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = -3; y <= 14; y++)
+        {
+            pos.Set(c.X + x, c.Y + y, c.Z + z);
+            ba.SetBlock(0, pos, BlockLayersAccess.Fluid);
+            ba.SetBlock(y < 0 ? ground.Id : 0, pos);
+        }
+        ba.Commit();
+        return TextCommandResult.Success("flat " + r + " at " + c);
     }
 
     TextCommandResult Mow(Entity me, string[] w)

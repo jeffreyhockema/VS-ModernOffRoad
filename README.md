@@ -2,9 +2,11 @@
 
 (Called *Dirt Bike*, with the mod id `dirtbike`, up to 0.500. It is now `morvehicles`; see [Updating from Dirt Bike](#updating-from-dirt-bike-0500-and-older).)
 
-Rideable off-road vehicles built for covering big distances fast, with forgiving arcade physics: a dirt bike, a big
-enduro (adventure bike), a sport ATV (quad), a dune buggy, a turbocharged sport UTV (side-by-side), a utility UTV for
-hauling, a snowmobile and, for the slow days, an electric golf cart. Three trailers hitch up behind them: two for extra storage, one to sleep in.
+Rideable off-road vehicles built for covering big distances fast, with forgiving arcade physics: a worn-out starter
+bike, a dirt bike, a big enduro (adventure bike), a sport ATV (quad), a dune buggy, a turbocharged sport UTV
+(side-by-side), a utility UTV for hauling, a snowmobile, a crew cab pickup for five and, for the slow days, an electric
+golf cart. Five trailers hitch up behind them: two for extra storage, a rolling tool rack, a small one to sleep in, and a
+full-size travel trailer that you walk into, with a door, a stove and two beds.
 They ride blocky terrain like smooth dirt on long-travel suspension,
 carry momentum up 2 and 3 block steps, hang in the air off real ramps, feel hills and different surfaces, slide when
 they run out of grip, ford shallow water and skim short stretches of deep water at boost speed, plow through foliage,
@@ -15,22 +17,27 @@ and shrug off crashes.
 **The vehicles**
 | | Top speed / boost (blocks/s) | Seats | Storage | Tows | Character |
 |---|---|---|---|---|---|
+| Clunker | 25 / 38 | rider + passenger | none | – | the starter bike: rust, tape and a lot of smoke; a little slower than the dirt bike; slips through 1-block gaps |
 | Dirt Bike | 28 / 44 | rider + passenger | none | – | light, the best jumper; slips through 1-block gaps |
 | Enduro | 35 / 53 | rider + passenger | none | – | heavy and planted at speed, lower jumps (about 2.8 blocks full jump), levels out quickly in the air; slips through 1-block gaps |
-| Sport ATV | 27 / 42 | rider only | none | utility and sleeper trailer | no lean (the body rolls a little outwards and follows side slopes), the rear steps out in hard turns, keeps some grip on ice |
-| Dune Buggy | 29 / 45 | 2, side by side | none | utility and sleeper trailer | light with a loose tail; hardly sinks into sand, where nothing else keeps up with it |
-| Sport UTV | 31 / 48 | 2, side by side | tool locker, 6 slots | all trailers | the fastest on four wheels: heavy and planted, long suspension, big flat jumps (about 3.8 blocks full jump), power slides, climbs 1.5-block steps at a crawl |
-| Utility UTV | 20 / 29 | 2, side by side | bed, 24 slots | all trailers | the workhorse: strong and sure-footed, hills and trailers slow it the least, only low jumps |
-| Snowmobile | 34 / 53 on snow, about 21 at most on soil | rider + passenger | none | utility and sleeper trailer | skis and a driven track: the fastest of them all on snow, bites on ice, grinds along slowly on bare ground |
-| Golf Cart | 11 / 15 | 2, side by side | basket, 6 slots | utility and sleeper trailer | quiet and electric, pulls away softly, only small hops; climbs every 1-block step, no momentum climbing |
+| Sport ATV | 27 / 42 | rider only | none | light trailers | no lean (the body rolls a little outwards and follows side slopes), the rear steps out in hard turns, keeps some grip on ice |
+| Dune Buggy | 29 / 45 | 2, side by side | none | light trailers | light with a loose tail; hardly sinks into sand, where nothing else keeps up with it |
+| Sport UTV | 31 / 48 | 2, side by side | tool locker, 6 slots | light and cargo trailers | the fastest on four wheels: heavy and planted, long suspension, big flat jumps (about 3.8 blocks full jump), power slides, climbs 1.5-block steps at a crawl |
+| Utility UTV | 20 / 29 | 2, side by side | bed, 24 slots | light and cargo trailers | the workhorse: strong and sure-footed, hills and trailers slow it the least, only low jumps |
+| Snowmobile | 34 / 53 on snow, about 21 at most on soil | rider + passenger | none | light trailers | skis and a driven track: the fastest of them all on snow, bites on ice, grinds along slowly on bare ground |
+| Golf Cart | 11 / 15 | 2, side by side | basket, 6 slots | light trailers | quiet and electric, pulls away softly, only small hops; climbs every 1-block step, no momentum climbing |
+| Pickup | 27 / 40 | 5, in a crew cab | bed, 32 slots | everything, and the only one for the travel trailer | long, heavy and unhurried, hills hardly slow it, a small hop at most |
 
-Everything but the two bikes is too wide for 1-block gaps; the buggy, both UTVs and the golf cart need 2 blocks of width and height.
+The light trailers are the utility, the tool and the sleeper trailer.
+
+Everything but the bikes is too wide for 1-block gaps; the buggy, both UTVs and the golf cart need 2 blocks of width and height, the pickup 3.
 
 The other vehicles scale the server's config: a server that makes the dirt bike faster makes them faster in the same
 proportion. Their own differences live in `attributes.vehicle` of `assets/morvehicles/entities/<vehicle>.json`.
 
 **Getting one**
-- Creative: open the "Modern Off-Road Vehicles" tab, or search "Dirt Bike", "Enduro", "Sport ATV", "Dune Buggy", "Sport UTV", "Utility UTV", "Snowmobile", "Golf Cart" or "Trailer" (six colors each).
+- You start with one: the first time a player enters the world, a Clunker is parked next to them. The world options (below) change the vehicle or switch this off.
+- Creative: open the "Modern Off-Road Vehicles" tab, or search for a vehicle's name or "Trailer" (six colors each).
 - Survival (3×3 grid). In every recipe the leather (normal) color picks the paint, and plain leather gives red:
   ```
   Dirt Bike         Enduro            Sport ATV         Snowmobile
@@ -48,17 +55,40 @@ proportion. Their own differences live in `attributes.vehicle` of `assets/morveh
   W  W  W           2W 2W 2W          2W B  2W
   N  M  N           N  P  N           N  2W N
 
+  Clunker           Pickup            Tool Trailer      Travel Trailer
+  .  L  I           3S L  3S          P  L  P           4P L  4P
+  O  R  O           3S 2G 3S          W  W  W           B  H  B
+  4Y O  4Y          C  2G C           N  P  N           N  8W N
+
   L = leather   G = temporal gear   P = iron plate   S = steel plate   C = steel chain   W = planks (any wood)
-  M = copper, bronze or iron plate   N = copper, bronze or iron nails and strips   B = wooden bed   2S, 2W = two in the slot
+  M = copper, bronze or iron plate   N = copper, bronze or iron nails and strips   B = wooden bed   H = chest
+  O = copper plate   Y = rusty gear   R = rope   I = stick   2S, 3S, 4P, ... = that many in the slot
   ```
+- The furniture of the travel trailer (stove, bed, cupboards, bench, table, lamps) can be crafted on its own too; the handbook has the recipes.
+
+**World options**
+
+The world creation screen (Customize) has a tab "Off-Road Vehicles":
+
+| Option | Default | What it does |
+|---|---|---|
+| Starter vehicle | on | Every player who enters the world for the first time finds a vehicle parked next to them, with some fuel in the tank |
+| Vehicle to start with | Clunker | Any of the ten vehicles |
+| Fuel | on | Vehicles need petrol, the golf cart a battery pack. Only with [Modern Power Tools](#fuel); without that mod everything runs for free |
+| Fuel consumption | Realistic | 2, 5, 10 or 20 times as much for a tighter game |
+
+In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse`, `morvStarter`, `morvStarterVehicle`), then restart it. Players who were there before get no starter vehicle.
 
 **Using it**
 | Action | Control |
 |---|---|
 | Place | Right-click a block with the bike item (it faces where you look) |
-| Ride | Right-click the vehicle. The first one in drives; a second player can hop on the back of the bikes and the snowmobile, or into the passenger seat of the buggy, the UTVs and the golf cart |
-| Open the storage | Right-click the bed (utility UTV), the locker behind the seats (sport UTV), the basket (golf cart) or a trailer's box, standing next to it. Right-click again or walk away to close it |
+| Ride | Right-click the vehicle. The first one in drives; a second player can hop on the back of the bikes and the snowmobile, or into a passenger seat of the buggy, the UTVs, the golf cart and the pickup |
+| Fill up | Right-click the vehicle with a can of petrol in hand; the golf cart with a battery pack (see [Fuel](#fuel)) |
+| Open the storage | Right-click the bed (utility UTV, pickup), the locker behind the seats (sport UTV), the basket (golf cart) or a trailer's box, standing next to it. Right-click again or walk away to close it |
 | Hitch / unhitch a trailer | Back the vehicle up to the trailer (tow ball within 3 blocks of the drawbar), stop, and right-click the drawbar |
+| Tool trailer | Right-click a place on the rack with a tool to hang it up, with an empty hand to take it |
+| Travel trailer | Unhitch it on level ground and it sets itself up; right-click its side if it stands loose. Right-click the drawbar to pack up and hitch (see [Travel trailer](#travel-trailer)) |
 | Sleep in the sleeper trailer | Right-click its cabin while it stands still and the bed is clear. Sneak gets you up |
 | Throttle / brake, then reverse | W / S |
 | Steer | A / D |
@@ -97,19 +127,53 @@ proportion. Their own differences live in `attributes.vehicle` of `assets/morveh
 - The camera and rider follow a calmer line than the bike, so you see the bike work under you while the view stays steady.
 
 **Storage**
-- The utility UTV's bed (24 slots), the sport UTV's tool locker (6), the golf cart's basket (6) and the trailers (16, 40, and 12 + 3 in the sleeper) work like a chest: several players can look into one at once, food spoils as fast as it would in a chest standing there, and land claims apply (the same right as for opening a chest).
+- The utility UTV's bed (24 slots), the sport UTV's tool locker (6), the golf cart's basket (6), the pickup's bed (32) and the trailers (utility 16, cargo 40, tool 12, sleeper 12 + 3) work like a chest: several players can look into one at once, food spoils as fast as it would in a chest standing there, and land claims apply (the same right as for opening a chest).
 - It also opens while somebody drives or sits in the vehicle, as long as you stand within reach. Drive off and it closes.
 - The contents stay with the vehicle or trailer through chunk unloads and restarts. One with something in it cannot be picked up.
 - Sport UTVs from before 0.600 had 16 slots. Whatever is still in the last ten stays there until you take it out.
 
 **Trailers**
-- The **utility trailer** (16 slots) fits every vehicle with a tow ball: sport ATV, golf cart, dune buggy, snowmobile and both UTVs. The **sleeper trailer** fits them too. The **cargo trailer** (40 slots) is too heavy for anything but the two UTVs. The two bikes cannot tow.
+- The **utility trailer** (16 slots) fits every vehicle with a tow ball: sport ATV, golf cart, dune buggy, snowmobile, both UTVs and the pickup. The **tool trailer** and the **sleeper trailer** fit them too. The **cargo trailer** (40 slots) is too heavy for anything but the two UTVs and the pickup, and only the pickup pulls the **travel trailer**. The bikes cannot tow.
 - A trailer follows the tow ball over the ground on its own wheels, folds in corners and straightens out again. Reversing is easy on purpose: it lines up behind the vehicle instead of jackknifing.
-- Towing costs some top speed (8 % with the utility trailer, 10 % with the sleeper, 15 % with the cargo trailer), power on climbs and jump height. The chase camera moves back a little so you can see it.
+- Towing costs some top speed (8 % with the utility trailer, 10 % with the tool trailer and the sleeper, 15 % with the cargo trailer, 22 % with the travel trailer), power on climbs and jump height. The chase camera moves back a little so you can see it.
 - One trailer per vehicle. It stays hitched when you get off, and through chunk unloads and restarts. Picking up the vehicle unhitches it.
 - An unhitched trailer rests on its stand and stays where you leave it.
+- The **tool trailer** is a rolling rack: 18 brackets and cradles, one for every tool of Modern Power Tools with its cans and battery packs. Most of them hold an ordinary axe, saw, shovel, pickaxe, scythe or hammer as well, so it is useful without that mod. What hangs on it can be seen. The drawers in front have 12 slots.
 - The **sleeper trailer** is a small teardrop camper with a bed for one. The rear hatch opens 12 slots of storage, and below them three more on the bed itself. Use those on the road; while anything is in them nobody can sleep there, and while somebody sleeps nothing can be put on the bed.
 - It sleeps like a wooden bed (you have to be tired, and in multiplayer the night only passes when everybody sleeps). Inside you stay dry and warm in any weather, but it does not keep monsters away. It has to stand still, hitched or not: if somebody drives off with it, you are put out beside it.
+
+### Travel trailer
+
+A full-size trailer in polished aluminium with a room inside. On the road it is one long vehicle behind the pickup; parked, it turns into real blocks, so everything in it works as it does in a house.
+
+- **Setting up.** Unhitch it on level ground, or right-click its side when it stands loose. It needs a place 5 blocks wide, 11 long and 4 high, and lines itself up with the block grid. If something is in the way it says what.
+- **Inside.** A dinette, a stove, a counter with cupboards, an icebox, a pantry, drawers and two beds under warm lamps. The door closes, and the inside counts as a closed room, dry and warm. The stove works like a firepit: Shift + right-click puts firewood in and lights it with a torch.
+- **Make it yours.** The furniture can be moved or taken out, and your own blocks can go in; all of it travels along, with everything in the cupboards. The shell itself cannot be broken.
+- **Packing up.** Back the pickup up to the drawbar and right-click the drawbar. Nobody can be inside; there is no riding along in the back.
+- It can be picked up as an item only when packed up and with nothing in its cupboards.
+
+### Fuel
+
+With the mod **Modern Power Tools** installed, vehicles burn its petrol and the golf cart runs on its battery packs. Without it (or with the option off) everything runs for free, as before. Players in creative mode never need fuel.
+
+- Right-click a vehicle with a fuel can or jerrycan in hand to fill it up. The golf cart takes a battery pack and hands you the old one; charge packs as that mod does.
+- Look at a vehicle to see what is in the tank; while you drive there is a gauge next to the speedometer. Out of fuel, a vehicle still rolls, steers and brakes, but nothing more.
+- Starter vehicles come with a tank about 40 % full, crafted ones with 25 %, a crafted golf cart without a pack. Vehicles from older worlds are full.
+
+| | Tank | About per 100 km on good ground |
+|---|---|---|
+| Clunker | 6 L | 5 L |
+| Dirt Bike | 8 L | 4.5 L |
+| Enduro | 15 L | 6.5 L |
+| Sport ATV | 12 L | 8 L |
+| Dune Buggy | 38 L | 14 L |
+| Sport UTV | 35 L | 20 L |
+| Utility UTV | 35 L | 13 L |
+| Snowmobile | 40 L | 13 L |
+| Pickup | 100 L | 16 L |
+| Golf Cart | battery pack | small pack 16 km, large pack 40 km |
+
+Sand, mud, climbs, boost and a trailer cost more. `FuelUse` in `morvehicles.json` multiplies the consumption for the whole server (0 = no fuel needed), on top of the world option.
 
 **Foliage**
 What the bike pushes through depends on what it is. `RideThroughLeaves` must be on (off gives vanilla leaf walls again).
@@ -137,7 +201,7 @@ Breaking is decided by the server, respects land claims, and is rate limited (ab
 - The bike leans into turns, pitches with slopes and jumps, and dips on landings.
 - Wheels spin with speed, the handlebars or steering wheel turn with your steering, and the suspension works: forks, swingarms, A-arms and shocks follow each wheel over the ground.
 - Headlights come on by themselves when a driven vehicle is in the dark and light the ground ahead; the brake light glows while braking. `DynamicLights` turns the light they throw off (the lamps still glow).
-- Layered engine sound for each vehicle (a 250 cc four-stroke motocross single, an 890 cc 270° parallel twin, a 450 cc four-stroke single, the buggy's air-cooled 1600 cc flat four, the sport UTV's turbocharged 1000 cc twin with its belt drive and blow-off, the utility UTV's 900 cc three-cylinder diesel, the snowmobile's 850 cc two-stroke twin; the golf cart has an electric motor whine instead). Each one has idle, on-throttle and off-throttle loops recorded at several rpm, a real sequential gearbox (revs out, cuts power and drops on each upshift, blips on downshifts), the rev limiter bouncing in the air, an electric start (the starter motor labouring on each compression, the catch, settling to idle), the engine dying when you get off, gear-change clunks, afterfire pops when you shut the throttle, and Doppler on bikes that pass you. The engines (exhaust and intake) and their afterfire pops are rendered with Engine Simulator, a physical engine simulation (`tools/esim_engine.py`); the gear change and starter motor are synthesised. You can listen to example laps in `docs/sound-previews/`.
+- Layered engine sound for each vehicle (a 250 cc four-stroke motocross single, an 890 cc 270° parallel twin, a 450 cc four-stroke single, the buggy's air-cooled 1600 cc flat four, the sport UTV's turbocharged 1000 cc twin with its belt drive and blow-off, the utility UTV's 900 cc three-cylinder diesel, the snowmobile's 850 cc two-stroke twin, the pickup's five-litre V8, the clunker's worn 350 cc single with its leaking pipe and kick starter; the golf cart has an electric motor whine instead). Each one has idle, on-throttle and off-throttle loops recorded at several rpm, a real sequential gearbox (revs out, cuts power and drops on each upshift, blips on downshifts), the rev limiter bouncing in the air, an electric start (the starter motor labouring on each compression, the catch, settling to idle), the engine dying when you get off, gear-change clunks, afterfire pops when you shut the throttle, and Doppler on bikes that pass you. The engines (exhaust and intake) and their afterfire pops are rendered with Engine Simulator, a physical engine simulation (`tools/esim_engine.py`); the gear change and starter motor are synthesised. You can listen to example laps in `docs/sound-previews/`.
 - Dust trail (roost on loose ground), tyre tracks, water spray, exhaust puffs and landing thumps, with camera shake on big landings.
 - Chase camera and a km/h speedometer.
 
@@ -233,6 +297,7 @@ the material differences down. Setting `SlopeGravityFactor` to `0` makes hills n
 | `Particles`, `CameraShake`, `ShowSpeedometer` | true | Presentation settings |
 | `EffectsLevel` | 1 | Amount of dust, dirt, spray and exhaust: 0 light, 1 normal, 2 rich (on top of the game's particle setting) |
 | `TyreTracks` | true | Tyre tracks on soft ground, rubber marks on hard ground |
+| `FuelUse` | 1 | Fuel consumption times this (only with Modern Power Tools; 0 = no fuel needed) |
 | `DynamicLights` | true | Headlights throw light on the world (off: the lamps only glow) |
 
 Removed in 2.2.1 (unused; old files that still contain `SnapDownDistance`, `RampLaunchFactor` or `AllowWaterRiding` load fine and lose them on the next save).
@@ -249,7 +314,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.600.0-pre.2.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.700.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -331,7 +396,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status: 80 of the 82 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all eight vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status: 80 of the 82 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 
@@ -346,6 +411,13 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.1**: a bike to start with, fuel, a pickup and a trailer to live in.
+  - **Clunker**: a rusty, smoking scrambler held together with tape, and still fast (25 / 38 blocks/s). Every new player finds one parked next to them.
+  - **World options**: a tab "Off-Road Vehicles" on the world creation screen, for the starter vehicle, fuel and fuel consumption.
+  - **Fuel**, only together with **Modern Power Tools**: vehicles burn its petrol, the golf cart runs on its battery packs. Without that mod nothing changes. To keep riding for free with it: `/worldconfig morvFuel false`, then restart the world.
+  - **Pickup** (27 / 40): a modern crew cab with five seats and a 32-slot bed. It tows everything.
+  - **Travel trailer**: polished aluminium outside, warm wood inside. Unhitch it on level ground and it becomes real blocks: walk in, close the door, cook, sleep, rearrange the furniture. All of it travels along. Only the pickup can pull it.
+  - **Tool trailer**: 18 visible places for power tools, cans, battery packs and ordinary tools, and 12 slots of drawers.
 - **0.600.0-pre.2**: the **sleeper trailer**, a teardrop camper small enough for every vehicle with a tow ball. 12 slots behind the rear hatch and a bed for one that keeps you dry and warm. Three more slots are on the bed: handy on the road, but they have to be empty before you can sleep there.
 - **0.600.0-pre.1**: the mod is now called **Modern Off-Road Vehicles** and its mod id is `morvehicles` (was `dirtbike`). Old worlds and settings are converted on the first start; **delete the old `dirtbike` zip** and back up first (see Updating from Dirt Bike above).
   - **Creative tab**: all vehicles and trailers are in their own "Modern Off-Road Vehicles" tab of the creative inventory.

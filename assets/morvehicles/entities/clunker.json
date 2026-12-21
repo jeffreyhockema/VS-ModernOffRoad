@@ -1,0 +1,88 @@
+{
+	code: "clunker",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 110,
+	// Square collision box (Vintage Story boxes don't rotate). Tall enough to cover the rider's head,
+	// narrow enough to slip through 1-block gaps.
+	hitboxSize: { x: 0.9, y: 1.6 },
+	selectionBoxSize: { x: 1.5, y: 1.15 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// The starter bike: worn out, but still quick. A little slower than the dirt bike, tired springs, a smoking engine.
+		vehicle: {
+			scale: {
+				MaxSpeed: 0.88, BoostMaxSpeed: 0.86,
+				Acceleration: 0.85, BoostAcceleration: 0.8,
+				BrakeDeceleration: 0.85,
+				JumpMaxVelocity: 0.92,
+				SteerResponsiveness: 0.92,
+				SuspensionTravel: 0.9
+			},
+			smoke: 2.6,
+			suspension: { front: 4, rear: 4 },
+			fuel: { tank: 6, per100km: 5, climb: 0.035, idle: 0.6 },
+			exhaust: { x: 24.0, y: 14.2, z: 3.95 },
+			// Engine sound: a worn-out 350 cc air-cooled single, 6.9:1, kick started (tools/esim/engines/clunker350.mr, rendered by
+			// tools/esim_engine.py): fires unevenly, tappets and loose sheet metal rattle, holes in the pipe hiss. Five gears.
+			engine: {
+				sounds: "morvehicles:sounds/engine/clunker/",
+				stroke: 4, idle: 1200, redline: 8000, crossfade: 0.3,
+				on: [1650, 2200, 2950, 3950, 5150, 6500, 7800],
+				off: [1650, 2500, 3700, 5200, 7000],
+				xfadeOn: [-0.02, -0.01, -0.02, 0.01, -0.04, 0.02], xfadeOnRatio: [1.21, 1.22, 1.22, 1.20, 1.18, 1.11],
+				xfadeOff: [0.00, 0.04, 0.02, -0.00, -0.08], xfadeOffRatio: [0.69, 1.44, 1.42, 1.32, 1.25],
+				xfadeLoad: [0.01, -0.17, -0.12, 0.03, 0.15, -0.08, 0.04], xfadeLoadRatio: [0.37, 0.45, 0.37, 0.43, 0.47, 0.50, 0.45],
+				gears: [0.24, 0.40, 0.58, 0.80, 1.06],
+				shiftTime: 0.11, popRate: 2.0, pops: 16, starts: 3, startTime: 2.8
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
+					// riderPos: where the rider's origin sits, in blocks: x = forward, y = up, z = left
+					attributes: { riderPos: { x: -0.3, y: 0.4, z: 0 }, animation: "rideelk-idle" }
+				},
+				{
+					seatId: "passenger", apName: "PassengerAP", controllable: false, eyeHeight: 1.45,
+					attributes: { riderPos: { x: -0.74, y: 0.415, z: 0 }, animation: "rideelk-idle" }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "morvehicles:entity/clunker" },
+		textures: {
+			"paint": { base: "morvehicles:entity/vehicle/clunker-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "morvehiclesphysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" }
+		],
+		animations: [
+			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfront", animation: "suspfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "susprear", animation: "susprear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "morvehiclesphysics" },
+			{ code: "seatable" }
+		]
+	},
+	sounds: { }
+}

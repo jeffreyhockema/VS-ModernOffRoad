@@ -1,0 +1,348 @@
+// Pickup: a modern 5.0 litre cross-plane V8 (94 x 90 mm, 11:1, two banks at 90 degrees, firing order 1-8-7-2-6-5-4-3: evenly
+// every quarter turn, but each bank's own exhaust gets its four pulses at 90, 180, 270 and 180 degrees, which is the
+// burble). Long intake runners, a wide torque band, a sports exhaust: two pipes, one per bank, both let out behind the
+// right rear wheel; the left bank's pipe is longer and heard from further off, so the burble stays in the sum.
+// For the headless renderer in tools/esim (Engine Simulator by AngeTheGreat, MIT). The V8 layout follows that project's
+// own example assets/engines/atg-video-2/07_gm_ls.mr.
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+
+label rot(90 * units.deg)           // a firing every quarter turn
+
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+    output wire3: ignition_wire();
+    output wire4: ignition_wire();
+    output wire5: ignition_wire();
+    output wire6: ignition_wire();
+    output wire7: ignition_wire();
+    output wire8: ignition_wire();
+}
+
+private node v8x5000_camshafts {
+    input intake_lobe;
+    input exhaust_lobe;
+    input intake_center: 114 * units.deg;
+    input exhaust_center: 114 * units.deg;
+    input base_radius: 700 * units.thou;
+    output intake_cam_0: _intake_0;
+    output exhaust_cam_0: _exhaust_0;
+    output intake_cam_1: _intake_1;
+    output exhaust_cam_1: _exhaust_1;
+
+    camshaft_parameters params(advance: 0 * units.deg, base_radius: base_radius)
+    camshaft _intake_0(params, lobe_profile: intake_lobe)
+    camshaft _exhaust_0(params, lobe_profile: exhaust_lobe)
+    camshaft _intake_1(params, lobe_profile: intake_lobe)
+    camshaft _exhaust_1(params, lobe_profile: exhaust_lobe)
+
+    label rot360(360 * units.deg)
+    _exhaust_0
+        .add_lobe(rot360 - exhaust_center + 0 * rot)   // 1
+        .add_lobe(rot360 - exhaust_center + 7 * rot)   // 3
+        .add_lobe(rot360 - exhaust_center + 5 * rot)   // 5
+        .add_lobe(rot360 - exhaust_center + 2 * rot)   // 7
+    _intake_0
+        .add_lobe(rot360 + intake_center + 0 * rot)   // 1
+        .add_lobe(rot360 + intake_center + 7 * rot)   // 3
+        .add_lobe(rot360 + intake_center + 5 * rot)   // 5
+        .add_lobe(rot360 + intake_center + 2 * rot)   // 7
+    _exhaust_1
+        .add_lobe(rot360 - exhaust_center + 3 * rot)   // 2
+        .add_lobe(rot360 - exhaust_center + 6 * rot)   // 4
+        .add_lobe(rot360 - exhaust_center + 4 * rot)   // 6
+        .add_lobe(rot360 - exhaust_center + 1 * rot)   // 8
+    _intake_1
+        .add_lobe(rot360 + intake_center + 3 * rot)   // 2
+        .add_lobe(rot360 + intake_center + 6 * rot)   // 4
+        .add_lobe(rot360 + intake_center + 4 * rot)   // 6
+        .add_lobe(rot360 + intake_center + 1 * rot)   // 8
+}
+
+public node v8x5000 {
+    alias output __out: engine;
+    input rev_limit: 6300 * units.rpm;
+    input exhaust_ir: ir_lib.minimal_muffling_02;     // tools/esim_engine.py passes each vehicle's own
+
+    engine engine(
+        name: "5.0 cross-plane V8 (pickup)",
+        starter_torque: 190 * units.lb_ft,
+        starter_speed: 260 * units.rpm,
+        redline: 6200 * units.rpm,
+        fuel: fuel(
+            max_burning_efficiency: 1.0,
+            max_turbulence_effect: 4.0,
+            max_dilution_effect: 1000.0,
+            burning_efficiency_randomness: 0.2
+        ),
+        hf_gain: 0.00121,
+        noise: 0.229,
+        jitter: 0.42,
+        simulation_frequency: 24000
+    )
+
+    wires wires()
+
+    label stroke(90.0 * units.mm)
+    label v_angle(90 * units.deg)
+
+    crankshaft c0(
+        throw: stroke / 2,
+        flywheel_mass: 26 * units.lb,
+        mass: 50 * units.lb,
+        friction_torque: 16.0 * units.lb_ft,
+        moment_of_inertia: 0.22986844776863666 * 0.95,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: 90 * units.deg - (v_angle / 2.0)
+    )
+
+    rod_journal rj0(angle: 0 * units.deg)
+    rod_journal rj1(angle: 270 * units.deg)
+    rod_journal rj2(angle: 90 * units.deg)
+    rod_journal rj3(angle: 180 * units.deg)
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+        .add_rod_journal(rj2)
+        .add_rod_journal(rj3)
+
+    piston_parameters piston_params(
+        mass: 420 * units.g,
+        compression_height: 1.1 * units.inch,
+        wrist_pin_position: 0.0,
+        displacement: 0.0
+    )
+
+    connecting_rod_parameters cr_params(
+        mass: 560 * units.g,
+        moment_of_inertia: 0.0026,
+        center_of_mass: 0.0,
+        length: 150 * units.mm
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: 94.0 * units.mm,
+        deck_height: stroke / 2 + 150 * units.mm + 1.1 * units.inch
+    )
+
+    intake intake(
+        plenum_volume: 6.0 * units.L,
+        plenum_cross_section_area: 40.0 * units.cm2,
+        intake_flow_rate: k_carb(780.0),
+        runner_flow_rate: k_carb(200.0),
+        runner_length: 14.0 * units.inch,
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.9945,
+        velocity_decay: 0.5
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(700.0),
+        primary_tube_length: 20.0 * units.inch,
+        primary_flow_rate: k_carb(330.0),
+        velocity_decay: 0.6,
+        volume: 7.0 * units.L
+    )
+
+    exhaust_system exhaust0(
+        es_params,
+        audio_volume: 1.0,
+        length: 110 * units.inch,
+        impulse_response: exhaust_ir
+    )
+
+    exhaust_system exhaust1(
+        es_params,
+        audio_volume: 0.62,
+        length: 126 * units.inch,
+        impulse_response: exhaust_ir
+    )
+
+    cylinder_bank b0(bank_params, angle: -v_angle / 2.0)
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1,
+            primary_length: 15.0 * units.inch,
+            sound_attenuation: 0.86
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire3,
+            primary_length: 10.0 * units.inch,
+            sound_attenuation: 0.94
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire5,
+            primary_length: 5.0 * units.inch,
+            sound_attenuation: 1.0
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj3,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire7,
+            primary_length: 0.0 * units.inch,
+            sound_attenuation: 0.92
+        )
+
+    cylinder_bank b1(bank_params, angle: v_angle / 2.0)
+    b1
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust1,
+            ignition_wire: wires.wire2,
+            primary_length: 18.0 * units.inch,
+            sound_attenuation: 0.84
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust1,
+            ignition_wire: wires.wire4,
+            primary_length: 11.0 * units.inch,
+            sound_attenuation: 0.95
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake,
+            exhaust_system: exhaust1,
+            ignition_wire: wires.wire6,
+            primary_length: 7.0 * units.inch,
+            sound_attenuation: 1.0
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.05)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj3,
+            intake: intake,
+            exhaust_system: exhaust1,
+            ignition_wire: wires.wire8,
+            primary_length: 2.0 * units.inch,
+            sound_attenuation: 0.9
+        )
+
+    engine.add_cylinder_bank(b0).add_cylinder_bank(b1)
+    engine.add_crankshaft(c0)
+
+    harmonic_cam_lobe intake_lobe(
+        duration_at_50_thou: 218 * units.deg,
+        gamma: 1.1,
+        lift: 470 * units.thou,
+        steps: 128
+    )
+
+    harmonic_cam_lobe exhaust_lobe(
+        duration_at_50_thou: 222 * units.deg,
+        gamma: 1.1,
+        lift: 460 * units.thou,
+        steps: 128
+    )
+
+    v8x5000_camshafts camshaft(intake_lobe: intake_lobe, exhaust_lobe: exhaust_lobe)
+
+    b0.set_cylinder_head(
+        generic_small_engine_head(
+            chamber_volume: 62 * units.cc,
+            intake_runner_volume: 150 * units.cc,
+            exhaust_runner_volume: 60 * units.cc,
+            intake_camshaft: camshaft.intake_cam_0,
+            exhaust_camshaft: camshaft.exhaust_cam_0,
+            flow_attenuation: 1.25,
+            intake_runner_cross_section_area: 21.0 * units.cm2,
+            exhaust_runner_cross_section_area: 15.0 * units.cm2,
+            flip_display: false
+        )
+    )
+
+    b1.set_cylinder_head(
+        generic_small_engine_head(
+            chamber_volume: 62 * units.cc,
+            intake_runner_volume: 150 * units.cc,
+            exhaust_runner_volume: 60 * units.cc,
+            intake_camshaft: camshaft.intake_cam_1,
+            exhaust_camshaft: camshaft.exhaust_cam_1,
+            flow_attenuation: 1.25,
+            intake_runner_cross_section_area: 21.0 * units.cm2,
+            exhaust_runner_cross_section_area: 15.0 * units.cm2,
+            flip_display: true
+        )
+    )
+
+    function timing_curve(1000 * units.rpm)
+    timing_curve
+        .add_sample(0000 * units.rpm, 10 * units.deg)
+        .add_sample(1000 * units.rpm, 14 * units.deg)
+        .add_sample(2000 * units.rpm, 26 * units.deg)
+        .add_sample(3000 * units.rpm, 34 * units.deg)
+        .add_sample(4000 * units.rpm, 38 * units.deg)
+        .add_sample(8000 * units.rpm, 40 * units.deg)
+
+    engine.add_ignition_module(
+        ignition_module(timing_curve: timing_curve, rev_limit: rev_limit, limiter_duration: 0.08 * units.sec)
+            .connect_wire(wires.wire1, 0 * rot)
+            .connect_wire(wires.wire8, 1 * rot)
+            .connect_wire(wires.wire7, 2 * rot)
+            .connect_wire(wires.wire2, 3 * rot)
+            .connect_wire(wires.wire6, 4 * rot)
+            .connect_wire(wires.wire5, 5 * rot)
+            .connect_wire(wires.wire4, 6 * rot)
+            .connect_wire(wires.wire3, 7 * rot))
+}
+
+public node v8x5000_transmission {
+    alias output __out: transmission;
+    // gear count as the game's; the renders hold the crank on the dyno or rev it free, never in gear
+    transmission transmission(max_clutch_torque: 500 * units.lb_ft)
+    transmission.add_gear(4.2)
+    transmission.add_gear(2.6)
+    transmission.add_gear(1.8)
+    transmission.add_gear(1.25)
+    transmission.add_gear(0.9)
+    transmission.add_gear(0.6)
+}
+
+public node v8x5000_vehicle {
+    alias output __out:
+        vehicle(
+            mass: 2500 * units.kg,
+            drag_coefficient: 0.45,
+            cross_sectional_area: (75 * units.inch) * (70 * units.inch),
+            diff_ratio: 3.7,
+            tire_radius: 17 * units.inch,
+            rolling_resistance: 300 * units.N
+        );
+}
+
+public node main {
+    set_engine(v8x5000())
+    set_transmission(v8x5000_transmission())
+    set_vehicle(v8x5000_vehicle())
+}

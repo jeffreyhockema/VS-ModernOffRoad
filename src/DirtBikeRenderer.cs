@@ -313,7 +313,7 @@ namespace DirtBike
 
         void UpdateSound(BikePose pose, float dt)
         {
-            bool occupied = bike.Rider != null;
+            bool occupied = bike.EngineRuns;
             DirtBikeConfig cfg = Cfg;
 
             if (occupied != wasOccupied)
@@ -359,7 +359,7 @@ namespace DirtBike
         {
             if (engine == null) return;
             EntityPos p = entity.Pos;
-            if (bike?.Rider == null)
+            if (bike == null || !bike.EngineRuns)
             {
                 wasOccupied = false;
                 StopEngineSound(p.X, p.Y, p.Z);

@@ -29,8 +29,11 @@ namespace DirtBike
     ///     electric: true,                      // no exhaust (default: the engine block's electric flag)
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
     ///     bunk: { efficiency, lie: { x, y, z }, eye: { forward, up }, box: { ... } },  // a bed to sleep in (trailers), see BunkSpec
+    ///     rack: [ { name, box, fits: [ ... ] }, ... ],   // places for tools (trailers), see RackSpec
     ///     storage: { slots: 16, title: "morvehicles:storage-utv", box: { x1, y1, z1, x2, y2, z2 } },  // see StorageSpec
     ///     exhaust: { x: 22.8, y: 14.3, z: 4.4 },  // muffler tip in model pixels (exhaust puffs)
+    ///     smoke: 2.5,                          // times the exhaust smoke of a healthy engine; above 1 it is dark and hangs in the air
+    ///     fuel: { tank, per100km, climb, idle } or { metresPerPoint },  // see FuelSpec
     ///     engine: { sounds: "morvehicles:sounds/engine/dirtbike/", idle: 1750, redline: 11800,
     ///               on: [...], off: [...], gears: [...], shiftTime, popRate, pops, starts, startTime, crossfade, xfadeOn, xfadeOff,
     ///               xfadeOnRatio, xfadeOffRatio, xfadeLoad, xfadeLoadRatio, cvt, electric, blowOff }   (see EngineSpec)
@@ -64,6 +67,8 @@ namespace DirtBike
         public TrailerSpec Trailer;
         /// <summary>The bed of a sleeper trailer; null = none.</summary>
         public BunkSpec Bunk;
+        /// <summary>The places for tools on a trailer; null = none.</summary>
+        public RackSpec Rack;
         public LightSpec Lights = new LightSpec();
         /// <summary>Battery electric: no exhaust smoke, no fuel smell.</summary>
         public bool Electric;
@@ -73,6 +78,9 @@ namespace DirtBike
         public StorageSpec Storage;
         /// <summary>Muffler tip, model pixels (x towards the rear, y up, z towards the left; the model centre is 8, 0, 8).</summary>
         public float ExhaustX = 22.8f, ExhaustY = 14.3f, ExhaustZ = 4.4f;
+        /// <summary>Times the smoke of a healthy engine.</summary>
+        public float Smoke = 1;
+        public FuelSpec Fuel = new FuelSpec();
         /// <summary>Engine sound set (0.303); the default is the dirt bike's.</summary>
         public EngineSpec Engine = new EngineSpec();
 
@@ -110,6 +118,7 @@ namespace DirtBike
             p.Tow = TowSpec.Read(v["tow"]);
             p.Trailer = TrailerSpec.Read(v["trailer"]);
             p.Bunk = BunkSpec.Read(v["bunk"]);
+            p.Rack = RackSpec.Read(v["rack"], code, log);
             p.Lights = LightSpec.Read(v["lights"], code, log);
             JsonObject ex = v["exhaust"];
             if (ex.Exists)
@@ -119,6 +128,8 @@ namespace DirtBike
                 p.ExhaustZ = ex["z"].AsFloat(p.ExhaustZ);
             }
             p.Engine = ReadEngine(v["engine"], code, log);
+            p.Smoke = Math.Max(0, v["smoke"].AsFloat(1));
+            p.Fuel = FuelSpec.Read(v["fuel"]);
             p.Electric = v["electric"].AsBool(p.Engine.Electric);
             p.Camera = CameraSpec.Read(v["camera"]);
             p.Storage = StorageSpec.Read(v["storage"], code, log);
@@ -269,6 +280,8 @@ namespace DirtBike
         /// <summary>Shares of the vehicle's top speed, engine force and jump that are left while it pulls this.</summary>
         public float Speed = 1, Power = 1, Jump = 1;
         public float HalfWidth = 0.75f, Tail = 0.85f, Height = 1.15f;
+        /// <summary>The travel trailer: unhitched it turns into blocks one can walk into (TravelPark).</summary>
+        public bool Parks;
 
         public static TrailerSpec Read(JsonObject c)
         {
@@ -278,6 +291,7 @@ namespace DirtBike
             s.Length = Math.Max(0.5f, c["length"].AsFloat(s.Length));
             s.CouplerHeight = c["couplerHeight"].AsFloat(s.CouplerHeight);
             s.Speed = c["speed"].AsFloat(s.Speed); s.Power = c["power"].AsFloat(s.Power); s.Jump = c["jump"].AsFloat(s.Jump);
+            s.Parks = c["parks"].AsBool(false);
             s.HalfWidth = c["halfWidth"].AsFloat(s.HalfWidth); s.Tail = c["tail"].AsFloat(s.Tail); s.Height = c["height"].AsFloat(s.Height);
             return s;
         }

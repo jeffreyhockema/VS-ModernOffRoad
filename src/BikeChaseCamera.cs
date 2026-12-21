@@ -338,15 +338,17 @@ namespace DirtBike
         static readonly ChaseCameraParams Defaults = new ChaseCameraParams();
 
         /// <summary>Extra distance while a trailer is behind the vehicle (eases in and out with hitching).</summary>
-        double towDistance;
+        double towDistance, towHeight;
 
         void ApplyParams(DirtBikeConfig cfg, CameraSpec vehicle, TrailerSpec trailer, double h)
         {
             double extra = trailer == null ? 0 : 0.55 * (trailer.Length + trailer.Tail);
             towDistance += (extra - towDistance) * (1 - Math.Exp(-3 * h));
+            // over the roof of a trailer that is taller than the vehicle
+            towHeight += ((trailer == null ? 0 : 1.2 * Math.Max(0, trailer.Height - 2)) - towHeight) * (1 - Math.Exp(-3 * h));
             // the player's framing, plus what this vehicle's size needs on top (nothing for the bikes and the quad)
             prm.Distance = Clamp(cfg.CameraDistance, 1.5, 8) + vehicle.Distance + towDistance;
-            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5) + vehicle.Height + 0.25 * towDistance;
+            prm.Height = Clamp(cfg.CameraHeight, 0.3, 5) + vehicle.Height + 0.25 * towDistance + towHeight;
             prm.TargetUp = Defaults.TargetUp + vehicle.LookUp;
             prm.TargetAhead = Defaults.TargetAhead + vehicle.LookAhead;
             minTerrainDistance = vehicle.MinDistance;

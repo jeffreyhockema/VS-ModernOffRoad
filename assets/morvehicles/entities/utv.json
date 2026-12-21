@@ -38,6 +38,7 @@
 				MinGrip: 0.55
 			},
 			wheelRadius: 0.375,
+			fuel: { tank: 35, per100km: 20, climb: 0.09, idle: 0.8 },
 			// 3.5 blocks long and two high: further back, higher, looking at the cage instead of the bonnet
 			camera: { distance: 1.3, height: 0.6, lookUp: 0.4, minDistance: 3.6 },
 			// the small locker behind the spare wheel; box in model pixels

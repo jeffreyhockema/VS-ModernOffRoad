@@ -1,0 +1,57 @@
+{
+	// Cupboards of the travel trailer. In the shapes the front faces north; the side in the code is the way the player looks when placing it.
+	code: "travelstorage",
+	entityClass: "GenericContainer",
+	behaviors: [ { name: "Lockable" }, { name: "Container" }, { name: "HorizontalOrientable" } ],
+	variantgroups: [
+		{ code: "piece", states: ["counter", "drawers", "icebox", "cupboard", "pantry"] },
+		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }
+	],
+	attributes: {
+		reinforcable: true,
+		handbook: { groupBy: ["travelstorage-{piece}-*"] },
+		inventoryClassName: "chest",
+		dialogTitleLangCodeByType: {
+			"*-counter-*": "morvehicles:storage-counter",
+			"*-drawers-*": "morvehicles:storage-drawers",
+			"*-icebox-*": "morvehicles:storage-icebox",
+			"*-cupboard-*": "morvehicles:storage-cupboard",
+			"*-pantry-*": "morvehicles:storage-pantry"
+		},
+		quantitySlotsByType: { "*-counter-*": 8, "*-cupboard-*": 8, "*": 12 },
+		transitionSpeedMulByType: { "*-icebox-*": { "Perish": 0.4 } }
+	},
+	shapebytype: {
+		"*-north": { base: "morvehicles:block/travel/{piece}", rotateY: 180 },
+		"*-east": { base: "morvehicles:block/travel/{piece}", rotateY: 90 },
+		"*-south": { base: "morvehicles:block/travel/{piece}", rotateY: 0 },
+		"*-west": { base: "morvehicles:block/travel/{piece}", rotateY: 270 }
+	},
+	textures: { "furniture": { base: "morvehicles:block/travel/{piece}" } },
+	creativeinventory: { "general": ["*-south"], "decorative": ["*-south"], "morvehicles": ["*-south"] },
+	drawtype: "json",
+	blockmaterial: "Wood",
+	replaceable: 160,
+	resistance: 2.5,
+	lightAbsorption: 0,
+	maxstacksize: 4,
+	sidesolidByType: {
+		"*-cupboard-*": { all: false },
+		"*": { all: false, up: true }
+	},
+	sideopaque: { all: false },
+	collisionSelectionBoxByType: {
+		"*-cupboard-north": { x1: 0, y1: 0.3125, z1: 0, x2: 1, y2: 1, z2: 0.64 },
+		"*-cupboard-south": { x1: 0, y1: 0.3125, z1: 0.36, x2: 1, y2: 1, z2: 1 },
+		"*-cupboard-east": { x1: 0.36, y1: 0.3125, z1: 0, x2: 1, y2: 1, z2: 1 },
+		"*-cupboard-west": { x1: 0, y1: 0.3125, z1: 0, x2: 0.64, y2: 1, z2: 1 },
+		"*-pantry-*": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 1, z2: 1 },
+		"*": { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.9375, z2: 1 }
+	},
+	sounds: { "place": "game:block/planks", "hit": "game:block/planks", "break": "game:block/planks", "walk": "game:walk/wood" },
+	combustibleProps: { burnTemperature: 600, burnDuration: 30 },
+	materialDensity: 500,
+	guitransform: { rotation: { x: -22.6, y: -45.3, z: 0 }, origin: { x: 0.5, y: 0.48, z: 0.5 }, scale: 1.12 },
+	heldTpIdleAnimation: "holdbothhandslarge", heldRightReadyAnimation: "heldblockready", heldTpUseAnimation: "twohandplaceblock",
+	tpHandTransform: { translation: { x: -1.23, y: -0.91, z: -0.8 }, rotation: { x: -2, y: 25, z: -78 }, scale: 0.4 }
+}

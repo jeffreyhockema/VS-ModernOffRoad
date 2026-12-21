@@ -14,6 +14,7 @@
 		shouldSwivelFromMotion: false,
 		vehicle: {
 			suspension: { front: 4, rear: 4 },
+			fuel: { tank: 8, per100km: 4.5, climb: 0.03, idle: 0.4 },
 			exhaust: { x: 23.6, y: 14.1, z: 4.7 },
 			// Engine sound: 250 cc four-stroke motocross single. Loops rendered at these rpm (tools/esim_engine.py:
 			// Engine Simulator runs tools/esim/engines/mx250.mr on a dyno); gears = road speed at the redline in each

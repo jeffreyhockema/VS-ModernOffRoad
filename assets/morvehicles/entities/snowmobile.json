@@ -44,6 +44,7 @@
 				Foliage: { grip: 0.7, drag: 6 }
 			},
 			wheelRadius: 0.2,
+			fuel: { tank: 40, per100km: 13, climb: 0.06, idle: 0.7 },
 			// skis in front, one track behind (px from the centre line)
 			track: { front: 7.5, rear: 0 },
 			tread: { front: 1.5, rear: 3.2 },

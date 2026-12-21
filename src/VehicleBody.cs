@@ -106,6 +106,8 @@ namespace DirtBike
             Item item = world.GetItem(new AssetLocation(entity.Code.Domain, entity.Code.Path));
             if (item == null) return false;
             var stack = new ItemStack(item);
+            VehicleFuel.Save(entity, stack);
+            TravelPark.Save(entity, stack);
             if (!byEntity.TryGiveItemStack(stack)) world.SpawnItemEntity(stack, entity.Pos.XYZ);
             world.Logger.Audit("{0} picked up a {1} at {2}.", byEntity.GetName(), entity.Code, entity.Pos.AsBlockPos);
             entity.Die(EnumDespawnReason.PickedUp);

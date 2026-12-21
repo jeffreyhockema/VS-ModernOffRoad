@@ -1,0 +1,39 @@
+{
+	// The beds of the travel trailer. As with the game's beds the side is the way from the head to the feet; in the shapes the head is to the north.
+	code: "travelbed",
+	class: "BlockBed",
+	entityClassByType: { "*-head-*": "Bed" },
+	variantgroups: [
+		{ code: "part", states: ["head", "feet"] },
+		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }
+	],
+	attributes: {
+		sleepEfficiency: 0.79166666,
+		handbook: { groupBy: ["travelbed-*"] }
+	},
+	shapeinventory: { base: "morvehicles:block/travel/bed-inventory" },
+	shapebytype: {
+		"*-north": { base: "morvehicles:block/travel/bed-{part}", rotateY: 180 },
+		"*-east": { base: "morvehicles:block/travel/bed-{part}", rotateY: 90 },
+		"*-south": { base: "morvehicles:block/travel/bed-{part}", rotateY: 0 },
+		"*-west": { base: "morvehicles:block/travel/bed-{part}", rotateY: 270 }
+	},
+	textures: { "furniture": { base: "morvehicles:block/travel/bed" } },
+	creativeinventory: { "general": ["*-head-north"], "decorative": ["*-head-north"], "morvehicles": ["*-head-north"] },
+	drawtype: "json",
+	blockmaterial: "Wood",
+	replaceable: 550,
+	resistance: 2,
+	lightAbsorption: 0,
+	maxStackSize: 2,
+	sidesolid: { all: false },
+	sideopaque: { all: false },
+	collisionSelectionBox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 0.5625, z2: 1 },
+	sounds: { "place": "game:block/planks", "hit": "game:block/planks", "break": "game:block/planks", "walk": "game:walk/wood" },
+	combustibleProps: { burnTemperature: 600, burnDuration: 40 },
+	materialDensity: 600,
+	heldTpIdleAnimation: "holdunderarm",
+	guitransform: { rotation: { x: -22.6, y: -45.3, z: 0 }, origin: { x: 0.5, y: 0.4, z: 1 }, scale: 0.75 },
+	groundTransform: { origin: { x: 0.5, y: 0, z: 0.5 }, scale: 2 },
+	tpHandTransform: { translation: { x: -0.9, y: -0.3, z: -0.9 }, rotation: { x: -80, y: -37, z: 17 }, scale: 0.45 }
+}

@@ -70,7 +70,7 @@ namespace SimHarness
         static void V7_TrailerRoad()
         {
             string info = ""; bool pass = true;
-            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("golfcart", "trailer"), ("buggy", "trailer"), ("snowmobile", "trailer"), ("utv", "cargotrailer"), ("farmutv", "cargotrailer"), ("golfcart", "sleepertrailer"), ("buggy", "sleepertrailer") })
+            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("golfcart", "trailer"), ("buggy", "trailer"), ("snowmobile", "trailer"), ("utv", "cargotrailer"), ("farmutv", "cargotrailer"), ("golfcart", "sleepertrailer"), ("buggy", "sleepertrailer"), ("golfcart", "tooltrailer"), ("pickup", "cargotrailer"), ("pickup", "traveltrailer") })
             {
                 // weaving flat out, then backwards for a while with the wheel turned
                 var g = new Rig(Terrains.Flat(Mat.Soil), v, tr, 0, 0, Ride.Cruise(40, Ride.Weave)).Run(20);
@@ -87,14 +87,14 @@ namespace SimHarness
         static void V8_TrailerTerrain()
         {
             string info = ""; var bad = new List<string>();
-            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("utv", "cargotrailer"), ("buggy", "sleepertrailer") })
+            foreach (var (v, tr) in new[] { ("atv", "trailer"), ("utv", "cargotrailer"), ("buggy", "sleepertrailer"), ("pickup", "tooltrailer"), ("pickup", "traveltrailer") })
                 foreach (string terr in new[] { "hills", "washboard", "stairs", "ramp6" })
                 {
                     var g = new Rig(Scenarios.TerrainByName(terr), v, tr, terr == "hills" ? 0.5 : -20, 0, terr == "ramp6" ? Boost : Ride.Cruise(terr == "stairs" ? 18 : 40, terr == "hills" ? Ride.Weave : null)).Run(terr == "hills" ? 40 : 12);
-                    info += $"{v} {terr}: under {F(g.MaxUnder, 2)} over {F(g.MaxOver, 2)} step {F(g.MaxStep, 2)} gap {F(g.MaxGap, 2)} fold {F(g.MaxFold, 0)} lean {F(g.MaxLean, 0)} air {F(g.AirTime, 1)} s; ";
-                    if (!g.Finite || g.MaxUnder > 1.2 || g.MaxGap > 0.6 || g.MaxFold > 63) bad.Add(v + " " + terr);
+                    info += $"{v} {tr} {terr}: under {F(g.MaxUnder, 2)} over {F(g.MaxOver, 2)} step {F(g.MaxStep, 2)} gap {F(g.MaxGap, 2)} fold {F(g.MaxFold, 0)} lean {F(g.MaxLean, 0)} air {F(g.AirTime, 1)} s; ";
+                    if (!g.Finite || g.MaxUnder > (v == "pickup" && terr == "stairs" ? 2.6 : 1.2) || g.MaxGap > 0.6 || g.MaxFold > 63) bad.Add(v + " " + terr);
                 }
-            Add("V8", "trailers over hills, washboard, stairs and a jump", bad.Count == 0, info.TrimEnd(' ', ';'), "finite, coupler < 0.6 off the ball, wheels < 1.2 in the ground (45 deg stairs)");
+            Add("V8", "trailers over hills, washboard, stairs and a jump", bad.Count == 0, info.TrimEnd(' ', ';'), "finite, coupler < 0.6 off the ball, wheels < 1.2 in the ground (45 deg stairs; 2.6 behind the pickup with its long tail)");
         }
 
         /// <summary>The server sees the vehicle 15 times a second, a client every frame: both must end up with the same trailer.</summary>
@@ -162,7 +162,7 @@ namespace SimHarness
                 "snowmobile fastest on snow, under 60 % off it; buggy beats the UTV on sand; farm UTV slow");
             // everything new also goes over rough ground in one piece
             string info = ""; var bad = new List<string>();
-            foreach (string v in new[] { "farmutv", "buggy", "snowmobile" })
+            foreach (string v in new[] { "farmutv", "buggy", "snowmobile", "clunker", "pickup" })
                 foreach (string terr in new[] { "hills", "washboard", "stairs" })
                 {
                     Ride r = new Ride(Scenarios.TerrainByName(terr), Vehicles.Make(v), terr == "hills" ? 0.5 : -20, 0.5, Scenarios.East);

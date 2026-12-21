@@ -675,6 +675,7 @@ public class ShotBotSystem : ModSystem, IRenderer
                 holdImmersive = capi.Settings.Bool["immersiveMouseMode"];
                 capi.Settings.Bool["immersiveMouseMode"] = true;
                 holdUntil = DateTime.UtcNow.AddMilliseconds(ms);
+                Log("open dialogs that want the mouse: " + string.Join(",", capi.Gui.OpenedGuis.Where(g => g.PrefersUngrabbedMouse).Select(g => g.GetType().FullName)));
                 Log("hold " + string.Join(",", p.Skip(2)) + " = keys " + string.Join(",", holdKeys) + " for " + ms + " ms");
                 Wait(ms + 500);
                 break;

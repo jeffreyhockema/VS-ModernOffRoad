@@ -77,6 +77,9 @@ namespace DirtBike
         public double AirThrottleSpeed = 6;
         public double AirThrottleAcceleration = 7;
 
+        /// <summary>Server: times the realistic fuel consumption (only with Modern Power Tools, and on top of the world option). 0 = vehicles need no fuel.</summary>
+        public double FuelUse = 1;
+
         // ---- forgiveness
         public double LandingSpeedRetention = 0.96;
         public double WallSlideFriction = 5;

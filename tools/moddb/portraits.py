@@ -15,13 +15,16 @@ SHOTS = {"dirtbike": ("11", "blue", "hero", "1.35"), "enduro": ("12", "orange", 
          "utv": ("14", "green", "hero", "1.3"), "golfcart": ("15", "yellow", "hero", "1.1"),
          "buggy": ("16", "orange", "hero", "1.2"), "farmutv": ("17", "green", "hero", "1.2"), "snowmobile": ("18", "blue", "hero", "1.2"),
          "trailer": ("19", "red", "hero", "1.2"), "cargotrailer": ("20", "green", "hero", "1.2"),
-         "sleepertrailer": ("25", "blue", "cam:-33/13", "1.3")}
-POSE = {"sleepertrailer": "hatch=15,loaded=1"}
+         "sleepertrailer": ("25", "blue", "cam:-33/13", "1.3"), "clunker": ("26", "blue", "hero", "1.35"), "pickup": ("27", "blue", "hero", "1.35"), "traveltrailer": ("28", "blue", "cam:38/11", "1.72"),
+         "tooltrailer": ("30", "blue", "cam:36/15", "1.45")}
+POSE = {"traveltrailer": "lights=1", "tooltrailer": "ramp=0", "sleepertrailer": "hatch=15,loaded=1"}
+# drawn with the real tools of Modern Power Tools in its rack (needs the other mod's repository next to this one)
+RACK = {"tooltrailer": ["--item-colors", "orange,red,yellow,orange"]}
 
 for n in sys.argv[1:] or SHOTS:
     num, color, view, zoom = SHOTS[n]
     tmp = os.path.join(IMG, f"_{n}.png")
-    subprocess.run([sys.executable, os.path.join(REPO, "tools", "vkit", "render.py"), n, "--views", view, "--color", color,
+    subprocess.run([sys.executable, *([os.path.join(REPO, "tools", "rack_preview.py"), *RACK[n]] if n in RACK else [os.path.join(REPO, "tools", "vkit", "render.py"), n]), "--views", view, "--color", color,
                     "--pose", POSE.get(n, "steer=14"), "--zoom", zoom, "--size", "1280x720", "--out", tmp], check=True, cwd=REPO)
     Image.open(tmp).convert("RGB").save(os.path.join(IMG, f"{num}-{n}.jpg"), quality=90)
     os.remove(tmp)

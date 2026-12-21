@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using DirtBike.Sim;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -55,6 +56,8 @@ namespace DirtBike
             bike.Pos.SetPos(at.X, at.Y, at.Z);
             bike.Pos.Yaw = byEntity.Pos.Yaw;
             bike.PositionBeforeFalling.Set(bike.Pos.X, bike.Pos.Y, bike.Pos.Z);
+            VehicleFuel.Load(byEntity.World, bike, VehicleProfile.For(type, api.Logger), slot.Itemstack);
+            TravelPark.Load(bike, slot.Itemstack);
             byEntity.World.SpawnEntity(bike);
 
             if (player?.WorldData.CurrentGameMode != EnumGameMode.Creative)
@@ -69,7 +72,7 @@ namespace DirtBike
         /// foliage). A wide one (golf cart, UTV) is longer than its collision box: its whole body has to fit, and it may
         /// roll out up to 1.5 blocks closer to the player, so that placing it against a wall works. False: no room.
         /// </summary>
-        static bool FindSpace(IWorldAccessor world, EntityProperties type, Cuboidf box, Vec3d at, float yaw)
+        internal static bool FindSpace(IWorldAccessor world, EntityProperties type, Cuboidf box, Vec3d at, float yaw)
         {
             var body = new SimTuning();
             VehicleProfile.For(type, world.Logger).Apply(body);
@@ -101,6 +104,14 @@ namespace DirtBike
                     if (world.CollisionTester.IsColliding(world.BlockAccessor, probe, p, false)) return false;
                 }
             return true;
+        }
+
+        public override void GetHeldItemInfo(ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world, bool withDebugInfo)
+        {
+            base.GetHeldItemInfo(inSlot, dsc, world, withDebugInfo);
+            EntityProperties type = world.GetEntityType(Code);
+            string fuel = type == null || inSlot.Itemstack == null ? null : VehicleFuel.Describe(world, inSlot.Itemstack, VehicleProfile.For(type, api.Logger));
+            if (fuel != null) dsc.AppendLine().AppendLine(fuel);
         }
 
         public override WorldInteraction[] GetHeldInteractionHelp(ItemSlot inSlot)

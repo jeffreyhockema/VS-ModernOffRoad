@@ -2,18 +2,21 @@
 
     python tools/build_vehicles.py              # all
     python tools/build_vehicles.py utv atv      # some
-Each module has build() -> (Vehicle, dict of vkit.bake.bake options).
+Each module has build() -> (Vehicle, dict of vkit.bake.bake options) and may have after(assets folder), called when the files are written.
 """
 import importlib
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vkit.bake import bake  # noqa: E402
+from vkit.bake import ASSETS, bake  # noqa: E402
 
-ALL = ["dirtbike", "enduro", "atv", "golfcart", "utv", "farmutv", "buggy", "snowmobile", "trailer", "cargotrailer", "sleepertrailer"]
+ALL = ["dirtbike", "clunker", "enduro", "atv", "golfcart", "utv", "farmutv", "pickup", "buggy", "snowmobile", "trailer", "cargotrailer", "sleepertrailer", "traveltrailer", "tooltrailer"]
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
-        v, opts = importlib.import_module("vehicles." + n).build()
+        m = importlib.import_module("vehicles." + n)
+        v, opts = m.build()
         bake(v, **opts)
+        if hasattr(m, "after"):
+            m.after(ASSETS)
