@@ -324,6 +324,7 @@ namespace DirtBike
         {
             IMountableSeat seat = capi.World?.Player?.Entity?.MountedOn;
             string text = seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? TowHitch.Hint(capi, v, ref hintHitched, ref hintUntil) : null;
+            if (seat?.Entity is EntityDirtBike d && seat.CanControl && d.Physics?.EasingOff == true) text = Lang.Get("morvehicles:hud-roadend");
             if (text == null && hitchHint == null) return;
             (hitchHint ??= new HudHitchHint(capi)).Show(text);
         }

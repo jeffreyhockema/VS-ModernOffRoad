@@ -212,11 +212,11 @@ namespace DirtBike.Sim
         public float SideForceCoefficient = 20;
         public float MaxSlipAngleDegrees = 25;
 
-        // ---- four wheels (0.700.0-pre.2): used instead of turning about the middle when SteerLock is above 0
+        // ---- steering with the front wheels (four wheels since 0.700.0-pre.2, the bikes since pre.5); 0 = turns about its middle (old model)
         /// <summary>Furthest the front wheels turn, degrees. 0 = a two-wheeler (turns about its middle and leans).</summary>
-        public float SteerLock = 0;
+        public float SteerLock = 42;
         /// <summary>Side force of the tyres per radian of slip angle at the full weight, blocks/s² (the grip limits it).</summary>
-        public float CorneringStiffness = 220;
+        public float CorneringStiffness = 420;
         /// <summary>Share of the engine's force at the front wheels: 0 = rear-wheel drive (power pushes the tail out), 0.5 = all four.</summary>
         public float DriveFront = 0;
         /// <summary>Resistance against turning: 1 = as if the mass sat over the axles.</summary>

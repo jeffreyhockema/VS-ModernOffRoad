@@ -345,6 +345,7 @@ namespace DirtBike
                 PitchScale = 1f - 0.12f * ford,
                 TopSpeed = (float)(phys?.Tuning.BoostMaxSpeed ?? cfg.BoostMaxSpeed),
                 EstimateThrottle = phys == null || !phys.LocallySimulated,
+                Sputter = phys?.EasingOff == true && !bike.Profile.Fuel.Battery,
                 ListenerOnBoard = self?.MountedOn?.Entity == entity,
                 Listener = self?.CameraPos,
             });

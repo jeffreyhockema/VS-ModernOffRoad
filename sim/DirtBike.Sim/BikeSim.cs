@@ -66,6 +66,9 @@ namespace DirtBike.Sim
         /// <summary>Set by the host: the bike is plowing through leaves (speed decays with FoliageDrag).</summary>
         public bool InFoliage;
 
+        /// <summary>Set by the host: the land ahead ends soon (it is still loading), so the engine pushes no faster than this (blocks/s). +inf = no end near.</summary>
+        public float RoadCap = float.PositiveInfinity;
+
         // ---- obstacle hooks (round 3, design 2): the host classifies what the bike is pushing through and sets these
         //      every tick; the sim smooths them (time constant ObstacleSmoothing) and applies them deterministically.
         /// <summary>Deceleration (b/s²) while pushing through (bushes, branches). 0 = none.</summary>
@@ -104,9 +107,14 @@ namespace DirtBike.Sim
         double tanSlope, chord, supportSlope, crossSlope, rearSlip, slipAngle, yawRateCmd;
         // four wheels: how fast it turns (rad/s, left positive) and where the front wheels point
         double yawRate, wheelAngle;
+        // a bike that ran against something stays jammed until it is a block away from there: until then its rider heaves it round
+        bool jammed;
+        double wedged;
+        double jamX, jamZ;
+        bool Heaved => jammed && Leans && Math.Abs(vs) < 3 && (wantDrive || wantBack);
         // the trailer on the ball: its angle, the one the driver is after while backing up, and how far the hands are on that (0..1)
         double fold, foldAim, backing;
-        bool wantBack, foldingUp;
+        bool wantBack, wantDrive, foldingUp;
         readonly double[] g = new double[2], gPrev = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
         readonly SurfaceProps[] props = new SurfaceProps[2];
         readonly float[] water = new float[2];
@@ -155,7 +163,7 @@ namespace DirtBike.Sim
             launched = prevJump = atRest = unloadedAhead = boosting = braking = onWater = false;
             skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; liquidAtBike = double.NaN; waterDepthAtBike = submerged = 0;
             airTime = 0; noContact = 0; sinceJump = 10; coyote = 0; climbRate = 0; restTimer = 0; restCheck = 0; lipComp = 0;
-            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = 0;
+            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = wedged = 0; jammed = false;
             lastDrive = 0; lastLoad = 1; engineLoad = engineLoadTarget = 0;
             stepEff = Tuning.StepHeight; Surface.StepHeight = stepEff;
             obsRes = obsCapW = obsWobble = obsDist = hitLeft = 0; obsCap = 1e9; pendingHit = 0;
@@ -655,7 +663,7 @@ namespace DirtBike.Sim
 
             // ---------------------------------------------------------- horizontal dynamics + move (uses this substep's loads)
             double yawBefore = yaw, xBefore = lx, zBefore = lz;
-            wantBack = input.Backward && !input.Forward;
+            wantBack = input.Backward && !input.Forward; wantDrive = input.Forward && !input.Backward;
             if (groundMode) GroundHorizontal(h, input);
             else AirHorizontal(h, input);
             Obstacles(h);
@@ -746,6 +754,7 @@ namespace DirtBike.Sim
             bool fwd = input.Forward && !input.Backward && !drowned, back = input.Backward && !input.Forward && !drowned;
             double vmax = boosting ? t.BoostMaxSpeed : t.MaxSpeed;
             if (onWater) vmax *= t.WaterSpeedFactor;
+            if (RoadCap < vmax) vmax = Math.Max(4, RoadCap);
             if (unloadedAhead) vmax = Math.Min(vmax, 4);
             // obstacle soft cap: the engine stops pushing above it (and Obstacles() brakes the excess)
             if (obsCapW > 1e-4 && obsCap < 1e8) vmax = Math.Min(vmax, obsCap + (vmax - obsCap) * (1 - obsCapW));
@@ -883,9 +892,15 @@ namespace DirtBike.Sim
         }
 
         const double FrontHold = 0.96, RearHold = 1.04;
+        /// <summary>A bike's tyres hold a little more than those of four wheels (it leans on them), the front one most: what lets go is the rear.</summary>
+        const double BikeHoldFront = 1.35, BikeHoldRear = 1.12;
+        /// <summary>The land right ahead is not loaded: the vehicle creeps or stands until it is.</summary>
+        public bool AtTheEnd => unloadedAhead;
+        /// <summary>A bike: it leans into its turns, and its rider throws it about in the air.</summary>
+        bool Leans => Tuning.LeanFactor > 0.5f;
 
         /// <summary>
-        /// Four wheels (0.700.0-pre.2). The front wheels are turned, every axle holds against sliding sideways with a force
+        /// Steering with the front wheels: four wheels since 0.700.0-pre.2, the bikes since pre.5 (those lean with it, see SeatAndLean). The front wheels are turned, every axle holds against sliding sideways with a force
         /// that grows with its slip angle up to its grip (what drive and brakes leave of it, on the load it carries right
         /// now), and the vehicle turns because those forces act ahead of and behind its middle. So it goes round on an arc
         /// about the line of the rear axle, does not turn at all while it stands, swings its nose wide and its tail out, runs
@@ -901,10 +916,16 @@ namespace DirtBike.Sim
             double lock0 = Math.Min(t.SteerLock * Math.PI / 180, t.TowRadius > 0 ? Math.Atan(wb / t.TowRadius) : 1.2);
             double sf = Math.Min(1, au / Math.Max(1, t.MaxSpeed));
             double rate = t.TurnRateLowSpeed + (t.TurnRateHighSpeed - t.TurnRateLowSpeed) * sf;
-            double hold = Math.Max(0.5, grip) * grav * t.LateralGripBoost;
-            rate = Math.Min(rate, 0.92 * hold / Math.Max(1, au));
+            double hold = Math.Max(0.5, grip) * grav * t.LateralGripBoost, front = Leans ? 1 : FrontHold, rear = Leans ? 1 : RearHold;
+            rate = Math.Min(rate, (Leans ? 1.05 : 0.92) * hold / Math.Max(1, au));
             // (the last part makes up for the front tyres giving a little more than the rear ones)
-            wheelAngle = steer * Math.Min(lock0, Math.Atan(wb * rate / Math.Max(0.5, au)) + (1 / FrontHold - 1 / RearHold) * rate * au / t.CorneringStiffness);
+            wheelAngle = steer * Math.Min(lock0, Math.Atan(wb * rate / Math.Max(0.5, au)) + (1 / front - 1 / rear) * rate * au / t.CorneringStiffness);
+            // a rider leans on the bars until the bike turns as wanted, and steers into a slide as far as the tail is out
+            if (Leans && u > 4)
+            {
+                double most = 0.15 + Math.Abs(slipAngle);
+                wheelAngle = Math.Max(-lock0, Math.Min(lock0, wheelAngle + Math.Max(-most, Math.Min(most, 0.32 * (steer * rate - yawRate)))));
+            }
             if (t.TowLength > 0) BackUp(h, u);
             double cd = Math.Cos(wheelAngle), sd = Math.Sin(wheelAngle);
 
@@ -915,7 +936,7 @@ namespace DirtBike.Sim
             double capR = AxleCap(1, lr, drive * (1 - t.DriveFront), brake * lr / sum);
             double v0 = Math.Max(2, au);
             // a touch more hold at the back: it wants to run straight
-            double kf = FrontHold * t.CorneringStiffness * lf / grav / v0, kr = RearHold * t.CorneringStiffness * lr / grav / v0;
+            double kf = front * t.CorneringStiffness * lf / grav / v0, kr = rear * t.CorneringStiffness * lr / grav / v0;
             double ff = 0, fr = 0, nvw = vw, nr = yawRate;
             bool slideF = false, slideR = false;
             for (int pass = 0; pass < 3; pass++)
@@ -940,6 +961,15 @@ namespace DirtBike.Sim
                 if (!more) break;
             }
             vw = nvw; yawRate = nr;
+            // with the wheel against a block a bike is not stuck like a car: its rider puts a foot down and heaves it round
+            // with the front wheel light (crests, landings, wheelies) a rider turns the bike with the body, as in the air
+            if (Leans)
+            {
+                double light = 1 - Math.Min(1, lf / (0.2 * grav));
+                if (light > 0) yawRate += (steer * rate * Math.Min(1, au / 4) - yawRate) * (1 - Math.Exp(-12 * light * h));
+            }
+            if (jammed && (lx - jamX) * (lx - jamX) + (lz - jamZ) * (lz - jamZ) > 1.5) jammed = false;
+            if (Heaved) { yawRate = steer * Math.Min(1, 0.35 + au / 4) * t.TurnRateLowSpeed; vw = ff = 0; }
             double du = h * ff * sd;
             // turned front wheels brake, but never turn the motion round
             u = u > 0 ? Math.Max(0, u - Math.Max(0, du)) + Math.Max(0, -du) : u < 0 ? Math.Min(0, u - Math.Min(0, du)) - Math.Max(0, du) : 0;
@@ -984,6 +1014,7 @@ namespace DirtBike.Sim
         {
             SimTuning t = Tuning;
             double cap = Math.Max(t.MinGrip, props[i].Grip) * Math.Min(load, 1.5 * Share(i) * t.Gravity) * t.LateralGripBoost;
+            if (Leans) cap *= i == 0 ? BikeHoldFront : BikeHoldRear;
             double along = Math.Min(Math.Abs(pull) + brake, 0.85 * cap);
             return Math.Sqrt(Math.Max(0, cap * cap - along * along));
         }
@@ -1102,7 +1133,7 @@ namespace DirtBike.Sim
             double rate = t.TurnRateLowSpeed + (t.TurnRateHighSpeed - t.TurnRateLowSpeed) * sf;
             yawRateCmd = steer * rate * t.AirTurnFactor;
             // four wheels keep turning the way they left the ground and come round to what the driver wants
-            if (t.SteerLock > 0) yawRateCmd = yawRate += (yawRateCmd - yawRate) * (1 - Math.Exp(-4 * h));
+            if (t.SteerLock > 0) yawRateCmd = yawRate += (yawRateCmd - yawRate) * (1 - Math.Exp(-(Leans ? 12 : 4) * h));
             yaw += yawRateCmd * h;
             WrapYaw();
             double fx = Math.Sin(yaw), fz = Math.Cos(yaw);
@@ -1339,7 +1370,7 @@ namespace DirtBike.Sim
             double hx = Math.Sin(yaw), hz = Math.Cos(yaw);
             if (!BlockedAt(lx, lz, hx, hz)) return;
             if (!TurnDeeper(yawBefore)) return;
-            if (Tuning.SteerLock > 0)
+            if (Tuning.SteerLock > 0 && !Heaved)
             {
                 // the tail of a long vehicle swings out when it steers away from a wall beside it: let it move over a little
                 for (int k = 1; k <= 2; k++)
@@ -1389,6 +1420,26 @@ namespace DirtBike.Sim
         bool Hit(double px, double pz, double hx, double hz)
             => overlapMove ? Deeper(moveFromX, moveFromZ, px, pz, hx, hz) : BlockedAt(px, pz, hx, hz);
 
+        /// <summary>
+        /// Wedged between blocks with neither throttle nor reverse helping: after half a second whoever drives it heaves it
+        /// out to the nearest place where it stands free (backwards first, then the sides, forwards last).
+        /// </summary>
+        bool HeavedOut(double h, double hx, double hz)
+        {
+            if (wantDrive || wantBack) wedged += h;
+            if (wedged < 0.5) return false;
+            for (int k = 3; k <= 12; k++)
+                for (int d = 0; d < 8; d++)
+                {
+                    double a = Math.PI + (d % 2 == 0 ? 1 : -1) * ((d + 1) / 2) * Math.PI / 4, e = 0.05 * k;
+                    double ex = (hx * Math.Cos(a) + hz * Math.Sin(a)) * e, ez = (hz * Math.Cos(a) - hx * Math.Sin(a)) * e;
+                    if (BlockedAt(lx + ex, lz + ez, hx, hz)) continue;
+                    lx += ex; lz += ez; wedged = 0;
+                    return true;
+                }
+            return false;
+        }
+
         void Move(double h)
         {
             SimTuning t = Tuning;
@@ -1397,7 +1448,7 @@ namespace DirtBike.Sim
             double hx = Math.Sin(yaw), hz = Math.Cos(yaw);
             if (!BlockedAt(lx + dx, lz + dz, hx, hz))
             {
-                lx += dx; lz += dz;
+                lx += dx; lz += dz; wedged = 0;
                 return;
             }
             // Already overlapping something (the wheel height under a footprint point dropped while that point sat
@@ -1431,6 +1482,7 @@ namespace DirtBike.Sim
                             return;
                         }
                     }
+                if (HeavedOut(h, hx, hz)) { overlapMove = false; return; }
             }
             // advance as far as possible
             double lo = 0, hi = 1;
@@ -1464,6 +1516,8 @@ namespace DirtBike.Sim
                 double ratio = before > 1e-9 ? after / before : 0;
                 if (ratio < 0.2 || after < 0.05)
                 {
+                    jammed = true; jamX = lx; jamZ = lz;
+                    if (BlockedAt(lx + 0.05 * hx, lz + 0.05 * hz, hx, hz) && BlockedAt(lx - 0.05 * hx, lz - 0.05 * hz, hx, hz)) HeavedOut(h, hx, hz);
                     vx = vz = 0; vs = vw = 0; // head on: stop, never bounce back
                     return;
                 }

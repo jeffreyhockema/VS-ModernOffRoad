@@ -80,6 +80,9 @@ namespace DirtBike
         /// <summary>Server: times the realistic fuel consumption (only with Modern Power Tools, and on top of the world option). 0 = vehicles need no fuel.</summary>
         public double FuelUse = 1;
 
+        /// <summary>Loads and draws the land ahead of fast vehicles before the rest, and eases them off where it is not there yet (RoadAhead).</summary>
+        public bool LoadAhead = true;
+
         // ---- forgiveness
         public double LandingSpeedRetention = 0.96;
         public double WallSlideFriction = 5;

@@ -226,6 +226,58 @@ namespace SimHarness
             Add("V13", "four wheels: no turning on the spot, circles that the wheels point at, slides that hold", bad.Count == 0, info.TrimEnd(' ', ';'), "slow circle within -10 / +35 % of the steering geometry; slip under 14 deg on soil (snowmobile: snow), 35 on ice" + (bad.Count > 0 ? "; BAD: " + string.Join(", ", bad) : ""));
         }
 
+        /// <summary>The bikes steer with the front wheel as well (0.700.0-pre.5): the same checks, and they still lean and turn as tightly as the old model did (its numbers).</summary>
+        static void V15_BikeSteering()
+        {
+            var bad = new List<string>(); string info = "";
+            foreach (var (v, old10, old16, oldTop) in new[] { ("dirtbike", 4.8, 8.8, 20.1), ("enduro", 5.4, 9.7, 31.7), ("clunker", 4.9, 9.4, 17.4) })
+            {
+                SimTuning t = Vehicles.Make(v);
+                double Heading(BikeInput k)
+                {
+                    var r = new Ride(Terrains.Flat(), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => k };
+                    r.Run(1.5);
+                    return BikeState.WrapPi(r.S.Last().Yaw - Scenarios.East) * 180 / Math.PI;
+                }
+                double still = Heading(new BikeInput { Left = true }), go = Heading(new BikeInput { Left = true, Forward = true }), back = Heading(new BikeInput { Left = true, Backward = true });
+                Vehicles.Turn slow = Vehicles.SteadyTurn(t, 2, Mat.Soil), a = Vehicles.SteadyTurn(t, 10, Mat.Soil), b = Vehicles.SteadyTurn(t, 16, Mat.Soil), c = Vehicles.SteadyTurn(t, 0.95 * t.MaxSpeed, Mat.Soil, true), ice = Vehicles.SteadyTurn(t, 16, Mat.Ice);
+                // on the power on sand the rear comes round, further than on soil, and is caught
+                var sand = new Ride(Terrains.Flat(Mat.Sand), t, 0.5, 0.5, Scenarios.East).WithSpeed(18);
+                sand.Rider = (tt, s) => new BikeInput { Forward = true, Sprint = true, Left = true };
+                sand.Run(5);
+                double lean = sand.S.Max(s => Math.Abs(s.Lean)) * 180 / Math.PI;
+                info += $"{v}: circle {F(slow.RearRadius, 1)}, @10 {F(a.Radius, 1)} (old {F(old10, 1)}), @16 {F(b.Radius, 1)} ({F(old16, 1)}), flat out {F(c.Radius, 1)} ({F(oldTop, 1)}) slip {F(c.Slip, 0)}, ice slip {F(ice.Slip, 0)}, lean {F(lean, 0)}; ";
+                if (Math.Abs(still) > 0.01 || go * back >= 0) bad.Add(v + " turns wrong");
+                if (slow.RearRadius >= slow.Radius || slow.RearRadius > 2.6) bad.Add(v + " slow circle");
+                if (Math.Abs(a.Radius / old10 - 1) > 0.15 || Math.Abs(b.Radius / old16 - 1) > 0.15 || Math.Abs(c.Radius / oldTop - 1) > 0.15) bad.Add(v + " other radius");
+                if (Math.Abs(c.Slip) > 12 || Math.Abs(ice.Slip) > 26 || lean < 25 || !AllFinite(sand)) bad.Add(v + " slides / lean");
+            }
+            Add("V15", "bikes: steer with the front wheel, no turning on the spot, as tight at speed as before", bad.Count == 0, info.TrimEnd(' ', ';'), "radius at 10, 16 and top speed within 15 % of the old model; slip under 12 deg on soil, 26 on ice; leans" + (bad.Count > 0 ? "; BAD: " + string.Join(", ", bad) : ""));
+        }
+
+        /// <summary>The land ahead ends: the host lowers the speed step by step (RoadCap) and the vehicle follows gently, without the emergency brake.</summary>
+        static void V16_RoadCap()
+        {
+            string info = ""; var bad = new List<string>();
+            foreach (string v in new[] { "dirtbike", "utv", "snowmobile" })
+            {
+                SimTuning t = Vehicles.Make(v);
+                var r = new Ride(Terrains.Flat(v == "snowmobile" ? Mat.Snow : Mat.Soil), t, 0.5, 0.5, Scenarios.East);
+                r.Rider = (tt, s) =>
+                {
+                    r.Sim.RoadCap = tt < 8 ? float.PositiveInfinity : (float)Math.Max(6, t.BoostMaxSpeed - 5 * (tt - 8));
+                    return new BikeInput { Forward = true, Sprint = true };
+                };
+                r.Run(20);
+                double worst = 0;
+                for (int i = 8 * 60; i < r.S.Count - 6; i++) worst = Math.Max(worst, (r.S[i].HSpeed - r.S[i + 6].HSpeed) * 10);
+                double end = r.S.Last().HSpeed;
+                info += $"{v}: brakes with {F(worst, 1)} at most, ends at {F(end, 1)}; ";
+                if (worst > 9.5 || end > 6.5 || end < 5) bad.Add(v);
+            }
+            Add("V16", "eases off before land that is still loading", bad.Count == 0, info.TrimEnd(' ', ';'), "never harder than 9.5 b/s2, down to 6 b/s" + (bad.Count > 0 ? "; BAD: " + string.Join(", ", bad) : ""));
+        }
+
         static void V11_NewVehicles()
         {
             double Top(string v, SurfaceProps m, bool boost)

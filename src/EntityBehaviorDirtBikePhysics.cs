@@ -261,8 +261,23 @@ namespace DirtBike
                     if (sim.Cur.Speed < 0.3f) input.Backward = false;
                 }
             }
+            EaseOff(dt, input.Forward);
             StepSim(dt, input);
             PushLocalRider();
+        }
+
+        /// <summary>The land ahead is not there yet and the vehicle holds back for it (client of the driver): the screen says so and the engine sputters.</summary>
+        public bool EasingOff { get; private set; }
+
+        /// <summary>Follows the speed that the land ahead allows, gently: it never takes the throttle away at once.</summary>
+        void EaseOff(float dt, bool throttle)
+        {
+            float want = RoadAhead.CapFor(RoadAhead.RoadLeft), cap = sim.RoadCap, speed = Math.Abs(sim.Cur.Speed);
+            if (want < cap) cap = Math.Max(want, Math.Min(cap, speed + 1) - 6 * dt);
+            else if (cap < want) { cap += 10 * dt; if (cap > want || cap > sim.Tuning.BoostMaxSpeed) cap = want; }
+            sim.RoadCap = cap;
+            float top = sim.Cur.Boosting ? sim.Tuning.BoostMaxSpeed : sim.Tuning.MaxSpeed;
+            EasingOff = throttle && (sim.AtTheEnd || cap < 0.95f * top && speed > cap - 2);
         }
 
         void ServerTick(float dt)

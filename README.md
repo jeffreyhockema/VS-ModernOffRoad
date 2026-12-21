@@ -105,6 +105,8 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 - Momentum climbing. At a crawl anything taller than `StepHeight` (1.25 blocks) is a wall. With speed the vehicle rolls up taller steps: about 2 blocks at 15 blocks/s and up to `MomentumStepHeight` (3 blocks) from `MomentumStepFullSpeed` (24 blocks/s). Each step costs speed, and anything taller stays a wall.
 - Hills cost speed, and going downhill gains it. The engine is power-limited, so a climb at speed bleeds speed off and the engine bogs. Good ground climbs a block staircase at about two thirds of top speed. Steep or slippery slopes (snow, ice) need a run-up, and ice cannot be climbed from a standstill.
 - The shocks load up at the base of a ramp or dip, more the faster you are (they bottom out at boost speed), and release at a crest or lip. At a sharp lip the rider soaks up part of the lift, unless Jump is held: holding Jump into the lip and releasing it there pops you higher.
+- Everything steers with its front wheel or wheels and swings round the rear, so nothing turns while standing still. Each vehicle has its own turning circle, and too much speed on loose ground sends the rear out.
+- The land ahead of a fast vehicle loads before the rest. If it runs short all the same, the vehicle eases off, the engine sputters and a line on the screen tells you.
 - Surfaces differ. Grip, drag and how far the wheels sink depend on the block under each wheel:
 
   | Surface | Blocks | Effect |
@@ -298,6 +300,7 @@ the material differences down. Setting `SlopeGravityFactor` to `0` makes hills n
 | `Particles`, `CameraShake`, `ShowSpeedometer` | true | Presentation settings |
 | `EffectsLevel` | 1 | Amount of dust, dirt, spray and exhaust: 0 light, 1 normal, 2 rich (on top of the game's particle setting) |
 | `TyreTracks` | true | Tyre tracks on soft ground, rubber marks on hard ground |
+| `LoadAhead` | true | Loads and draws the land ahead of fast vehicles first, and eases them off where it is not there yet. Set it on the server for everybody's land, on the client for your own drawing and easing off |
 | `FuelUse` | 1 | Fuel consumption times this (only with Modern Power Tools; 0 = no fuel needed) |
 | `DynamicLights` | true | Headlights throw light on the world (off: the lamps only glow) |
 
@@ -315,7 +318,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.700.0-pre.4.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.700.0-pre.5.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -412,6 +415,11 @@ Current status: 81 of the 83 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.5**: land that keeps up with you, and bikes that steer with the front wheel.
+  - **Land ahead loads first.** Driving fast, you could run into the blank edge of the world, on the way out and on the way back over land you had just crossed. While somebody drives fast, the server now makes and sends the land in front of them first, and the game draws it first. The sides fill in as you slow down.
+  - **Easing off.** Should the land ahead run short all the same, the vehicle slows down gently, the engine sputters (electric ones just lose drive), and a line on the screen says why. The throttle comes back with the land. `LoadAhead: false` in the config turns all of this off.
+  - **Bikes.** They still lean and turn as tightly as before while riding, but no longer on the spot: the front wheel steers, the bike swings round its rear wheel, and front and rear tyres each have their own grip, so the rear steps out on loose ground and the rider steers into the slide. Up against a wall the rider heaves the bike round.
+  - Fixed: a vehicle wedged between blocks could not be moved by throttle or reverse. After half a second it is now heaved free.
 - **0.700.0-pre.4**: backing up with a trailer.
   - A trailer now rolls on its wheels in reverse as well, instead of sliding into line behind the vehicle. It swings the opposite way to your steering, folds up if you overdo it, and has to be steered back or pulled straight. The driver does the fine counter-steering, so A and D are enough: tap to start a turn, let go to hold it, tap the other way to undo it.
   - Reversing with a trailer is slower, most of all with a short one, and the back of the trailer stops at walls instead of going through them.

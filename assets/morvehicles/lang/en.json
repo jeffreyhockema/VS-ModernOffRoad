@@ -292,6 +292,7 @@
 	"hitch-nonenear": "No trailer behind this vehicle. Back up until its drawbar is within 4 blocks.",
 	"hitch-noball": "This vehicle has no tow ball.",
 	"hud-backup": "Trailer {0} blocks away: back up to its drawbar",
+	"hud-roadend": "The land ahead is still loading: easing off",
 	"hud-hitch": "Trailer {0} blocks away: back up to it or press {1} to hitch",
 	"hud-packup": "Press {0} to pack up the travel trailer and hitch it",
 	"hud-hitched": "Hitched. Press {0} to unhitch",

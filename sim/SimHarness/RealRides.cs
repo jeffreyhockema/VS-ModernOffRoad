@@ -175,13 +175,36 @@ namespace SimHarness
 
         // ------------------------------------------------------------------ ride + metrics
 
-        public static RideMetrics RideRoute(Route route, double speed, SimTuning tuning, List<Sample> trace = null)
+        /// <summary>
+        /// The same route from five starts half a block apart. One ride over real ground is chaotic (a crest left a little
+        /// differently leads somewhere else), so every number is the median of the five.
+        /// </summary>
+        public static RideMetrics RideRoutes(Route route, double speed, SimTuning tuning)
+        {
+            const int N = 5;
+            var all = new RideMetrics[N];
+            System.Threading.Tasks.Parallel.For(0, N, i =>
+            {
+                // (a route holds the state of its ride: every ride its own)
+                var own = Routes().Find(q => q.Name == route.Name);
+                all[i] = RideRoute(own, speed, tuning, null, 0.5 * i);
+            });
+            var m = new RideMetrics { Route = route.Name, Commanded = speed, Finite = all.All(q => q.Finite) };
+            foreach (var f in typeof(RideMetrics).GetFields())
+            {
+                if (f.FieldType == typeof(double)) f.SetValue(m, all.Select(q => (double)f.GetValue(q)).OrderBy(q => q).ElementAt(N / 2));
+                else if (f.FieldType == typeof(int)) f.SetValue(m, all.Select(q => (int)f.GetValue(q)).OrderBy(q => q).ElementAt(N / 2));
+            }
+            return m;
+        }
+
+        public static RideMetrics RideRoute(Route route, double speed, SimTuning tuning, List<Sample> trace = null, double startShift = 0)
         {
             var terr = RecordedTerrain.Load(route.Terrain);
             var tun = tuning ?? Ride.NewTuning();
             var sim = new BikeSim(terr, tun);
             // SIM_ROUTE_SHIFT=d: start d blocks off (robustness runs over several starts; chaotic routes)
-            double shift = double.TryParse(Environment.GetEnvironmentVariable("SIM_ROUTE_SHIFT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sh) ? sh : 0;
+            double shift = double.TryParse(Environment.GetEnvironmentVariable("SIM_ROUTE_SHIFT"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sh) ? sh : startShift;
             double sx0 = route.X + shift, sz0 = route.Z + 0.7 * shift;
             double y0 = terr.TrueTopUnder(sx0, sz0, 400, 0, true);
             sim.Reset(sx0, y0, sz0, (float)route.Yaw);

@@ -110,6 +110,7 @@ def main():
     ap.add_argument("--zip", default=None)
     ap.add_argument("--playstyle", default="creativebuilding", help="e.g. surviveandbuild (then /gamemode creative)")
     ap.add_argument("--with", dest="extra", action="append", default=[], help="another mod zip for both sides, e.g. outdoorpower_*.zip")
+    ap.add_argument("--radius", type=int, default=0, help="the server's MaxChunkRadius (default: the game's 12; single player has view distance / 32)")
     ap.add_argument("--option", action="append", default=[], help="a world option, e.g. morvStarterVehicle=atv")
     a = ap.parse_args()
     EXTRA[:] = [os.path.abspath(e) for e in a.extra]
@@ -121,6 +122,10 @@ def main():
     os.makedirs(ROOT, exist_ok=True)
     for f in (inp, outp):
         open(f, "w").close()
+    if a.radius:
+        # the rig hands the server's settings over on its command line: ours go in front of them
+        popen = rig.subprocess.Popen
+        rig.subprocess.Popen = lambda c, *x, **k: popen([s.replace("{ Port:", "{ MaxChunkRadius: %d, Port:" % a.radius) if isinstance(s, str) else s for s in c] if isinstance(c, list) else c, *x, **k)
     rig.log("mod zip " + ZIP)
     run = rig.Run(a)
 

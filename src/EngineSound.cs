@@ -34,7 +34,8 @@ namespace DirtBike
         float sinceStart;
         double lastDist = double.NaN;
         float doppler = 1f;
-        float lastSpeed = float.NaN, accel, estThrottle;
+        float lastSpeed = float.NaN, accel, estThrottle, missLeft, untilMiss, missing;
+        readonly Random misses = new Random();
 
         public EngineSound(ICoreClientAPI capi, EngineSpec spec, int seed)
         {
@@ -80,6 +81,8 @@ namespace DirtBike
             public bool EstimateThrottle;
             /// <summary>The listener rides this vehicle (no Doppler).</summary>
             public bool ListenerOnBoard;
+            /// <summary>The engine misses and catches again (the vehicle holds back, see RoadAhead).</summary>
+            public bool Sputter;
             public Vec3d Listener;
         }
 
@@ -105,6 +108,13 @@ namespace DirtBike
             }
             else if (pose.Speed < -0.3f && !pose.Airborne) throttle = Math.Max(throttle, 0.6f); // reversing under power
 
+            // sputtering: it drops out for a tenth of a second now and then
+            if (missLeft > 0) missLeft -= dt;
+            else if (!f.Sputter) untilMiss = 0;
+            else if ((untilMiss -= dt) <= 0) { missLeft = 0.07f + 0.1f * (float)misses.NextDouble(); untilMiss = 0.1f + 0.35f * (float)misses.NextDouble(); }
+            missing += ((missLeft > 0 ? 1f : 0f) - missing) * (1f - (float)Math.Exp(-dt * 45f));
+            if (missLeft > 0) throttle = 0f;
+
             var inp = new EngineInput
             {
                 Speed = pose.Speed, Throttle = throttle, RearSlip = f.EstimateThrottle ? 0 : pose.RearSlip,
@@ -129,7 +139,7 @@ namespace DirtBike
             else lastDist = double.NaN;
             doppler += (dopTarget - doppler) * (1f - (float)Math.Exp(-dt * 5f));
 
-            float master = f.Volume * MasterGain * spec.StartFade(sinceStart);
+            float master = f.Volume * MasterGain * spec.StartFade(sinceStart) * (1f - 0.7f * missing);
             float sx = (float)pose.X, sy = (float)pose.BaseY + 0.5f, sz = (float)pose.Z;
             for (int i = 0; i < layers.Length; i++)
             {
@@ -148,7 +158,7 @@ namespace DirtBike
                 ILoadedSound s = layers[i] ?? Load(i, sx, sy, sz);
                 if (s == null) continue;
                 s.SetPosition(sx, sy, sz);
-                s.SetPitch(GameMath.Clamp(model.Pitch[i] * doppler * f.PitchScale, 0.3f, 2.5f));
+                s.SetPitch(GameMath.Clamp(model.Pitch[i] * doppler * f.PitchScale * (1f - 0.08f * missing), 0.3f, 2.5f));
                 s.SetVolume(Math.Min(1f, vol));
                 if (!s.IsPlaying)
                 {

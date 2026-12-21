@@ -772,6 +772,29 @@ public class ShotBotSystem : ModSystem, IRenderer
                 Wait(300);
                 break;
             }
+            case "road":
+            {
+                // road <seconds>: every 250 ms what the vehicle under the player does and how far the land ahead reaches
+                int n = (int)(D(p[1]) * 4);
+                long id = 0;
+                id = capi.Event.RegisterGameTickListener(_ =>
+                {
+                    var veh = capi.World.Player.Entity.MountedOn?.Entity;
+                    var b = veh?.SidedProperties?.Behaviors.FirstOrDefault(q => q.GetType().Name == "EntityBehaviorDirtBikePhysics");
+                    object sim = b?.GetType().GetField("sim", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(b);
+                    object cur = sim?.GetType().GetField("Cur")?.GetValue(sim) ?? sim?.GetType().GetProperty("Cur")?.GetValue(sim);
+                    object G(object o, string f) => o == null ? null : o.GetType().GetField(f)?.GetValue(o) ?? o.GetType().GetProperty(f)?.GetValue(o);
+                    object left = b?.GetType().Assembly.GetType("DirtBike.RoadAhead")?.GetProperty("RoadLeft")?.GetValue(null);
+                    Log(FormattableString.Invariant($"road {veh?.Pos.X:0.0} {veh?.Pos.Z:0.0} yaw {veh?.Pos.Yaw:0.00} v {G(cur, "Speed"):0.0} lean {G(cur, "Lean"):0.00} left {left} cap {G(sim, "RoadCap"):0.0} easing {G(b, "EasingOff")}"));
+                    if (--n <= 0) capi.Event.UnregisterGameTickListener(id);
+                }, 250);
+                break;
+            }
+            case "flyline":
+                // flyline <heading> <speed> <seconds>: carries the player along in a straight line (ChunkProbe measures the world ahead)
+                ChunkProbe.Client.Fly(D(p[1]), D(p[2]), D(p[3]), p.Length > 4 && p[4] == "on");
+                Wait(50);
+                break;
             case "orbit":
             {
                 // VS Cycle: turns the view by dyaw / dpitch degrees relative to now (the riding chase camera reads the

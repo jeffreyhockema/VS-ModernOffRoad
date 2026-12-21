@@ -114,8 +114,10 @@ def build(img_base, links):
         "<strong>Travel trailer:</strong> walk in, close the door, cook, sleep and rearrange the furniture, then hitch up and take it all with you.",
         "<strong>Tool trailer:</strong> a rolling rack with a visible place for every power tool, can and battery pack, and for ordinary tools. "
         "Right-click it anywhere with a tool in your hand and the tool goes to its place.",
-        "<strong>Steering on four wheels:</strong> everything but the bikes now steers with its front wheels, with a turning circle of its own, "
-        "and slides when you ask too much of it.",
+        "<strong>Real steering:</strong> every vehicle now steers with its front wheels and swings round the rear, with a turning circle of its own, "
+        "and slides when you ask too much of it. The bikes still lean.",
+        "<strong>Land that keeps up:</strong> the world ahead of a fast vehicle loads and draws first, so you no longer outrun it. "
+        "If it runs short all the same, the engine sputters and the vehicle eases off until the land is there.",
         "<strong>Easier hitching:</strong> back up to a trailer and it couples by itself, or press U in the driver's seat.",
         "<strong>Backing up:</strong> a trailer swings the opposite way to your steering, as a real one does. Tap A or D to start a turn, "
         "let go to hold it, and tap the other way to undo it.",

@@ -31,7 +31,7 @@ namespace SimHarness
                 X9_Unloaded, X10_Corner, X11_Perf,
                 F1_RampBase, F2_Lip, F3_Preload, F4_Climbs, F5_Rollers, M1_MomentumSteps, A1_HangTime, W1_Ford, W2_Skim, W3_Sink, O1_Obstacles, S1_EngineSound, R_Real,
                 V1_Speeds, V2_Climbing, V3_Jumps, V4_Stability, V5_SideSlope, V6_Footprint,
-                V7_TrailerRoad, V8_TrailerTerrain, V9_TrailerAgreement, V10_TrailerStanding, V11_NewVehicles, V13_FourWheels, V14_TrailerReverse,
+                V7_TrailerRoad, V8_TrailerTerrain, V9_TrailerAgreement, V10_TrailerStanding, V11_NewVehicles, V13_FourWheels, V14_TrailerReverse, V15_BikeSteering, V16_RoadCap,
             };
             string only = Environment.GetEnvironmentVariable("SIM_ONLY"); // e.g. SIM_ONLY=X5,R_Real runs just those
             foreach (Action a in tests)
@@ -564,7 +564,7 @@ namespace SimHarness
             foreach (var route in RealRides.Routes())
                 foreach (double sp in new[] { 28.0, 44.0 })
                 {
-                    var m = RealRides.RideRoute(route, sp, tun);
+                    var m = RealRides.RideRoutes(route, sp, tun);
                     bool gentle = route.Name.StartsWith("gentle");
                     // 2.1 re-baseline (see report): the seat line carries geometry loads now, so the blanket 2.5 g / 5 g
                     // caps became "bounded by construction" (SeatEmergencyAccel) plus the strict per-tick velocity step;
@@ -690,21 +690,28 @@ namespace SimHarness
 
         static void X5_SubTick()
         {
-            var rng = new Random(77);
-            Ride r = Scenarios.Make("hills@44");
-            r.Rider = Ride.Cruise(44, Ride.Weave);
-            r.Run(60, () => 1.0 / 120 + rng.NextDouble() * (1.0 / 20 - 1.0 / 120));
-            Ride f = Scenarios.Make("hills@44");
-            f.Rider = Ride.Cruise(44, Ride.Weave);
-            f.Run(60);
-            double airR = r.S.Count(s => s.Airborne) / (double)r.S.Count, airF = f.S.Count(s => s.Airborne) / (double)f.S.Count;
-            double spR = r.S.Average(s => s.HSpeed), spF = f.S.Average(s => s.HSpeed);
-            bool pass = AllFinite(r) && WheelDepth(r) < 0.6 && Math.Abs(spR / spF - 1) < 0.1 && Math.Abs(airR - airF) < 0.05;
+            // one ride of 60 s over hills at boost is chaotic (which crest it leaves by how much): compare the mean of six
+            const int N = 6;
+            var rides = new Ride[2 * N];
+            System.Threading.Tasks.Parallel.For(0, 2 * N, i =>
+            {
+                double phase = 0.4 * (i / 2);
+                Ride q = Scenarios.Make("hills@44");
+                q.Rider = Ride.Cruise(44, t => Ride.Weave(t + phase));
+                var rng = new Random(77 + i);
+                if (i % 2 == 0) q.Run(60); else q.Run(60, () => 1.0 / 120 + rng.NextDouble() * (1.0 / 20 - 1.0 / 120));
+                rides[i] = q;
+            });
+            double Mean(int odd, Func<Ride, double> of) => rides.Where((q, i) => i % 2 == odd).Average(of);
+            double Air(Ride q) => q.S.Count(s => s.Airborne) / (double)q.S.Count;
+            double Speed(Ride q) => q.S.Average(s => s.HSpeed);
+            double airR = Mean(1, Air), airF = Mean(0, Air), spR = Mean(1, Speed), spF = Mean(0, Speed);
+            bool pass = rides.All(q => AllFinite(q) && WheelDepth(q) < 0.6) && Math.Abs(spR / spF - 1) < 0.1 && Math.Abs(airR - airF) < 0.05;
             Ride r20 = Scenarios.Make("stairs@28"); r20.Dt = 1.0 / 20; r20.Run(5);
             Ride r120 = Scenarios.Make("stairs@28"); r120.Dt = 1.0 / 120; r120.Run(5);
             double d = Math.Abs(r20.S.Last().X - r120.S.Last().X) + Math.Abs(r20.S.Last().Y - r120.S.Last().Y);
             pass &= AllFinite(r20) && AllFinite(r120) && d < 0.5;
-            Add("X5", "random dt 1/120..1/20 (hills@44, 60 s) and stairs dt=1/20 vs 1/120", pass,
+            Add("X5", "random dt 1/120..1/20 (hills@44, six rides of 60 s) and stairs dt=1/20 vs 1/120", pass,
                 $"speed {F(spR, 2)} vs {F(spF, 2)}, air {F(100 * airR, 1)}% vs {F(100 * airF, 1)}%, stairs end diff {F(d, 3)}", "finite, same behaviour");
         }
 
@@ -758,9 +765,10 @@ namespace SimHarness
             double slipA = SlipRun(Mat.Soil, 28, false, out _);
             double slipB = SlipRun(Mat.Sand, 44, true, out double endB);
             double cap = Ride.NewTuning().MaxSlipAngleDegrees;
-            bool pass = slipA < 4 && slipB > 6 && slipB <= cap + 0.5 && endB < 1;
+            // (since 0.700.0-pre.5 the slip is the rear tyre's, which has to run at a few degrees to hold the bike in a turn at all)
+            bool pass = slipA < 6 && slipB > 6 && slipB <= cap + 0.5 && endB < 1;
             Add("X10", "cornering: soil@28 grips, sand@44 drifts (capped), recovers", pass,
-                $"max slip soil {F(slipA, 1)}deg, sand {F(slipB, 1)}deg, sand 3s after release {F(endB, 2)}deg", "soil<4, sand>6 & <=cap, recovers");
+                $"max slip soil {F(slipA, 1)}deg, sand {F(slipB, 1)}deg, sand 3s after release {F(endB, 2)}deg", "soil<6, sand>6 & <=cap, recovers");
         }
 
         static double SlipRun(SurfaceProps m, double v, bool boost, out double end)
