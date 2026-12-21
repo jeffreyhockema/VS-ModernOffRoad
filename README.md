@@ -314,7 +314,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.700.0-pre.2.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.700.0-pre.3.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -411,6 +411,8 @@ Current status: 81 of the 83 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.3**: the travel trailer on Real World's roads.
+  - Fixed: set up on the half slabs of a **Real World** map, the travel trailer came apart. Its doorway, step and drawbar sank by half a block, which left a hole above the door and a gap under the floor, and the road under it rose to full blocks. It now stays in one piece and leaves the road as it was.
 - **0.700.0-pre.2**: four wheels drive like four wheels, and trailers are easier to handle.
   - **Steering on four wheels.** The ATV, both UTVs, buggy, golf cart, pickup and snowmobile steer with their front wheels and swing round the rear axle instead of turning about their middle. They no longer turn while standing, each has its own turning circle, the front runs wide when you ask too much of it, and the rear steps out on loose ground and ice. Bikes ride as before.
   - **Hitching.** Back up to a trailer and it couples by itself. **U** hitches and unhitches from the driver's seat (you can change the key in the controls), and a line on the screen tells you how far the trailer is. The drawbar is easier to click.
