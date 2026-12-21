@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DirtBike.Sim;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -23,9 +24,7 @@ namespace DirtBike
     {
         const string TowKey = "dirtbikeTow";
         const string SleeperKey = "morvehiclesSleeper";
-        const int StorageBox = 1, BunkBox = 2, BodyBox = 3;
-        /// <summary>How far the ball may be from the coupler (blocks): parking a little off is fine, the trailer is pushed over.</summary>
-        const double HitchReach = 3;
+        const int StorageBox = 1, BunkBox = 2, BodyBox = 3, DrawbarBox = 4;
 
         ICoreClientAPI capi;
         EntityBehaviorVehicleStorage storage;
@@ -34,6 +33,9 @@ namespace DirtBike
         bool following, placed;
         double pubX, pubY, pubZ, idle, rolling;
         long lastToggle;
+        /// <summary>Just taken off: it does not couple by itself again before the vehicle has driven away from it.</summary>
+        bool letGo;
+        readonly Dictionary<long, long> holds = new Dictionary<long, long>();
 
         public VehicleProfile Profile { get; private set; } = VehicleProfile.Default;
         public TrailerSpec Spec { get; private set; } = new TrailerSpec();
@@ -47,7 +49,13 @@ namespace DirtBike
         public override bool IsInteractable => true;
         public override bool CanStepPitch => false;
         public override bool CanSwivel => false;
-        public override double FrustumSphereRadius => 3.5;
+        /// <summary>
+        /// The engine asks with entity.Pos whether it is in view and does not draw it when this sphere is not. Hitched, that
+        /// position is moved by the engine's interpolation as well and trails some way behind the drawn trailer, which stands right
+        /// under the riding camera: with a tight sphere the trailer flickered while driving.
+        /// </summary>
+        public override double FrustumSphereRadius => TowId != 0 ? 20 : Math.Max(3.5, Spec.Length + 1);
+        public override bool AllowOutsideLoadedRange => capi != null && TowId != 0;
 
         public override void Initialize(EntityProperties properties, ICoreAPI api, long InChunkIndex3d)
         {
@@ -112,6 +120,7 @@ namespace DirtBike
         {
             if (TowId == 0) return;
             WatchedAttributes.SetLong(TowKey, 0);
+            letGo = true;
             MarkModified();
         }
 
@@ -179,6 +188,7 @@ namespace DirtBike
             {
                 rolling = 0;
                 if (following) { following = false; s.Release(); }
+                if (CoupleWhenBackedUp()) return;
                 // asleep: look once a second whether the ground is still there
                 if (s.Settled && (idle += dt) < 1) return;
                 idle = 0;
@@ -389,7 +399,10 @@ namespace DirtBike
                 r.Test(-Spec.Tail, front, 0.4, Spec.Height, -Spec.HalfWidth, Spec.HalfWidth, BodyBox);
             }
             r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
-            r.Test(front, Spec.Length + 0.15, 0, 0.85, -0.35, 0.35, 0);
+            r.Test(front, Spec.Length + 0.4, 0, 1.1, -0.6, 0.6, DrawbarBox);
+            // with one of its tools in the hand all of it is a rack, the air between the brackets too
+            if (Rack != null && !r.Any && Rack.Takes(capi?.World.Player?.InventoryManager?.ActiveHotbarSlot?.Itemstack))
+                r.Test(-Spec.Tail, front, 0.1, Spec.Height, -Spec.HalfWidth, Spec.HalfWidth, 0);
             return r.Finish(this, ray, interesectionTester, ref intersectionDistance, ref selectionBoxIndex);
         }
 
@@ -410,21 +423,37 @@ namespace DirtBike
                 return;
             }
             EntitySelection es = (byEntity as EntityPlayer)?.EntitySelection;
+            if (Rack != null && Holding(byEntity)) return;
             if (Bunk != null && es != null && es.Entity == this && es.SelectionBoxIndex == BunkBox)
             {
                 if (World.Side == EnumAppSide.Server) Bunk.TrySleep(byEntity, storage != null && storage.BedFull);
                 return;
             }
             int place = Rack?.PlaceOf(es) ?? -1;
-            if (place >= 0)
+            bool drawbar = es != null && es.Entity == this && es.SelectionBoxIndex == DrawbarBox, cargo = storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox;
+            // a tool in the hand: it goes on the rack wherever one clicks (the drawers open when there is no place left for it)
+            if (place >= 0 || Rack != null && !drawbar && Rack.Takes(itemslot?.Itemstack) && (!cargo || Rack.PlaceFor(itemslot.Itemstack, -1) >= 0))
             {
+                holds[byEntity.EntityId] = World.ElapsedMilliseconds + 400;
                 if (World.Side == EnumAppSide.Server && (byEntity as EntityPlayer)?.Player is Vintagestory.API.Server.IServerPlayer user) Rack.Use(user, itemslot, place);
                 return;
             }
-            if (storage != null && es != null && es.Entity == this && es.SelectionBoxIndex == StorageBox) storage.Use(byEntity);
+            if (cargo) storage.Use(byEntity);
             else if (World.Side != EnumAppSide.Server) return;
             else if (Spec.Parks && TowId == 0 && es != null && es.Entity == this && es.SelectionBoxIndex == BodyBox) SetUp(byEntity);
             else ToggleHitch(byEntity);
+        }
+
+        /// <summary>
+        /// A held mouse button repeats four times a second. After a tool went on the rack or came off it, nothing else happens until the
+        /// button was let go: the empty hand would otherwise take the tool back or hitch the trailer.
+        /// </summary>
+        bool Holding(EntityAgent byEntity)
+        {
+            long now = World.ElapsedMilliseconds;
+            if (!holds.TryGetValue(byEntity.EntityId, out long until) || now > until) return false;
+            holds[byEntity.EntityId] = now + 400;
+            return true;
         }
 
         /// <summary>The travel trailer becomes a place to live in; the player hears why when there is no room for it here.</summary>
@@ -444,7 +473,36 @@ namespace DirtBike
             return v != null;
         }
 
-        void ToggleHitch(EntityAgent byEntity)
+        /// <summary>World position of its coupler.</summary>
+        public void Coupler(out double x, out double y, out double z) => Pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out x, out y, out z);
+
+        /// <summary>Server: a driven vehicle that backs up to the coupler takes it on.</summary>
+        bool CoupleWhenBackedUp()
+        {
+            bool near = false;
+            foreach (Entity e in World.GetEntitiesAround(Pos.XYZ, 12, 6, e => e is EntityDirtBike v && v.Rider != null))
+            {
+                var v = (EntityDirtBike)e;
+                if (!v.Alive || v.Profile.Tow == null || v.Pos.Dimension != Pos.Dimension || v.Profile.Tow.Class < Spec.Class || v.Towed != null) continue;
+                Coupler(out double cx, out double cy, out double cz);
+                v.BallPosition(v.Pose, out double bx, out double by, out double bz);
+                double d = TowHitch.Across(bx, bz, cx, cz);
+                near |= d < TowHitch.CoupleReach + 1;
+                if (letGo || d > TowHitch.CoupleReach || Math.Abs(by - cy) > TowHitch.ReachUp) continue;
+                Vec3d m = v.Pos.Motion;
+                double forward = (m.X * Math.Sin(v.Pos.Yaw) + m.Z * Math.Cos(v.Pos.Yaw)) * 60;
+                if (forward > -0.2 || forward < -7) continue;
+                if (v.Rider is EntityPlayer ep && World.PlayerByUid(ep.PlayerUID) is IPlayer plr && !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.Use)) { letGo = true; return false; }
+                Hitch(v);
+                World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.9f);
+                return true;
+            }
+            if (!near) letGo = false;
+            return false;
+        }
+
+        /// <param name="to">The vehicle to hang it on; null = the nearest.</param>
+        internal void ToggleHitch(EntityAgent byEntity, EntityDirtBike to = null)
         {
             // a held mouse button repeats the interaction
             long now = World.ElapsedMilliseconds;
@@ -466,14 +524,15 @@ namespace DirtBike
                 return;
             }
 
-            EntityDirtBike best = FindVehicle(out string why);
+            string why = to != null && TooFast(to) ? "morvehicles:hitch-moving" : null;
+            EntityDirtBike best = why != null ? null : to ?? FindVehicle(out why);
             if (best == null) { VehiclePickup.Error(byEntity, "hitch", why); return; }
             Hitch(best);
             World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.9f);
         }
 
         /// <summary>Hitching and unhitching want the vehicle (nearly) standing: 3 blocks per second.</summary>
-        static bool TooFast(Entity vehicle)
+        internal static bool TooFast(Entity vehicle)
         {
             Vec3d m = vehicle.Pos.Motion;
             return m.X * m.X + m.Z * m.Z > 0.05 * 0.05;
@@ -482,7 +541,7 @@ namespace DirtBike
         /// <summary>The vehicle whose tow ball is nearest to the coupler; null and the reason when none will do.</summary>
         EntityDirtBike FindVehicle(out string why)
         {
-            Pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out double cx, out double cy, out double cz);
+            Coupler(out double cx, out double cy, out double cz);
             EntityDirtBike best = null;
             double bestD = double.PositiveInfinity;
             why = "morvehicles:hitch-none";
@@ -492,7 +551,7 @@ namespace DirtBike
                 if (!v.Alive || v.Profile.Tow == null || v.Pos.Dimension != Pos.Dimension) continue;
                 v.BallPosition(v.Pose, out double bx, out double by, out double bz);
                 double d = Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz));
-                if (d > HitchReach || Math.Abs(by - cy) > 1.6 || d >= bestD) continue;
+                if (d > TowHitch.Reach || Math.Abs(by - cy) > TowHitch.ReachUp || d >= bestD) continue;
                 string no = v.Profile.Tow.Class < Spec.Class ? "morvehicles:hitch-class"
                     : v.Towed != null ? "morvehicles:hitch-taken"
                     : TooFast(v) ? "morvehicles:hitch-moving" : null;
@@ -518,6 +577,10 @@ namespace DirtBike
             if (Bunk != null && player?.Entity?.MountedOn == Bunk)
                 return new WorldInteraction[] { new WorldInteraction { ActionLangCode = "morvehicles:interact-getup", HotKeyCode = "sneak", MouseButton = EnumMouseButton.None } };
             int place = Rack?.PlaceOf(es) ?? -1;
+            bool drawbar = es != null && es.SelectionBoxIndex == DrawbarBox;
+            ItemStack held = player?.InventoryManager?.ActiveHotbarSlot?.Itemstack;
+            if (Rack != null && !drawbar && Rack.Takes(held) && Rack.PlaceFor(held, place) is int free && (free >= 0 || place < 0 && es?.SelectionBoxIndex != StorageBox))
+                return new WorldInteraction[] { new WorldInteraction { ActionLangCode = free >= 0 ? "morvehicles:interact-rackaway" : "morvehicles:interact-rackfull", MouseButton = EnumMouseButton.Right } };
             if (place >= 0) return new WorldInteraction[] { Rack.Help(place) };
             bool bed = Bunk != null && es != null && es.SelectionBoxIndex == BunkBox;
             bool body = Spec.Parks && TowId == 0 && es != null && es.SelectionBoxIndex == BodyBox;

@@ -99,6 +99,7 @@ public class ShotBotServerSystem : ModSystem
                 case "fuel": return Fuel(me, w);
                 case "flat": return Flat(me, w);
                 case "box": return Box(me, w);
+                case "set": return SetBlocks(me, w);
                 case "room": return RoomAt(me, w);
                 case "off": { bool was = (me as EntityAgent)?.TryUnmount() ?? false; return TextCommandResult.Success("off " + was); }
             }
@@ -350,6 +351,19 @@ public class ShotBotServerSystem : ModSystem
         }
         ba.Commit();
         return TextCommandResult.Success("flat " + r + " at " + c);
+    }
+
+    /// <summary>set code x y z [x2 y2 z2]: blocks relative to the player's.</summary>
+    TextCommandResult SetBlocks(Entity me, string[] w)
+    {
+        Block b = sapi.World.GetBlock(new AssetLocation(w[1]));
+        if (b == null) return TextCommandResult.Error("no block " + w[1]);
+        int[] v = w.Skip(2).Select(s => (int)D(s)).ToArray();
+        if (v.Length == 3) v = v.Concat(v).ToArray();
+        BlockPos c = me.Pos.AsBlockPos;
+        for (int x = Math.Min(v[0], v[3]); x <= Math.Max(v[0], v[3]); x++) for (int y = v[1]; y <= v[4]; y++) for (int z = Math.Min(v[2], v[5]); z <= Math.Max(v[2], v[5]); z++)
+            sapi.World.BlockAccessor.SetBlock(b.Id, c.AddCopy(x, y, z));
+        return TextCommandResult.Success("set " + b.Code);
     }
 
     TextCommandResult Mow(Entity me, string[] w)

@@ -7,7 +7,8 @@
 	variantgroups: [
 		{ code: "kind", states: ["floor", "wall", "roof", "lampon", "lampoff", "doorclosed", "dooropen", "step", "tongue"] }
 	],
-	attributes: { handbook: { exclude: true } },
+	// allowStepWhenStuck: the game stops stepping somebody up who touches the next tread already
+	attributes: { handbook: { exclude: true }, allowStepWhenStuck: true },
 	drawtype: "json",
 	shape: { base: "game:block/basic/cube" },
 	textures: {

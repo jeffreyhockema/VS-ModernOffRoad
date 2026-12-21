@@ -112,7 +112,11 @@ def build(img_base, links):
         "Without that mod nothing changes. To keep riding for free with it, use <code>/worldconfig morvFuel false</code> and restart the world.",
         "<strong>Pickup:</strong> a full-size crew cab with five seats and a 32-slot bed that tows everything.",
         "<strong>Travel trailer:</strong> walk in, close the door, cook, sleep and rearrange the furniture, then hitch up and take it all with you.",
-        "<strong>Tool trailer:</strong> a rolling rack with a visible place for every power tool, can and battery pack, and for ordinary tools.",
+        "<strong>Tool trailer:</strong> a rolling rack with a visible place for every power tool, can and battery pack, and for ordinary tools. "
+        "Right-click it anywhere with a tool in your hand and the tool goes to its place.",
+        "<strong>Steering on four wheels:</strong> everything but the bikes now steers with its front wheels, with a turning circle of its own, "
+        "and slides when you ask too much of it.",
+        "<strong>Easier hitching:</strong> back up to a trailer and it couples by itself, or press U in the driver's seat.",
     ]) + "\n</div>"))
 
     out.append(section("New in 0.600", '<div style="padding: 16px 20px 10px;">\n' + ul([
@@ -160,14 +164,14 @@ def build(img_base, links):
                        'Move the furniture around, add your own blocks and fill the cupboards; when you hitch up again, everything comes along.</p>\n</div>\n'
                        f'<div style="{GRID}">\n' + "\n".join([
         card("31-camp.jpg", "The pickup and the travel trailer on the road", "On the road",
-             "Polished aluminium with a stripe in your colour. It needs level ground, 5 blocks wide and 11 long, to be set up.", cols=1),
+             "Polished aluminium with a stripe in your colour. It needs mostly level ground, 5 blocks wide and 11 long, to be set up.", cols=1),
         card("28-traveltrailer.jpg", "Travel trailer", "Travel trailer", "The only trailer that needs the pickup.", cols=2),
         card("29-travelinterior.jpg", "The inside of the travel trailer", "Inside", "Warm wood and lamps. The stove cooks like a firepit and the beds sleep like wooden beds.", cols=2),
         card("32-night-camp.jpg", "The travel trailer set up at night, its windows lit", "Home for the night", "Set up, it stands on its own feet with the step out and a lamp by the door. It counts as a closed room, dry and warm.", cols=1),
     ]) + "\n</div>"))
 
-    out.append(section("Haul it home", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Back up to a trailer and right-click its '
-                       'drawbar to hitch it. It rolls behind you on its own wheels, over steps and through corners, and lines up again when you reverse. '
+    out.append(section("Haul it home", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Back up to a trailer and it couples '
+                       'by itself; U lets it go again. It rolls behind you on its own wheels, over steps and through corners, and lines up again when you reverse. '
                        'It stays hitched through restarts, and it works like a chest wherever you park it.</p>\n</div>\n'
                        f'<div style="{GRID}">\n' + "\n".join([
         card("21-towing.jpg", "A utility UTV with the cargo trailer", "On the road",
@@ -264,9 +268,9 @@ def build(img_base, links):
         ("Ride", "Right-click the vehicle; the first one in drives"),
         ("Storage", "Right-click the bed, locker, basket or trailer box, standing next to it"),
         ("Fill up", "Right-click with a can of petrol; the golf cart with a battery pack"),
-        ("Hitch / unhitch", "Back up to a trailer, stop, right-click its drawbar"),
-        ("Travel trailer", "Unhitch it on level ground to set it up; right-click the drawbar to pack up"),
-        ("Tool trailer", "Right-click a place on the rack to hang up or take a tool"),
+        ("Hitch / unhitch", "Back up to a trailer: it couples by itself. U, or a right-click on the drawbar, hitches and unhitches"),
+        ("Travel trailer", "Unhitch it on level ground to set it up; back the pickup up and press U to pack up"),
+        ("Tool trailer", "Right-click it anywhere with a tool to put it away; right-click a tool with an empty hand to take it"),
         ("Sleep", "Right-click the sleeper trailer's cabin; the three bed slots have to be empty"),
         ("Throttle / brake, reverse", "W / S"),
         ("Steer", "A / D"),

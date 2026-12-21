@@ -16,6 +16,8 @@ namespace DirtBike.Sim
     /// </summary>
     public struct BikeState
     {
+        /// <summary>Steer = 1 is this far (radians): where the drawn front wheels of the four-wheelers stop.</summary>
+        public const double DrawnLock = 0.42;
         /// <summary>World position of the wheel line under the bike centre (suspension at static sag).</summary>
         public double X, Y, Z;
         /// <summary>Heading, radians, VS convention: forward = (sin Yaw, cos Yaw).</summary>

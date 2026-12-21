@@ -189,6 +189,19 @@ public class ShotBotSystem : ModSystem, IRenderer
         try { File.AppendAllText(Path.Combine(dir, "chat.txt"), m + "\n"); } catch { }
     }
 
+    DateTime blinkUntil;
+    int blinkFrames, blinkMissed, blinkOld;
+    object culler; MethodInfo sphere;
+
+    /// <summary>Would the engine draw this entity with the sphere trailers had up to 0.700.0-pre.1?</summary>
+    bool OldSphere(Vintagestory.API.Common.Entities.Entity x)
+    {
+        culler ??= capi.World.GetType().GetField("frustumCuller", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(capi.World);
+        sphere ??= culler.GetType().GetMethods().First(m => m.Name == "SphereInFrustum" && m.GetParameters().Length == 4);
+        return (bool)sphere.Invoke(culler, sphere.GetParameters().Select((q, i) => Convert.ChangeType(i == 0 ? x.Pos.X : i == 1 ? x.Pos.InternalY : i == 2 ? x.Pos.Z : 3.5, q.ParameterType)).ToArray());
+    }
+    double blinkOff;
+
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         DateTime now = DateTime.UtcNow;
@@ -196,6 +209,24 @@ public class ShotBotSystem : ModSystem, IRenderer
         {
             fpsFrames.Add(deltaTime * 1000.0);
             if (now >= fpsUntil) FpsReport();
+        }
+        if (blinkUntil > now)
+        {
+            foreach (var x in capi.World.LoadedEntities.Values)
+                if (x.WatchedAttributes.GetLong("dirtbikeTow", 0) != 0)
+                {
+                    blinkFrames++;
+                    if (!x.IsRendered) blinkMissed++;
+                    if (!OldSphere(x)) blinkOld++;
+                    blinkOff = Math.Max(blinkOff, x.Pos.XYZ.DistanceTo(capi.World.Player.Entity.Pos.XYZ));
+                }
+        }
+        else if (blinkFrames > 0)
+        {
+            string m = $"#blink trailer frames {blinkFrames} not drawn {blinkMissed}, with a sphere of 3.5 it would be {blinkOld}, farthest {blinkOff:0.0}";
+            Log(m);
+            try { File.AppendAllText(Path.Combine(dir, "chat.txt"), m + "\n"); } catch { }
+            blinkFrames = blinkMissed = blinkOld = 0; blinkOff = 0;
         }
         try { Hold(now); } catch (Exception ex) { Log("hold error: " + ex.Message); }
         try { PumpBurst(now); } catch (Exception ex) { Log("burst error: " + ex.Message); }
@@ -812,6 +843,10 @@ public class ShotBotSystem : ModSystem, IRenderer
                 if (!(p.Length > 3 && p[3] == "bg")) WaitFor("fps", () => fpsFrames == null, secs * 1000 + 10000);
                 break;
             }
+            case "blink":
+                // blink <ms>: counts in the background the frames in which a hitched trailer is not drawn
+                blinkUntil = DateTime.UtcNow.AddMilliseconds(D(p[1]));
+                break;
             case "mark":
             {
                 double heading = Heading(e);

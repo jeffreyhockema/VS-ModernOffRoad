@@ -31,7 +31,7 @@ namespace SimHarness
                 X9_Unloaded, X10_Corner, X11_Perf,
                 F1_RampBase, F2_Lip, F3_Preload, F4_Climbs, F5_Rollers, M1_MomentumSteps, A1_HangTime, W1_Ford, W2_Skim, W3_Sink, O1_Obstacles, S1_EngineSound, R_Real,
                 V1_Speeds, V2_Climbing, V3_Jumps, V4_Stability, V5_SideSlope, V6_Footprint,
-                V7_TrailerRoad, V8_TrailerTerrain, V9_TrailerAgreement, V10_TrailerStanding, V11_NewVehicles,
+                V7_TrailerRoad, V8_TrailerTerrain, V9_TrailerAgreement, V10_TrailerStanding, V11_NewVehicles, V13_FourWheels,
             };
             string only = Environment.GetEnvironmentVariable("SIM_ONLY"); // e.g. SIM_ONLY=X5,R_Real runs just those
             foreach (Action a in tests)

@@ -102,6 +102,8 @@ namespace DirtBike.Sim
         bool groundMode, launched, prevJump, atRest, unloadedAhead, boosting, braking, onWater;
         double airTime, noContact, sinceJump = 10, coyote, climbRate, restTimer, restCheck, lipComp;
         double tanSlope, chord, supportSlope, crossSlope, rearSlip, slipAngle, yawRateCmd;
+        // four wheels: how fast it turns (rad/s, left positive) and where the front wheels point
+        double yawRate, wheelAngle;
         readonly double[] g = new double[2], gPrev = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
         readonly SurfaceProps[] props = new SurfaceProps[2];
         readonly float[] water = new float[2];
@@ -150,7 +152,7 @@ namespace DirtBike.Sim
             launched = prevJump = atRest = unloadedAhead = boosting = braking = onWater = false;
             skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; liquidAtBike = double.NaN; waterDepthAtBike = submerged = 0;
             airTime = 0; noContact = 0; sinceJump = 10; coyote = 0; climbRate = 0; restTimer = 0; restCheck = 0; lipComp = 0;
-            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = 0;
+            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = 0;
             lastDrive = 0; lastLoad = 1; engineLoad = engineLoadTarget = 0;
             stepEff = Tuning.StepHeight; Surface.StepHeight = stepEff;
             obsRes = obsCapW = obsWobble = obsDist = hitLeft = 0; obsCap = 1e9; pendingHit = 0;
@@ -264,7 +266,7 @@ namespace DirtBike.Sim
                 atRest = true; restCheck = 0;
                 vx = vz = vy = vs = vw = 0; pitchRate = leanRate = seatV = seatA = seatPitchRate = 0; seatTargetV = seatFloorV = 0;
                 gRest[0] = g[0]; gRest[1] = g[1];
-                lastDrive = 0; rearSlip = 0; slipAngle = 0;
+                lastDrive = 0; rearSlip = 0; slipAngle = 0; yawRate = 0;
             }
 
             // ground at the final pose: published (wheel heights) and reused by the first substep of the next tick
@@ -811,6 +813,12 @@ namespace DirtBike.Sim
             u = vNew == 0 ? 0 : u + (vNew - vs) * ca;
             vs = vNew;
 
+            if (t.SteerLock > 0)
+            {
+                FourWheels(h, ca, u, drive, brake, grip, spin, lock_);
+                return;
+            }
+
             // ---- steering: heading turns at the commanded rate, the velocity follows through tyre side force
             double hsp = Math.Abs(vs);
             double sf = Math.Min(1, hsp / Math.Max(1, t.MaxSpeed));
@@ -861,6 +869,111 @@ namespace DirtBike.Sim
             vz = fz * u - fx * vw;
         }
 
+        const double FrontHold = 0.96, RearHold = 1.04;
+
+        /// <summary>
+        /// Four wheels (0.700.0-pre.2). The front wheels are turned, every axle holds against sliding sideways with a force
+        /// that grows with its slip angle up to its grip (what drive and brakes leave of it, on the load it carries right
+        /// now), and the vehicle turns because those forces act ahead of and behind its middle. So it goes round on an arc
+        /// about the line of the rear axle, does not turn at all while it stands, swings its nose wide and its tail out, runs
+        /// wide or slides at the limit, and power pushes out the tail of a rear-wheel drive.
+        /// </summary>
+        void FourWheels(double h, double ca, double u, double drive, double brake, double grip, double spin, double lock_)
+        {
+            SimTuning t = Tuning;
+            double grav = t.Gravity, au = Math.Abs(u), wb = Wheelbase;
+
+            // ---- where the front wheels point: the lock when slow, faster only as far as the tyres and the vehicle's own
+            // turn rate at that speed go (the driver does not throw the wheel over at full speed)
+            double lock0 = Math.Min(t.SteerLock * Math.PI / 180, t.TowRadius > 0 ? Math.Atan(wb / t.TowRadius) : 1.2);
+            double sf = Math.Min(1, au / Math.Max(1, t.MaxSpeed));
+            double rate = t.TurnRateLowSpeed + (t.TurnRateHighSpeed - t.TurnRateLowSpeed) * sf;
+            double hold = Math.Max(0.5, grip) * grav * t.LateralGripBoost;
+            rate = Math.Min(rate, 0.92 * hold / Math.Max(1, au));
+            // (the last part makes up for the front tyres giving a little more than the rear ones)
+            wheelAngle = steer * Math.Min(lock0, Math.Atan(wb * rate / Math.Max(0.5, au)) + (1 / FrontHold - 1 / RearHold) * rate * au / t.CorneringStiffness);
+            double cd = Math.Cos(wheelAngle), sd = Math.Sin(wheelAngle);
+
+            // ---- side forces of the axles, solved together with the motion they cause (stiff at walking pace)
+            double af = t.WheelFront, ar = t.WheelRear, iz = Math.Max(0.2, t.YawInertia * -af * ar);
+            double lf = force[0], lr = force[1], sum = Math.Max(1e-6, lf + lr);
+            double capF = AxleCap(0, lf, drive * t.DriveFront, brake * lf / sum);
+            double capR = AxleCap(1, lr, drive * (1 - t.DriveFront), brake * lr / sum);
+            double v0 = Math.Max(2, au);
+            // a touch more hold at the back: it wants to run straight
+            double kf = FrontHold * t.CorneringStiffness * lf / grav / v0, kr = RearHold * t.CorneringStiffness * lr / grav / v0;
+            double ff = 0, fr = 0, nvw = vw, nr = yawRate;
+            bool slideF = false, slideR = false;
+            for (int pass = 0; pass < 3; pass++)
+            {
+                double a = slideF ? 0 : h * kf * cd * cd, b = slideR ? 0 : h * kr;
+                double pf = slideF ? h * ff * cd : h * kf * cd * sd * u, pr = slideR ? h * fr : 0;
+                double m11 = 1 + a + b, m12 = a * af + b * ar, m21 = m12 / iz, m22 = 1 + (a * af * af + b * ar * ar) / iz;
+                double r1 = vw + pf + pr, r2 = yawRate + (pf * af + pr * ar) / iz, det = m11 * m22 - m12 * m21;
+                nvw = (r1 * m22 - r2 * m12) / det;
+                nr = (m11 * r2 - m21 * r1) / det;
+                bool more = false;
+                if (!slideF)
+                {
+                    ff = -kf * (cd * (nvw + af * nr) - sd * u);
+                    if (Math.Abs(ff) > capF) { ff = Math.Sign(ff) * capF; slideF = more = true; }
+                }
+                if (!slideR)
+                {
+                    fr = -kr * (nvw + ar * nr);
+                    if (Math.Abs(fr) > capR) { fr = Math.Sign(fr) * capR; slideR = more = true; }
+                }
+                if (!more) break;
+            }
+            vw = nvw; yawRate = nr;
+            double du = h * ff * sd;
+            // turned front wheels brake, but never turn the motion round
+            u = u > 0 ? Math.Max(0, u - Math.Max(0, du)) + Math.Max(0, -du) : u < 0 ? Math.Min(0, u - Math.Min(0, du)) - Math.Max(0, du) : 0;
+
+            // ---- the velocity stays in the world while the heading turns
+            double dpsi = yawRate * h, cu = Math.Cos(dpsi), su = Math.Sin(dpsi);
+            double nu = u * cu + vw * su, nw = -u * su + vw * cu;
+            yaw += dpsi;
+            u = nu; vw = nw;
+
+            // ---- how far the tail is out; past the vehicle's limit the driver catches it
+            double sp = Math.Sqrt(u * u + vw * vw), slide = vw + ar * yawRate;
+            slipAngle = 0;
+            if (u > 2)
+            {
+                double beta = Math.Atan2(slide, u), bmax = t.MaxSlipAngleDegrees * Math.PI / 180;
+                double over = Math.Abs(beta) - 0.6 * bmax;
+                if (over > 0) yawRate += Math.Sign(beta) * Math.Min(over, 0.6) * 60 * h - (yawRate * beta < 0 ? yawRate * 3 * h : 0);
+                if (Math.Abs(beta) > bmax)
+                {
+                    double corr = (Math.Abs(beta) - bmax) * Math.Sign(beta);
+                    yaw += corr;
+                    double c2 = Math.Cos(corr), s2 = Math.Sin(corr);
+                    double u2 = u * c2 + vw * s2, w2 = -u * s2 + vw * c2;
+                    u = u2; vw = w2;
+                    beta = Math.Sign(beta) * bmax;
+                }
+                slipAngle = beta;
+            }
+            yawRateCmd = yawRate;
+            vs = u / ca;
+            double driftSlip = sp > 3 ? Math.Max(0, Math.Min(1, (Math.Abs(slipAngle) - 0.08) / 0.3)) * (slideR ? 1 : 0.5) : 0;
+            rearSlip = Math.Max(Math.Max(spin, lock_), driftSlip);
+            WrapYaw();
+            double fx = Math.Sin(yaw), fz = Math.Cos(yaw);
+            vx = fx * u + fz * vw;
+            vz = fz * u - fx * vw;
+        }
+
+        /// <summary>The side force an axle can hold: its grip on its load, less what pulling and braking use of it (some always stays to steer with).</summary>
+        double AxleCap(int i, double load, double pull, double brake)
+        {
+            SimTuning t = Tuning;
+            double cap = Math.Max(t.MinGrip, props[i].Grip) * Math.Min(load, 1.5 * Share(i) * t.Gravity) * t.LateralGripBoost;
+            double along = Math.Min(Math.Abs(pull) + brake, 0.85 * cap);
+            return Math.Sqrt(Math.Max(0, cap * cap - along * along));
+        }
+
         // ================================================================== horizontal: air
 
         void AirHorizontal(double h, in BikeInput input)
@@ -870,6 +983,8 @@ namespace DirtBike.Sim
             double sf = Math.Min(1, hsp / Math.Max(1, t.MaxSpeed));
             double rate = t.TurnRateLowSpeed + (t.TurnRateHighSpeed - t.TurnRateLowSpeed) * sf;
             yawRateCmd = steer * rate * t.AirTurnFactor;
+            // four wheels keep turning the way they left the ground and come round to what the driver wants
+            if (t.SteerLock > 0) yawRateCmd = yawRate += (yawRateCmd - yawRate) * (1 - Math.Exp(-4 * h));
             yaw += yawRateCmd * h;
             WrapYaw();
             double fx = Math.Sin(yaw), fz = Math.Cos(yaw);
@@ -1106,6 +1221,19 @@ namespace DirtBike.Sim
             double hx = Math.Sin(yaw), hz = Math.Cos(yaw);
             if (!BlockedAt(lx, lz, hx, hz)) return;
             if (!TurnDeeper(yawBefore)) return;
+            if (Tuning.SteerLock > 0)
+            {
+                // the tail of a long vehicle swings out when it steers away from a wall beside it: let it move over a little
+                for (int k = 1; k <= 2; k++)
+                    for (int sgn = -1; sgn <= 1; sgn += 2)
+                    {
+                        double e = 0.04 * k * sgn;
+                        if (BlockedAt(lx + hz * e, lz - hx * e, hx, hz)) continue;
+                        lx += hz * e; lz -= hx * e;
+                        return;
+                    }
+                yawRate = 0;
+            }
             yaw = yawBefore;
         }
 
@@ -1413,7 +1541,7 @@ namespace DirtBike.Sim
             s.Speed = (float)(groundMode ? vs : vx * Math.Sin(yaw) + vz * Math.Cos(yaw));
             s.VelX = (float)vx; s.VelY = (float)vy; s.VelZ = (float)vz;
             s.CrossSlope = (float)crossSlope;
-            s.Steer = steer; s.Throttle = throttle; s.JumpCharge = jumpCharge;
+            s.Steer = t.SteerLock > 0 ? (float)Math.Max(-1, Math.Min(1, wheelAngle / BikeState.DrawnLock)) : steer; s.Throttle = throttle; s.JumpCharge = jumpCharge;
             s.RearSlip = (float)rearSlip;
             s.EngineLoad = (float)engineLoad;
             SurfaceProps p = props[1];

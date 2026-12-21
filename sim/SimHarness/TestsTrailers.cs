@@ -22,7 +22,7 @@ namespace SimHarness
             {
                 SimTuning t = Vehicles.Make(vehicle);
                 double N(string k) => Vehicles.Number(trailer, "trailer", k);
-                t.Tow((float)N("speed"), (float)N("power"), (float)N("jump"));
+                t.Tow((float)N("speed"), (float)N("power"), (float)N("jump"), (float)N("length"));
                 R = new Ride(terr, t, x, 0.5, Scenarios.East).WithSpeed(v);
                 R.Rider = rider;
                 Fwd = (8 - Vehicles.Number(vehicle, "tow", "x")) / 16; Up = Vehicles.Number(vehicle, "tow", "y") / 16;
@@ -143,6 +143,31 @@ namespace SimHarness
                 pass &= s.Settled && t < 4 && Math.Abs(s.Y - y) < 1e-6 && s.Y >= terr.Floor((int)Math.Floor(x), 0) - 0.01;
             }
             Add("V10", "trailer on its own: falls, settles on wheels and stand, rests", pass, info.TrimEnd(' ', ';'), "settled in < 4 s and stays");
+        }
+
+        /// <summary>Four wheels steer with the front axle: nothing turns on the spot, a slow circle is the one the wheels point at, a fast one slides a little and no more.</summary>
+        static void V13_FourWheels()
+        {
+            var bad = new List<string>(); string info = "";
+            foreach (string v in new[] { "atv", "buggy", "utv", "farmutv", "golfcart", "pickup", "snowmobile" })
+            {
+                SimTuning t = Vehicles.Make(v);
+                SurfaceProps home = v == "snowmobile" ? Mat.Snow : Mat.Soil;
+                double geometry = (t.WheelFront - t.WheelRear) / Math.Tan(t.SteerLock * Math.PI / 180);
+                double Heading(BikeInput k)
+                {
+                    var r = new Ride(Terrains.Flat(), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => k };
+                    r.Run(1.5);
+                    return BikeState.WrapPi(r.S.Last().Yaw - Scenarios.East) * 180 / Math.PI;
+                }
+                double still = Heading(new BikeInput { Left = true }), go = Heading(new BikeInput { Left = true, Forward = true }), back = Heading(new BikeInput { Left = true, Backward = true });
+                Vehicles.Turn slow = Vehicles.SteadyTurn(t, 2, home), fast = Vehicles.SteadyTurn(t, 0.95 * t.MaxSpeed, home, true), ice = Vehicles.SteadyTurn(t, Math.Min(16, 0.95 * t.MaxSpeed), Mat.Ice);
+                info += $"{v}: circle {F(slow.RearRadius, 1)} (wheels {F(geometry, 1)}), flat out {F(fast.Radius, 0)} at {F(fast.Speed, 0)} slip {F(fast.Slip, 0)}, ice slip {F(ice.Slip, 0)}; ";
+                if (Math.Abs(still) > 0.01 || go * back >= 0) bad.Add(v + " turns wrong");
+                if (slow.RearRadius < 0.9 * geometry || slow.RearRadius > 1.35 * geometry) bad.Add(v + " slow circle");
+                if (Math.Abs(fast.Slip) > 14 || Math.Abs(ice.Slip) > 35 || fast.Radius > 40) bad.Add(v + " fast circle");
+            }
+            Add("V13", "four wheels: no turning on the spot, circles that the wheels point at, slides that hold", bad.Count == 0, info.TrimEnd(' ', ';'), "slow circle within -10 / +35 % of the steering geometry; slip under 14 deg on soil (snowmobile: snow), 35 on ice" + (bad.Count > 0 ? "; BAD: " + string.Join(", ", bad) : ""));
         }
 
         static void V11_NewVehicles()

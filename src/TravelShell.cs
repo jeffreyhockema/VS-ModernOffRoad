@@ -24,6 +24,8 @@ namespace DirtBike
     public readonly struct TravelSite
     {
         public const int InI = 6, InK = 3;
+        /// <summary>From the middle of the trailer to its coupler (blocks), as in entities/traveltrailer.json.</summary>
+        public const double Coupler = 6.125;
         /// <summary>The block of cell 3, 0, 1.</summary>
         public readonly BlockPos Base;
         /// <summary>Quarter turns of the model (counter-clockwise seen from above): 0 = front to the west, 1 south, 2 east, 3 north.</summary>
@@ -88,6 +90,8 @@ namespace DirtBike
             public string Kind;
             /// <summary>Solid boxes for each quarter turn; Open: with the door open.</summary>
             public Cuboidf[][] Boxes, Open;
+            /// <summary>The step down to ground that is half a block lower; null = the same.</summary>
+            public Cuboidf[][] Low;
         }
 
         public readonly Dictionary<long, Cell> Cells = new Dictionary<long, Cell>();
@@ -141,6 +145,7 @@ namespace DirtBike
                     Boxes = Boxes((o["closed"] ?? o["boxes"]) as JArray),
                 };
                 c.Open = o["open"] is JArray open ? Boxes(open) : c.Boxes;
+                if (o["low"] is JArray low) c.Low = Boxes(low);
                 d.Cells[Key(i, j, k)] = c;
             }
             JObject inside = api.Assets.Get(new AssetLocation("morvehicles", "config/travelinterior.json")).ToObject<JObject>();
@@ -182,10 +187,11 @@ namespace DirtBike
         {
             BlockEntityTravelShell be = Part(ba, pos);
             TravelShellDef.Cell c = be == null ? null : TravelShellDef.Get(api).At(be.I, be.J, be.K);
-            return c == null ? None : (Kind == "dooropen" ? c.Open : c.Boxes)[be.Rot];
+            return c == null ? None : (Kind == "dooropen" ? c.Open : be.Low && c.Low != null ? c.Low : c.Boxes)[be.Rot];
         }
 
-        public override Cuboidf[] GetCollisionBoxes(IBlockAccessor blockAccessor, BlockPos pos) => Kind == "tongue" ? None : BoxesAt(blockAccessor, pos);
+        // the open leaf stands in the frame: it can be clicked, but one does not get stuck on it on the way in
+        public override Cuboidf[] GetCollisionBoxes(IBlockAccessor blockAccessor, BlockPos pos) => Kind == "tongue" || Kind == "dooropen" ? None : BoxesAt(blockAccessor, pos);
         public override Cuboidf[] GetSelectionBoxes(IBlockAccessor blockAccessor, BlockPos pos) => BoxesAt(blockAccessor, pos);
         public override Cuboidf[] GetParticleCollisionBoxes(IBlockAccessor blockAccessor, BlockPos pos) => GetCollisionBoxes(blockAccessor, pos);
 
@@ -203,6 +209,12 @@ namespace DirtBike
             if (be == null || Kind == "dooropen" || Kind == "doorclosed") return false;
             new TravelSite(pos, be.Rot).Step(blockFace, out int di, out int dj, out int dk);
             return TravelSite.Inside(be.I + di, be.J + dj, be.K + dk);
+        }
+
+        public override void OnNeighbourBlockChange(IWorldAccessor world, BlockPos pos, BlockPos neibpos)
+        {
+            base.OnNeighbourBlockChange(world, pos, neibpos);
+            if (world.Side == EnumAppSide.Server && neibpos.Y < pos.Y) Part(world.BlockAccessor, pos)?.LookDown();
         }
 
         public override bool CanCreatureSpawnOn(IBlockAccessor blockAccessor, BlockPos pos, EntityProperties type, BaseSpawnConditions sc) => false;
@@ -281,12 +293,35 @@ namespace DirtBike
     {
         public int I, J, K, Rot;
         public string Color = "red";
+        /// <summary>The ground under this piece is half a block lower: the step reaches down to it, timber fills the gap under wheels and jacks.</summary>
+        public bool Low;
+        /// <summary>The slab this piece stands in the place of; it comes back when the trailer is packed up.</summary>
+        public string Under;
 
         public TravelSite Site => TravelSite.Of(Pos, I, J, K, Rot);
 
-        public void Set(TravelShellDef.Cell c, int rot, string color)
+        public override void Initialize(ICoreAPI api)
         {
-            I = c.I; J = c.J; K = c.K; Rot = rot; Color = color;
+            base.Initialize(api);
+            // (a little later: the block below may be in a chunk that is still being loaded)
+            if (api.Side == EnumAppSide.Server && J == 0) RegisterDelayedCallback(_ => LookDown(), 800);
+        }
+
+        /// <summary>Server: how the ground lies under a piece of the chassis.</summary>
+        public void LookDown()
+        {
+            if (J != 0 || Api?.Side != EnumAppSide.Server) return;
+            float h = TravelPark.GroundUnder(Api.World.BlockAccessor, Pos);
+            bool low = h < -0.3f && h > -0.8f;
+            if (low == Low) return;
+            Low = low;
+            MarkDirty(true);
+        }
+
+        public void Set(TravelShellDef.Cell c, int rot, string color, string under)
+        {
+            I = c.I; J = c.J; K = c.K; Rot = rot; Color = color; Under = under;
+            LookDown();
             MarkDirty(true);
         }
 
@@ -305,6 +340,8 @@ namespace DirtBike
             base.ToTreeAttributes(tree);
             tree.SetInt("ci", I); tree.SetInt("cj", J); tree.SetInt("ck", K); tree.SetInt("rot", Rot);
             tree.SetString("color", Color);
+            tree.SetBool("low", Low);
+            if (Under != null) tree.SetString("under", Under);
         }
 
         public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor worldAccessForResolve)
@@ -312,6 +349,8 @@ namespace DirtBike
             base.FromTreeAttributes(tree, worldAccessForResolve);
             I = tree.GetInt("ci"); J = tree.GetInt("cj"); K = tree.GetInt("ck"); Rot = GameMath.Mod(tree.GetInt("rot"), 4);
             Color = tree.GetString("color", "red");
+            Low = tree.GetBool("low");
+            Under = tree.GetString("under");
             if (Api?.Side == EnumAppSide.Client) MarkDirty(true);
         }
 
@@ -343,7 +382,7 @@ namespace DirtBike
             foreach (ShapeElement e in elements)
             {
                 if (e.Name == null) continue;
-                if (e.Name.StartsWith("c_") || e.Name.StartsWith("door") || e.Name.StartsWith("lampon_")) groups[e.Name] = e;
+                if (e.Name.StartsWith("c_") || e.Name.StartsWith("door") || e.Name.StartsWith("lampon_") || e.Name.StartsWith("step") || e.Name.StartsWith("crib_")) groups[e.Name] = e;
                 else if (e.Children != null) Collect(e.Children);
             }
         }
@@ -367,13 +406,13 @@ namespace DirtBike
         {
             TravelMeshes all = Of(capi);
             string kind = block.Variant["kind"], cell = Num(be.I) + "_" + Num(be.J) + "_" + Num(be.K);
-            return all.meshes.GetOrAdd(cell + kind + be.Rot + be.Color, _ => all.Make(capi, tess, block, cell, kind, be));
+            return all.meshes.GetOrAdd(cell + kind + be.Rot + be.Color + be.Low, _ => all.Make(capi, tess, block, cell, kind, be));
         }
 
         MeshData Make(ICoreClientAPI capi, ITesselatorAPI tess, Block block, string cell, string kind, BlockEntityTravelShell be)
         {
             var parts = new List<ShapeElement>();
-            foreach (string name in new[] { "c_" + cell, kind == "dooropen" ? "dooropen_" + cell : "doorclosed_" + cell, kind == "lampon" ? "lampon_" + cell : null })
+            foreach (string name in new[] { "c_" + cell, kind == "dooropen" ? "dooropen_" + cell : "doorclosed_" + cell, kind == "lampon" ? "lampon_" + cell : null, (be.Low ? "steplow_" : "stepdown_") + cell, be.Low ? "crib_" + cell : null })
                 if (name != null && groups.TryGetValue(name, out ShapeElement e)) parts.Add(e);
             if (parts.Count == 0) return new MeshData(4, 6);
             var cut = new Shape { Textures = shape.Textures, TextureWidth = shape.TextureWidth, TextureHeight = shape.TextureHeight, TextureSizes = shape.TextureSizes, Elements = parts.ToArray() };

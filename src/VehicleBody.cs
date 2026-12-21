@@ -36,6 +36,9 @@ namespace DirtBike
             Index = 0;
         }
 
+        /// <summary>Something was hit within reach.</summary>
+        public readonly bool Any => best <= 1;
+
         /// <summary>Tests a box (forward, up, left ranges).</summary>
         public void Test(double f0, double f1, double u0, double u1, double l0, double l1, int box)
         {

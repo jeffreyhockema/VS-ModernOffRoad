@@ -81,7 +81,8 @@ namespace DirtBike
                 .RegisterMessageType<DirtBikeConfig>()
                 .RegisterMessageType<ObstacleBreakMsg>()
                 .RegisterMessageType<DismountRequestMsg>()
-                .RegisterMessageType<LightModeMsg>();
+                .RegisterMessageType<LightModeMsg>()
+                .RegisterMessageType<HitchMsg>();
         }
 
         /// <summary>Server: tells the rider's client about the blocks its bike just broke (it plays the sound / debris itself).</summary>
@@ -103,6 +104,16 @@ namespace DirtBike
         {
             var ch = capi?.Network.GetChannel(ChannelName);
             if (ch != null && ch.Connected) ch.SendPacket(new LightModeMsg { BikeId = bikeId, Mode = mode });
+        }
+
+        /// <summary>Driver's client: the hitch key. False when there is no vehicle to hitch to, so that the key is free for others.</summary>
+        bool SendHitch()
+        {
+            IMountableSeat seat = capi?.World?.Player?.Entity?.MountedOn;
+            var ch = capi?.Network.GetChannel(ChannelName);
+            if (seat == null || !seat.CanControl || seat.Entity is not EntityDirtBike v || ch == null || !ch.Connected) return false;
+            ch.SendPacket(new HitchMsg { VehicleId = v.EntityId });
+            return true;
         }
 
         void OnDismountRequest(IServerPlayer from, DismountRequestMsg msg)
@@ -164,6 +175,7 @@ namespace DirtBike
             serverChannel = api.Network.GetChannel(ChannelName);
             serverChannel.SetMessageHandler<DismountRequestMsg>(OnDismountRequest);
             serverChannel.SetMessageHandler<LightModeMsg>((from, msg) => VehicleLights.ApplyOnServer(api.World, from?.Entity, msg));
+            serverChannel.SetMessageHandler<HitchMsg>((from, msg) => TowHitch.OnServer(api, from, msg));
             api.Event.PlayerJoin += player => serverChannel.SendPacket(Config, player);
             // whoever left the game in a sleeper trailer wakes up on coming back
             api.Event.PlayerNowPlaying += player => { if (player.Entity?.MountedOn is SleeperBunk) player.Entity.TryUnmount(); };
@@ -213,9 +225,12 @@ namespace DirtBike
             api.Event.RegisterRenderer(Lights, EnumRenderStage.Before, "dirtbike-lights");
             api.Input.RegisterHotKey(VehicleLights.HotkeyCode, Lang.Get("morvehicles:hotkey-lights"), GlKeys.L, HotkeyType.CharacterControls);
             api.Input.SetHotKeyHandler(VehicleLights.HotkeyCode, _ => Lights?.CycleMode() ?? false);
+            api.Input.RegisterHotKey(TowHitch.HotkeyCode, Lang.Get("morvehicles:hotkey-hitch"), GlKeys.U, HotkeyType.CharacterControls);
+            api.Input.SetHotKeyHandler(TowHitch.HotkeyCode, _ => SendHitch());
             api.Event.LeaveWorld += OnLeaveWorld;
 
             api.Event.RegisterGameTickListener(UpdateSpeedometer, 50);
+            api.Event.RegisterGameTickListener(UpdateHitchHint, 150);
         }
 
         // ---- client-local presentation settings (ModConfig/morvehicles-client.json)
@@ -302,6 +317,17 @@ namespace DirtBike
             }
         }
 
+        HudHitchHint hitchHint;
+        long hintHitched, hintUntil;
+
+        void UpdateHitchHint(float dt)
+        {
+            IMountableSeat seat = capi.World?.Player?.Entity?.MountedOn;
+            string text = seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? TowHitch.Hint(capi, v, ref hintHitched, ref hintUntil) : null;
+            if (text == null && hitchHint == null) return;
+            (hitchHint ??= new HudHitchHint(capi)).Show(text);
+        }
+
         void OnLeaveWorld()
         {
             // gives back the camera mode, FOV and zoom before the world goes away
@@ -343,6 +369,8 @@ namespace DirtBike
             }
             speedometer?.Dispose();
             speedometer = null;
+            hitchHint?.Dispose();
+            hitchHint = null;
             SurfaceMaterials.Reset();
             ObstacleClassifier.Reset();
             SleeperPatches.Remove(capi != null ? EnumAppSide.Client : EnumAppSide.Server);

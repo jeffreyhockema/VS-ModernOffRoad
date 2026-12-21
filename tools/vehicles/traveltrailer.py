@@ -40,6 +40,7 @@ BAYS = ((-S, DOORX[0]), (DOORX[1], S))  # the walls beside the door, the same on
 SIDEWIN = [(-44.4, -34.4, WIN0, WIN1), (18.6, 44.4, WIN0, WIN1)]
 KITCHENWIN = (-14.0, -2.0, 32.2, 37.6)  # left only
 DOORWIN = (-12.6, -3.4, 32.2, 42.4)
+STEPS, STEPSLOW = (4.0, 8.0, 12.0), (0.0, 4.8, 9.6)   # treads of the parked step, from the ground up
 SEAMS = (-31.6, -16.8, .8, 17.0, 31.6)
 
 
@@ -115,6 +116,7 @@ def _ply(c):
     return (1 + .15 * (w - .5) + .07 * (ring - .5)) * (1 + .09 * (M.vnoise(c.P * k, .4, 9) - .5))
 
 
+CRIB = M.Mat("crib", (120, 92, 62), pattern=lambda c: _planks(c), grain=.05, mottle=.07, edge=.12, dirt=.6, density=3, ao=.9)
 PLY = M.Mat("maple", (214, 160, 94), pattern=_ply, grain=.018, mottle=.03, edge=.10, dirt=0, density=3, ao=.9)
 PLYD = PLY.but(name="mapledark", color=(188, 132, 74), density=3.5)
 CREAMP = M.Mat("creampanel", (238, 230, 210), grain=.012, mottle=.025, edge=.08, dirt=0, density=2, ao=.8)
@@ -700,18 +702,32 @@ def door_frame(b, lin):
     lin.box(P(x0, CE, -HW + .1), P(x1, CE + .45, -HI + .2), TRIMIN, name="jamb", skip=("east", "west", "north", "south", "up"))
 
 
-def step(up, down):
+def step(up, down, low):
+    """Towed: one tread, folded up. Parked: three treads down to the ground, or (low) to ground that is half a block lower."""
     x0, x1 = -14.6, -1.4
     up.box(P(x0, 6.9, -25.4), P(x1, 7.6, -18.6), TREAD, name="treadup")
     for x in (x0 - .1, x1 - .4):
         up.box(P(x, 5.9, -25.0), P(x + .5, 8.3, -18.0), SUB, name="stepside")
-    for h0, h1, y in ((-33.2, -26.0, 8.0), (-39.7, -33.0, 4.0)):
-        down.box(P(x0, y - .6, h0), P(x1, y, h1), TREAD, name="tread")
-        down.box(P(x0 - .02, y - .95, h0 - .15), P(x1 + .02, y - .05, h0 + .25), TRIM, name="treadnose")
-    for x in (x0 - .15, x1 - .35):
-        down.beam(P(x + .25, 7.0, -26.6), P(x + .25, .9, -38.6), .5, 1.3, SUB, name="stringer")
-        down.box(P(x - .15, 0, -39.6), P(x + .65, .7, -37.6), BLK, name="stepfoot")
-        down.box(P(x, 6.0, -27.4), P(x + .5, 8.3, -21.0), SUB, name="stepside")
+    for g, ys, foot in ((down, STEPS, 0.0), (low, STEPSLOW, -8.0)):
+        for (h0, h1), y in zip(((-40.0, -35.6), (-36.0, -31.2), (-31.6, -26.2)), ys):
+            g.box(P(x0, y - .6, h0), P(x1, y, h1), TREAD, name="tread")
+            g.box(P(x0 - .02, y - 1.05, h0 - .15), P(x1 + .02, y - .05, h0 + .25), TRIM, name="treadnose")
+        for x in (x0 - .15, x1 - .35):
+            g.beam(P(x + .25, ys[2] - 1.6, -27.0), P(x + .25, max(ys[0] - 1.7, foot + .9), -39.0), .5, 1.5, SUB, name="stringer")
+            g.box(P(x + .02, foot + .6, -39.4), P(x + .48, ys[0] - .3, -38.4), SUB, name="stepleg")
+            g.box(P(x - .15, foot, -40.0), P(x + .65, foot + .7, -37.8), BLK, name="stepfoot")
+            g.box(P(x, 6.0, -27.4), P(x + .5, max(8.3, ys[2] - .5), -21.0), SUB, name="stepside")
+
+
+def cribs(g):
+    """Timber under the wheels, the jacks and the stand where the ground is half a block lower."""
+    for x in (-3.4, 5.6, 14.6):
+        g.box(P(x, -8, 17.6), P(x + 5.2, -4, 27.6), CRIB, sym=True, name="crib")
+    g.box(P(-4.6, -4, 19.2), P(21.0, 0, 25.8), CRIB, sym=True, name="crib")
+    for x in (-41.0, 43.0):
+        g.box(P(x - 3.2, -8, 15.6), P(x + 3.2, -4, 22.8), CRIB, sym=True, name="crib")
+        g.box(P(x - 2.6, -4, 16.6), P(x + 2.6, 0, 21.8), CRIB, sym=True, name="crib")
+    g.box(P(-81.0, -8, 3.2), P(-76.2, 0, 8.0), CRIB, name="crib")
 
 
 def jacks(up, down):
@@ -933,7 +949,7 @@ def build():
     b = v.group("Body", (8, 0, 8))
     on = b.group("LightsOn", P(S + 14, 17, 0))
     brake = b.group("BrakeOn", P(S + 14, 17, 0))
-    g = {n: b.group(n, (8, 0, 8)) for n in ("LeftSide", "Lining", "Tied", "Drawn", "Lens", "DoorShut", "DoorIn", "DoorOpen", "StepUp", "StepDown", "JackUp", "JackDown")}
+    g = {n: b.group(n, (8, 0, 8)) for n in ("LeftSide", "Lining", "Tied", "Drawn", "Lens", "DoorShut", "DoorIn", "DoorOpen", "StepUp", "StepDown", "StepLow", "Crib", "JackUp", "JackDown")}
     end_shells(b)
     end_windows(b, g["Drawn"])
     body(b)
@@ -942,7 +958,8 @@ def build():
     door_frame(b, g["Lining"])
     door(g["DoorShut"], g["DoorIn"], g["Drawn"])
     open_leaf((g["DoorShut"], g["DoorIn"]), g["DoorOpen"])
-    step(g["StepUp"], g["StepDown"])
+    step(g["StepUp"], g["StepDown"], g["StepLow"])
+    cribs(g["Crib"])
     jacks(g["JackUp"], g["JackDown"])
     drawbar(b)
     w = axle(v, "RL1", AXLES[0], WY, 18.6, WH, WR, WW, RIM)
@@ -960,15 +977,15 @@ def build():
     v.toggle("lights", "LightsOn")
     v.toggle("brake", "BrakeOn")
     v.anim("parked", 2, {0: {"Parked": dict(off=(0, JOCKEY_UP, 0))}, 1: {"Parked": dict(off=(0, 0, 0))}})
-    iso = ("LeftSide", "WheelRL1", "WheelRL2", "WheelRR1", "WheelRR2", "Drawn", "Tied", "Lens", "DoorShut", "DoorIn", "DoorOpen", "StepUp", "StepDown", "JackUp", "JackDown")
+    iso = ("LeftSide", "WheelRL1", "WheelRL2", "WheelRR1", "WheelRR2", "Drawn", "Tied", "Lens", "DoorShut", "DoorIn", "DoorOpen", "StepUp", "StepDown", "StepLow", "Crib", "JackUp", "JackDown")
     return v, dict(width=1024, density=4.4, dirt=0.5, dirt_height=13.0, isolate=iso)
 
 
 # ---------------------------------------------------------------- the two shapes
 
-PARKED_ONLY = ("Lining", "Tied", "Lens", "DoorIn", "DoorOpen", "StepDown", "JackDown")
+PARKED_ONLY = ("Lining", "Tied", "Lens", "DoorIn", "DoorOpen", "StepDown", "StepLow", "Crib", "JackDown")
 TOWED_ONLY = ("Drawn", "StepUp", "JackUp", "LightsOn", "BrakeOn")
-PREFIX = {"DoorShut": "doorclosed", "DoorIn": "doorclosed", "DoorOpen": "dooropen", "Lens": "lampon"}
+PREFIX = {"DoorShut": "doorclosed", "DoorIn": "doorclosed", "DoorOpen": "dooropen", "Lens": "lampon", "StepDown": "stepdown", "StepLow": "steplow", "Crib": "crib"}
 END = {"west": (0, 0), "east": (0, 1), "down": (1, 0), "up": (1, 1), "north": (2, 0), "south": (2, 1)}
 
 
@@ -1073,11 +1090,15 @@ def after(assets):
             c = cell_of(centre(q))
             if pre.startswith("door"):                   # the tip of a handle does not claim another cell
                 c = (2, c[1], -1)
+            elif pre.startswith("step"):
+                c = (2, 0, -1)
+            elif pre == "crib":                          # hangs under its cell
+                c = (c[0], 0, c[2])
             q = dict(q, name=e["name"] + (f"_{n}" if len(cuts) > 1 else ""))
             for k in ("from", "to", "rotationOrigin"):
                 q[k] = [round(float(x), 4) for x in q[k]]
             groups.setdefault((pre, c), []).append(q)
-    zero, order = [0.0, 0.0, 0.0], ("c", "doorclosed", "dooropen", "lampon")
+    zero, order = [0.0, 0.0, 0.0], ("c", "doorclosed", "dooropen", "lampon", "stepdown", "steplow", "crib")
     block = {k: shape[k] for k in ("editor", "textureWidth", "textureHeight", "textureSizes", "textures")}
     block["elements"] = [{"name": f"{a}_{cell_name(c)}", "from": zero, "to": zero, "rotationOrigin": zero, "faces": {}, "children": groups[a, c]}
                          for a, c in sorted(groups, key=lambda k: (order.index(k[0]), k[1]))]
@@ -1146,6 +1167,11 @@ TONGUE = {(-2, 0, 1): [[0, 3, 2.5, 16, 12, 13.5], [7, 8.2, 1, 15, 16, 15]], (-2,
           (-2, 0, 2): [[9, 5.8, 0, 16, 8.3, 8]], (-3, 0, 1): [[1, 3, 3.5, 16, 12, 12.5]]}   # easy to hit; nothing collides with them
 
 
+def treads(ys):
+    """Solid boxes of the step (cell px); the lowest tread never quite vanishes."""
+    return [[1, 0, z0, 15, max(y, .4), z1] for y, (z0, z1) in zip(ys, ((0, 4.2), (3.8, 8.4), (8.2, 14)))]
+
+
 def solid_cells(cells):
     """{cell: {boxes, kind}} for the config file, px in the cell. The two door cells carry `closed` and `open` as well."""
     step = .5
@@ -1173,12 +1199,15 @@ def solid_cells(cells):
             kind, bs = "tongue", TONGUE.get(c, [])
         if c == (2, 0, -1):
             kind = "step"
-            bs += [[1, 0, 6.8, 15, 8, 14], [1, 0, .3, 15, 4, 7]]
+            sill = list(bs)
+            bs += treads(STEPS)
         if c == (3, 3, 1):                               # air conditioner
             bs.append([1.5, 9.9, 2, 14.5, 14.5, 14])
         r = {"boxes": [[round(float(t), 2) for t in b] for b in bs], "kind": "door" if door_cell else kind}
         if c in ((1, 3, 1), (4, 3, 1), (3, 2, -1)):
             r["lamp"] = True        # the two ceiling lamps and the porch lamp
+        if kind == "step":
+            r["low"] = [[round(float(t), 2) for t in b] for b in sill + treads(STEPSLOW)]
         if door_cell:
             r["closed"], r["open"] = [[0, 0, 13.4, 16, 16, 16]], [[0, 0, 0, 1.6, 16, 15.8]]
         out[c] = r

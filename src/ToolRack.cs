@@ -122,7 +122,33 @@ namespace DirtBike
             return i >= 0 && i < Spec.Places.Length ? i : -1;
         }
 
-        /// <summary>Server: hangs the tool in the player's hand up here, or gives them the one that hangs here.</summary>
+        /// <summary>One of its tools: there is a place somewhere on the trailer for it (free or not).</summary>
+        public bool Takes(ItemStack stack)
+        {
+            if (stack == null) return false;
+            foreach (RackSpec.Place p in Spec.Places) if (p.For(stack) != null) return true;
+            return false;
+        }
+
+        /// <summary>Where a tool goes: the place that was clicked when it fits and is free, else the first free one; -1 = all taken.</summary>
+        public int PlaceFor(ItemStack stack, int clicked)
+        {
+            if (stack == null) return -1;
+            if (clicked >= 0 && Spec.Places[clicked].For(stack) != null && At(clicked) == null) return clicked;
+            int best = -1, rank = int.MaxValue;
+            for (int i = 0; i < Spec.Places.Length; i++)
+            {
+                // the place that was made for it before one where it is only a guest
+                int r = Array.IndexOf(Spec.Places[i].Fits, Spec.Places[i].For(stack));
+                if (r >= 0 && r < rank && At(i) == null) { best = i; rank = r; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Server: puts the tool in the player's hand away, wherever they clicked, or gives them the one that hangs at the clicked place.
+        /// </summary>
+        /// <param name="place">The place that was clicked, -1 = somewhere else on the trailer.</param>
         public void Use(IServerPlayer player, ItemSlot slot, int place)
         {
             long now = entity.World.ElapsedMilliseconds;
@@ -131,7 +157,11 @@ namespace DirtBike
             if (player.Entity.Pos.Dimension != entity.Pos.Dimension || player.Entity.Pos.DistanceTo(entity.Pos.XYZ) > player.WorldData.PickingRange + 3) return;
             if (!entity.World.Claims.TryAccess(player, entity.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
 
-            ItemStack here = At(place), held = slot?.Itemstack;
+            ItemStack held = slot?.Itemstack;
+            int free = PlaceFor(held, place);
+            if (free >= 0) place = free;
+            else if (place < 0) { VehiclePickup.Error(player.Entity, "rack", "morvehicles:rack-full"); return; }
+            ItemStack here = At(place);
             bool fits = held != null && Spec.Places[place].For(held) != null;
             if (here == null && !fits)
             {

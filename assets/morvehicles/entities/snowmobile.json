@@ -22,6 +22,8 @@
 				SuspensionTravel: 1.2, SuspensionFrequency: 0.85
 			},
 			set: {
+				// four wheels: how far the front wheels turn (degrees), hold of the tyres, share of the drive in front
+				SteerLock: 31, CorneringStiffness: 190, DriveFront: 0,
 				WheelFront: 0.95, WheelRear: -0.6,
 				NoseOffset: 1.35, TailOffset: -1.35,
 				FootprintHalfWidth: 0.55,

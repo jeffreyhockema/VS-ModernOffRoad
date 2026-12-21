@@ -28,6 +28,8 @@
 				LeanResponse: 0.6
 			},
 			set: {
+				// four wheels: how far the front wheels turn (degrees), hold of the tyres, share of the drive in front
+				SteerLock: 38, CorneringStiffness: 240, DriveFront: 0,
 				WheelFront: 0.85, WheelRear: -0.8,
 				NoseOffset: 1.3, TailOffset: -1.3,
 				FootprintHalfWidth: 0.6,

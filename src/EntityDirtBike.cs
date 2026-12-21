@@ -63,7 +63,8 @@ namespace DirtBike
         public override bool IsInteractable => true;
         public override bool CanStepPitch => false;
         public override bool CanSwivel => false;
-        public override double FrustumSphereRadius => 3;
+        // the engine leaves out what this sphere does not touch: the pickup's nose is 3 blocks from its middle
+        public override double FrustumSphereRadius => Math.Max(3, (physics?.Tuning.NoseOffset ?? 2) + 1.2);
 
         /// <summary>Client only: foliage / water sounds and debris for the rider's bike (null on the server).</summary>
         public ObstacleEffects Effects { get; private set; }
@@ -458,7 +459,9 @@ namespace DirtBike
                 remote.OnWater = FeetInLiquid;
                 remote.Throttle = Rider != null && Math.Abs(Estimator.Speed) > 0.5 ? 0.6f : 0f;
                 remote.RearSlip = 0;
-                remote.Steer = (float)GameMath.Clamp(Estimator.YawRate / 1.2, -1, 1);
+                remote.Steer = (float)GameMath.Clamp(a.SteerLock > 0
+                    ? Math.Atan2((a.WheelFront - a.WheelRear) * Estimator.YawRate * Math.Sign(Estimator.Speed), Math.Max(1.5, Math.Abs(Estimator.Speed))) / BikeState.DrawnLock
+                    : Estimator.YawRate / 1.2, -1, 1);
                 remoteFrame = BikeRenderClock.Frame;
             }
             LatchRenderPose();

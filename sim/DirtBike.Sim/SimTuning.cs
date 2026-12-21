@@ -211,6 +211,19 @@ namespace DirtBike.Sim
         /// <summary>Tyre side force per lateral speed (1/s) before the grip limit.</summary>
         public float SideForceCoefficient = 20;
         public float MaxSlipAngleDegrees = 25;
+
+        // ---- four wheels (0.700.0-pre.2): used instead of turning about the middle when SteerLock is above 0
+        /// <summary>Furthest the front wheels turn, degrees. 0 = a two-wheeler (turns about its middle and leans).</summary>
+        public float SteerLock = 0;
+        /// <summary>Side force of the tyres per radian of slip angle at the full weight, blocks/s² (the grip limits it).</summary>
+        public float CorneringStiffness = 220;
+        /// <summary>Share of the engine's force at the front wheels: 0 = rear-wheel drive (power pushes the tail out), 0.5 = all four.</summary>
+        public float DriveFront = 0;
+        /// <summary>Resistance against turning: 1 = as if the mass sat over the axles.</summary>
+        public float YawInertia = 1.1f;
+        /// <summary>Smallest turning circle a trailer behind allows (radius at the rear axle, blocks; 0 = no trailer).</summary>
+        public float TowRadius = 0;
+
         /// <summary>Lean follower natural frequency (rad/s).</summary>
         public float LeanResponse = 8;
         /// <summary>Airborne pitch follower natural frequency (rad/s) and W/S authority (rad).</summary>
@@ -262,8 +275,10 @@ namespace DirtBike.Sim
         }
 
         /// <summary>Pulling a trailer: the shares of top speed, engine force and jump that are left (in place).</summary>
-        public void Tow(float speed, float power, float jump)
+        /// <param name="length">Axle to coupler: a long trailer would fold up in the tightest circles.</param>
+        public void Tow(float speed, float power, float jump, float length = 0)
         {
+            TowRadius = 1.25f * length;
             MaxSpeed *= speed; BoostMaxSpeed *= speed;
             Acceleration *= power; BoostAcceleration *= power;
             EnginePower *= power; BoostEnginePower *= power;

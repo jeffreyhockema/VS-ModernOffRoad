@@ -109,6 +109,51 @@ namespace SimHarness
         /// <summary>Side slope: the ground rises 1 block every 2 blocks to the left (+z), riding east along it.</summary>
         static TestTerrain SideSlope(SurfaceProps m) => new FnTerrain("sideslope", (x, z) => (int)Math.Floor(z / 2.0), (x, z) => m);
 
+        /// <summary>One steady turn: full lock at a held speed (or flat out).</summary>
+        public struct Turn { public double Speed, Radius, RearRadius, Slip, Rate; }
+
+        /// <summary>Holds this speed with the wheel turned over to the left and measures the circle after it has settled.</summary>
+        public static Turn SteadyTurn(SimTuning t, double speed, SurfaceProps ground, bool flatOut = false)
+        {
+            var r = new Ride(Terrains.Flat(ground), t, 0.5, 0.5, Scenarios.East).WithSpeed(speed);
+            r.Rider = (tt, s) => new BikeInput { Left = tt > 0.5, Forward = flatOut || Math.Sqrt(s.VelX * s.VelX + s.VelZ * s.VelZ) < speed };
+            r.Run(5);
+            double sum = 0, turned = 0, rear = 0, slip = 0; int n = 0;
+            for (int i = r.S.Count - 90; i < r.S.Count; i++)
+            {
+                Sample a = r.S[i - 1], b = r.S[i];
+                double Rx(Sample s) => s.X + Math.Sin(s.Yaw) * t.WheelRear;
+                double Rz(Sample s) => s.Z + Math.Cos(s.Yaw) * t.WheelRear;
+                sum += Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z));
+                double dx = Rx(b) - Rx(a), dz = Rz(b) - Rz(a);
+                rear += Math.Sqrt(dx * dx + dz * dz);
+                turned += BikeState.WrapPi(b.Yaw - a.Yaw);
+                slip += BikeState.WrapPi(Math.Atan2(dx, dz) - 0.5 * (a.Yaw + b.Yaw - (Math.Abs(b.Yaw - a.Yaw) > 3 ? 2 * Math.PI : 0)));
+                n++;
+            }
+            return new Turn { Speed = sum / n * 60, Radius = sum / Math.Abs(turned), RearRadius = rear / Math.Abs(turned), Slip = slip / n * 180 / Math.PI, Rate = turned / n * 60 };
+        }
+
+        static void Turns(SimTuning t)
+        {
+            foreach (double v in new[] { 2.0, 5, 10, 16, 0.95 * t.MaxSpeed })
+            {
+                if (v > t.MaxSpeed) continue;
+                Turn a = SteadyTurn(t, v, Mat.Soil), i = SteadyTurn(t, v, Mat.Ice);
+                Console.WriteLine($"  turn @{F(v, 0)}: speed {F(a.Speed, 1)} radius {F(a.Radius, 1)} (rear axle {F(a.RearRadius, 1)}, slips {F(a.Slip, 1)} deg) {F(a.Rate, 2)} rad/s | ice: speed {F(i.Speed, 1)} radius {F(i.Radius, 1)} slips {F(i.Slip, 1)} deg");
+            }
+            Turn f = SteadyTurn(t, 0.95 * t.MaxSpeed, Mat.Soil, true);
+            Console.WriteLine($"  flat out: speed {F(f.Speed, 1)} radius {F(f.Radius, 1)} slips {F(f.Slip, 1)} deg {F(f.Rate, 2)} rad/s");
+            var st = new Ride(Terrains.Flat(), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => new BikeInput { Left = true } };
+            st.Run(2);
+            var go = new Ride(Terrains.Flat(), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => new BikeInput { Left = true, Forward = true } };
+            go.Run(2);
+            var back = new Ride(Terrains.Flat(), t, 0.5, 0.5, Scenarios.East) { Rider = (tt, s) => new BikeInput { Left = true, Backward = true } };
+            back.Run(2);
+            double Deg(Ride r) => BikeState.WrapPi(r.S.Last().Yaw - Scenarios.East) * 180 / Math.PI;
+            Console.WriteLine($"  standing with the wheel over: {F(Deg(st), 1)} deg; from rest, left + throttle 2 s: {F(Deg(go), 0)} deg, {F(go.S.Last().HSpeed, 1)} b/s; left + reverse 2 s: {F(Deg(back), 0)} deg, {F(back.S.Last().HSpeed, 1)} b/s");
+        }
+
         /// <summary>--vehicles [name...] [--set Field=value]... [--only part,...]</summary>
         public static void Report(string[] args)
         {
@@ -134,6 +179,7 @@ namespace SimHarness
                 int i10 = acc.S.FindIndex(s => s.HSpeed >= 10); double t10 = i10 < 0 ? double.NaN : acc.S[i10].T;
                 Console.WriteLine($"  top {F(top, 1)} / boost {F(boost, 1)} b/s, 0->10 in {F(t10)} s, 0->20 in {F(t20)} s");
                 }
+                if (Want("turn")) Turns(t);
                 if (Want("air")) {
 
                 var l28 = Feel.Lip("ramp6", 28, t); var k28 = Feel.Lip("kicker6", 28, t); var l44 = Feel.Lip("ramp6", 44, t);

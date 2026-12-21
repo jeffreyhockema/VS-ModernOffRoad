@@ -27,6 +27,8 @@
 				AirPitchAuthority: 0.5, AirPitchResponse: 0.7
 			},
 			set: {
+				// four wheels: how far the front wheels turn (degrees), hold of the tyres, share of the drive in front
+				SteerLock: 34, CorneringStiffness: 220, DriveFront: 0.5,
 				WheelFront: 1.2, WheelRear: -1.15,
 				NoseOffset: 1.8, TailOffset: -1.85,
 				FootprintHalfWidth: 0.85,

@@ -86,9 +86,9 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 | Ride | Right-click the vehicle. The first one in drives; a second player can hop on the back of the bikes and the snowmobile, or into a passenger seat of the buggy, the UTVs, the golf cart and the pickup |
 | Fill up | Right-click the vehicle with a can of petrol in hand; the golf cart with a battery pack (see [Fuel](#fuel)) |
 | Open the storage | Right-click the bed (utility UTV, pickup), the locker behind the seats (sport UTV), the basket (golf cart) or a trailer's box, standing next to it. Right-click again or walk away to close it |
-| Hitch / unhitch a trailer | Back the vehicle up to the trailer (tow ball within 3 blocks of the drawbar), stop, and right-click the drawbar |
-| Tool trailer | Right-click a place on the rack with a tool to hang it up, with an empty hand to take it |
-| Travel trailer | Unhitch it on level ground and it sets itself up; right-click its side if it stands loose. Right-click the drawbar to pack up and hitch (see [Travel trailer](#travel-trailer)) |
+| Hitch / unhitch a trailer | Back up to its drawbar: it couples by itself. **U** in the driver's seat (tow ball within 4 blocks) or a right-click on the drawbar hitches and unhitches as well |
+| Tool trailer | Right-click anywhere on it with a tool in the hand to put the tool away; right-click a tool with an empty hand to take it |
+| Travel trailer | Unhitch it on level ground and it sets itself up; right-click its side if it stands loose. Back the pickup up to the drawbar and press **U**, or right-click the drawbar, to pack up and hitch (see [Travel trailer](#travel-trailer)) |
 | Sleep in the sleeper trailer | Right-click its cabin while it stands still and the bed is clear. Sneak gets you up |
 | Throttle / brake, then reverse | W / S |
 | Steer | A / D |
@@ -146,10 +146,10 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 
 A full-size trailer in polished aluminium with a room inside. On the road it is one long vehicle behind the pickup; parked, it turns into real blocks, so everything in it works as it does in a house.
 
-- **Setting up.** Unhitch it on level ground, or right-click its side when it stands loose. It needs a place 5 blocks wide, 11 long and 4 high, and lines itself up with the block grid. If something is in the way it says what.
+- **Setting up.** Unhitch it on level ground, or right-click its side when it stands loose. It needs a place 5 blocks wide, 11 long and 4 high, and lines itself up with the block grid. The ground has to be mostly level: half a block up or down is fine (timber goes under the wheels, the step reaches further down, and half slabs in the way are put back when it leaves), and up to two holes. If the ground is too uneven or something is in the way it says so.
 - **Inside.** A dinette, a stove, a counter with cupboards, an icebox, a pantry, drawers and two beds under warm lamps. The door closes, and the inside counts as a closed room, dry and warm. The stove works like a firepit: Shift + right-click puts firewood in and lights it with a torch.
 - **Make it yours.** The furniture can be moved or taken out, and your own blocks can go in; all of it travels along, with everything in the cupboards. The shell itself cannot be broken.
-- **Packing up.** Back the pickup up to the drawbar and right-click the drawbar. Nobody can be inside; there is no riding along in the back.
+- **Packing up.** Back the pickup up to the drawbar and press **U**, or right-click the drawbar. Nobody can be inside; there is no riding along in the back.
 - It can be picked up as an item only when packed up and with nothing in its cupboards.
 
 ### Fuel
@@ -314,7 +314,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.700.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.700.0-pre.2.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -396,7 +396,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status: 80 of the 82 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status: 81 of the 83 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 
@@ -411,6 +411,13 @@ Current status: 80 of the 82 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.2**: four wheels drive like four wheels, and trailers are easier to handle.
+  - **Steering on four wheels.** The ATV, both UTVs, buggy, golf cart, pickup and snowmobile steer with their front wheels and swing round the rear axle instead of turning about their middle. They no longer turn while standing, each has its own turning circle, the front runs wide when you ask too much of it, and the rear steps out on loose ground and ice. Bikes ride as before.
+  - **Hitching.** Back up to a trailer and it couples by itself. **U** hitches and unhitches from the driver's seat (you can change the key in the controls), and a line on the screen tells you how far the trailer is. The drawbar is easier to click.
+  - **Travel trailer.** Three low treads instead of two high ones, and nothing sticks out into the doorway, so you walk straight in. It now wants mostly level ground and copes with half slabs: timber under the wheels, a longer step, and slabs in the way come back when it leaves.
+  - **Tool trailer.** Right-click it anywhere with a tool in your hand and the tool goes to its place.
+  - **Creative tab.** With several mods installed the tab "Modern Off-Road Vehicles" ended up on the right edge of the window; it is now on the left, after Tools.
+  - Fixed: a hitched trailer flickered while driving.
 - **0.700.0-pre.1**: a bike to start with, fuel, a pickup and a trailer to live in.
   - **Clunker**: a rusty, smoking scrambler held together with tape, and still fast (25 / 38 blocks/s). Every new player finds one parked next to them.
   - **World options**: a tab "Off-Road Vehicles" on the world creation screen, for the starter vehicle, fuel and fuel consumption.

@@ -22,8 +22,12 @@ namespace DirtBike
     {
         public const string TreeKey = "morvTravel";
         const string Domain = "morvehicles";
-        /// <summary>Of the 18 blocks under the floor so many have to carry (12 = two thirds).</summary>
-        const int GroundNeeded = 12;
+        /// <summary>Of the 18 columns under the floor so many may lie deeper than half a block.</summary>
+        const int HolesAllowed = 2;
+        /// <summary>So many half slabs may stick up under it; they are taken out and put back when it leaves.</summary>
+        const int SlabsAllowed = 6;
+        /// <summary>Deeper than this below the wheels does not count as level, and nobody steps up that far.</summary>
+        const float Half = 0.56f;
 
         // ================================================================== setting up
 
@@ -38,12 +42,21 @@ namespace DirtBike
             var at = new BlockPos((int)Math.Floor(trailer.Pos.X), (int)Math.Round(trailer.Pos.Y), (int)Math.Floor(trailer.Pos.Z), trailer.Pos.Dimension);
             IPlayer player = (byEntity as EntityPlayer)?.Player;
 
-            // the nearest place first; one step to the side or along, one up or down
-            var tries = new List<(int cost, int x, int y, int z)>();
-            for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) tries.Add((Math.Abs(x) + Math.Abs(z) + 3 * Math.Abs(y), x, y, z));
-            foreach (var (_, x, y, z) in tries.OrderBy(t => t.cost))
+            // the most level place, then the nearest: up to two steps to the side or along, one up or down
+            why = null;
+            var tries = new List<(double cost, TravelSite site)>();
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++)
             {
-                var site = new TravelSite(at.AddCopy(x, y, z), rot);
+                if (Math.Abs(x) + Math.Abs(z) > 2) continue;
+                for (int y = -1; y <= 1; y++)
+                {
+                    var site = new TravelSite(at.AddCopy(x, y, z), rot);
+                    if (Level(world.BlockAccessor, site, out double uneven, ref why)) tries.Add((0.4 * (Math.Abs(x) + Math.Abs(z)) + 4 * uneven, site));
+                }
+            }
+            why ??= "morvehicles:park-ground";
+            foreach (var (_, site) in tries.OrderBy(t => t.cost))
+            {
                 if (!Fits(world, def, site, trailer, player, ref why)) continue;
                 SetUp(world, def, site, trailer, player);
                 return true;
@@ -51,19 +64,71 @@ namespace DirtBike
             return false;
         }
 
-        static bool Fits(IWorldAccessor world, TravelShellDef def, in TravelSite site, EntityTrailer self, IPlayer player, ref string why)
+        /// <summary>
+        /// How high the ground stands under a cell, against the bottom of that cell: 0 = level with it, -0.5 = a half slab below it,
+        /// +0.5 = a half slab in it, -3 = nothing near; NaN = something bigger is in the cell. By what one can stand on, not by whether the
+        /// block calls its top solid: half slabs do that as well.
+        /// </summary>
+        static float Ground(IBlockAccessor ba, BlockPos cell)
         {
-            IBlockAccessor ba = world.BlockAccessor;
-            int carried = 0;
+            if (Slab(ba, cell) is float high) return high;
+            return Free(ba, cell) ? GroundUnder(ba, cell) : float.NaN;
+        }
+
+        internal static float GroundUnder(IBlockAccessor ba, BlockPos cell)
+        {
+            BlockPos p = cell.Copy();
+            for (int d = 1; d <= 2; d++)
+            {
+                p.Y--;
+                Cuboidf[] boxes = ba.GetBlock(p).GetCollisionBoxes(ba, p);
+                if (boxes != null && boxes.Length > 0) return boxes.Max(b => b.Y2) - d;
+            }
+            return -3;
+        }
+
+        /// <summary>A block without contents that is no higher than half: its height; null = something else.</summary>
+        static float? Slab(IBlockAccessor ba, BlockPos p)
+        {
+            Block b = ba.GetBlock(p);
+            if (b.Id == 0 || b.Replaceable >= 6000 || b.EntityClass != null || b is BlockTravelShell) return null;
+            Cuboidf[] boxes = b.GetCollisionBoxes(ba, p);
+            if (boxes == null || boxes.Length == 0) return null;
+            float top = boxes.Max(x => x.Y2);
+            return top <= 0.51f ? top : null;
+        }
+
+        /// <summary>Mostly level under the floor, firm under the wheels, and a way up to the door.</summary>
+        static bool Level(IBlockAccessor ba, in TravelSite site, out double uneven, ref string why)
+        {
+            uneven = 0;
+            int holes = 0, slabs = 0;
             for (int i = 0; i < TravelSite.InI; i++)
                 for (int k = 0; k < TravelSite.InK; k++)
                 {
-                    BlockPos under = site.Cell(i, -1, k);
-                    if (ba.GetBlock(under).SideIsSolid(ba, under, BlockFacing.indexUP)) carried++;
+                    float h = Ground(ba, site.Cell(i, 0, k));
+                    if (float.IsNaN(h)) { why ??= "morvehicles:park-ground"; return false; }
+                    // better a little timber under the wheels than the wheels in the ground
+                    uneven += (h > 0 ? 2 * h : Math.Min(1, -h)) / (TravelSite.InI * TravelSite.InK);
+                    if (h > 0.02f) slabs++;
+                    if (h < -Half) { holes++; if (i == 3 && k != 1) holes += HolesAllowed; }
                 }
-            if (carried < GroundNeeded) return false;
+            if (holes > HolesAllowed || slabs > SlabsAllowed) { why ??= "morvehicles:park-ground"; return false; }
+            // the step stands in cell 2, 0, -1 (a slab there goes); in front of it one must be able to stand
+            float step = Slab(ba, site.Cell(2, 0, -1)) != null ? 0 : Ground(ba, site.Cell(2, 0, -1)), front = Ground(ba, site.Cell(2, 0, -2));
+            if (step >= -Half && front >= step - Half) return true;
+            why = "morvehicles:park-door";
+            return false;
+        }
 
-            foreach (TravelShellDef.Cell c in def.Cells.Values) if (!Free(ba, site.Cell(c.I, c.J, c.K))) { why = "morvehicles:park-noroom"; return false; }
+        static bool Fits(IWorldAccessor world, TravelShellDef def, in TravelSite site, EntityTrailer self, IPlayer player, ref string why)
+        {
+            IBlockAccessor ba = world.BlockAccessor;
+            foreach (TravelShellDef.Cell c in def.Cells.Values)
+            {
+                BlockPos p = site.Cell(c.I, c.J, c.K);
+                if (!Free(ba, p) && !(c.J == 0 && Slab(ba, p) != null)) { why = "morvehicles:park-noroom"; return false; }
+            }
             for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
                 if (!Free(ba, site.Cell(i, j, k))) { why = "morvehicles:park-noroom"; return false; }
 
@@ -136,12 +201,13 @@ namespace DirtBike
             foreach (TravelShellDef.Cell c in def.Cells.Values.OrderBy(c => c.J))
             {
                 BlockPos p = site.Cell(c.I, c.J, c.K);
-                Clear(p);
+                string under = c.J == 0 && Slab(ba, p) != null ? ba.GetBlock(p).Code.ToString() : null;
+                if (under != null) ba.SetBlock(0, p); else Clear(p);
                 string kind = c.Kind == "lampon" && (lampsOff & 1 << (c.I & 15)) != 0 ? "lampoff" : c.Kind;
                 Block shell = world.GetBlock(new AssetLocation(Domain, "travelshell-" + kind));
                 if (shell == null) continue;
                 ba.SetBlock(shell.Id, p);
-                (ba.GetBlockEntity(p) as BlockEntityTravelShell)?.Set(c, site.Rot, color);
+                (ba.GetBlockEntity(p) as BlockEntityTravelShell)?.Set(c, site.Rot, color, under);
             }
 
             int turn = GameMath.Mod(360 - 90 * site.Rot, 360);
@@ -266,7 +332,8 @@ namespace DirtBike
             foreach (TravelShellDef.Cell c in def.Cells.Values)
             {
                 BlockPos p = site.Cell(c.I, c.J, c.K);
-                if (ba.GetBlock(p) is BlockTravelShell && ba.GetBlockEntity(p) is BlockEntityTravelShell mine && mine.I == c.I && mine.J == c.J && mine.K == c.K) ba.SetBlock(0, p);
+                if (ba.GetBlock(p) is BlockTravelShell && ba.GetBlockEntity(p) is BlockEntityTravelShell mine && mine.I == c.I && mine.J == c.J && mine.K == c.K)
+                    ba.SetBlock(mine.Under == null ? 0 : world.GetBlock(new AssetLocation(mine.Under))?.Id ?? 0, p);
             }
             world.SpawnEntity(trailer);
             bool hitched = trailer.HitchNearest();

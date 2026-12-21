@@ -307,7 +307,7 @@ namespace DirtBike
                 var fresh = new SimTuning();
                 Config.ApplyTo(fresh);
                 Profile.Apply(fresh);
-                if (behind != null) fresh.Tow(behind.Speed, behind.Power, behind.Jump);
+                if (behind != null) fresh.Tow(behind.Speed, behind.Power, behind.Jump, behind.Length);
                 // in place: BikeSim and its Surface keep reading this instance (between ticks, so no cache mixes values)
                 tuning.CopyFrom(fresh);
                 tuningRevision = rev;
