@@ -159,7 +159,21 @@ namespace DirtBike
         {
             if (towed == trailer) return;
             towed = trailer;
+            // until the one who simulates the vehicle says so himself
+            if (capi == null) Pos.HeadYaw = (float)FoldNow;
             Physics?.SetLoad(trailer.Spec);
+        }
+
+        /// <summary>The angle to the trailer as the two stand (radians): where a simulation starts from. 0 when it is not near (teleported away from it).</summary>
+        internal double FoldNow
+        {
+            get
+            {
+                EntityTrailer t = towed;
+                if (t == null || t.Pos.SquareDistanceTo(Pos) > 16 * 16) return 0;
+                double a = WrapPi(Pos.Yaw - t.Pos.Yaw);
+                return Math.Abs(a) > BikeSim.MaxFold + 0.1 ? 0 : a;
+            }
         }
 
         /// <summary>World position of the tow ball for a pose of this vehicle.</summary>
@@ -206,6 +220,8 @@ namespace DirtBike
         float engineAccum = -1f;
         public readonly RemotePoseEstimator Estimator = new RemotePoseEstimator();
         bool wasLocallySimulated;
+        /// <summary>The angle to the trailer as received, following at the pace the engine follows the received heading.</summary>
+        float remoteFold = float.NaN;
 
         public override void Initialize(EntityProperties properties, ICoreAPI api, long InChunkIndex3d)
         {
@@ -462,6 +478,11 @@ namespace DirtBike
                 remote.Steer = (float)GameMath.Clamp(a.SteerLock > 0
                     ? Math.Atan2((a.WheelFront - a.WheelRear) * Estimator.YawRate * Math.Sign(Estimator.Speed), Math.Max(1.5, Math.Abs(Estimator.Speed))) / BikeState.DrawnLock
                     : Estimator.YawRate / 1.2, -1, 1);
+                double sent = Physics?.SentFold ?? double.NaN;
+                if (double.IsNaN(sent) || Towed == null) remoteFold = float.NaN;
+                else if (float.IsNaN(remoteFold) || BikeRenderClock.Frame - remoteFrame > 1) remoteFold = (float)sent;
+                else remoteFold = (float)WrapPi(EntityBehaviorInterpolatePosition.LerpRotation(ref remoteFold, (float)sent, dt));
+                remote.Fold = remoteFold;
                 remoteFrame = BikeRenderClock.Frame;
             }
             LatchRenderPose();

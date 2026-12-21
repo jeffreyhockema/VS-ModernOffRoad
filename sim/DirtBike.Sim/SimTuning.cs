@@ -223,6 +223,8 @@ namespace DirtBike.Sim
         public float YawInertia = 1.1f;
         /// <summary>Smallest turning circle a trailer behind allows (radius at the rear axle, blocks; 0 = no trailer).</summary>
         public float TowRadius = 0;
+        /// <summary>The trailer on the ball: axle to coupler (0 = no trailer), the ball ahead of the vehicle's middle (it is behind: negative), body behind the axle, half width; blocks.</summary>
+        public float TowLength = 0, TowBall = -1, TowTail = 0, TowHalfWidth = 0.8f;
 
         /// <summary>Lean follower natural frequency (rad/s).</summary>
         public float LeanResponse = 8;
@@ -276,9 +278,13 @@ namespace DirtBike.Sim
 
         /// <summary>Pulling a trailer: the shares of top speed, engine force and jump that are left (in place).</summary>
         /// <param name="length">Axle to coupler: a long trailer would fold up in the tightest circles.</param>
-        public void Tow(float speed, float power, float jump, float length = 0)
+        /// <param name="ball">The tow ball ahead of the vehicle's middle (negative).</param>
+        public void Tow(float speed, float power, float jump, float length, float ball, float tail, float halfWidth)
         {
             TowRadius = 1.25f * length;
+            TowLength = length; TowBall = ball; TowTail = tail; TowHalfWidth = halfWidth;
+            // nobody backs a trailer up fast: a short one turns quicker under the hands than a long one
+            ReverseMaxSpeed = System.Math.Min(ReverseMaxSpeed, System.Math.Min(3.2f, 0.6f + 0.8f * length));
             MaxSpeed *= speed; BoostMaxSpeed *= speed;
             Acceleration *= power; BoostAcceleration *= power;
             EnginePower *= power; BoostEnginePower *= power;

@@ -180,7 +180,7 @@ namespace DirtBike
                 }
                 BikePose pose = tow.Pose;
                 tow.BallPosition(pose, out double bx, out double by, out double bz);
-                s.Follow(bx, by, bz, pose.Yaw, dt);
+                s.Follow(bx, by, bz, pose.Yaw, dt, tow.Physics?.SentFold ?? double.NaN);
                 following = true;
                 rolling = Math.Abs(s.Speed) > 1.2 ? rolling + dt : 0;
             }
@@ -325,7 +325,7 @@ namespace DirtBike
                     rolledBefore = s.Rolled;
                 }
                 tow.BallPosition(t, out double bx, out double by, out double bz);
-                s.Follow(bx, by, bz, t.Yaw, dt);
+                s.Follow(bx, by, bz, t.Yaw, dt, t.Fold);
                 Publish(s);
                 pose.FromEntity(s.X, s.Y + s.Bounce, s.Z, (float)s.Yaw, (float)s.Pitch, (float)s.Lean, 0, 1, -1, s.Airborne);
                 // the lean turns about the ground line and would take the coupler a little to the side

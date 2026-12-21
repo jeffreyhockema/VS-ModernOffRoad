@@ -117,6 +117,8 @@ def build(img_base, links):
         "<strong>Steering on four wheels:</strong> everything but the bikes now steers with its front wheels, with a turning circle of its own, "
         "and slides when you ask too much of it.",
         "<strong>Easier hitching:</strong> back up to a trailer and it couples by itself, or press U in the driver's seat.",
+        "<strong>Backing up:</strong> a trailer swings the opposite way to your steering, as a real one does. Tap A or D to start a turn, "
+        "let go to hold it, and tap the other way to undo it.",
     ]) + "\n</div>"))
 
     out.append(section("New in 0.600", '<div style="padding: 16px 20px 10px;">\n' + ul([
@@ -171,7 +173,7 @@ def build(img_base, links):
     ]) + "\n</div>"))
 
     out.append(section("Haul it home", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Back up to a trailer and it couples '
-                       'by itself; U lets it go again. It rolls behind you on its own wheels, over steps and through corners, and lines up again when you reverse. '
+                       'by itself; U lets it go again. It rolls behind you on its own wheels, over steps and through corners, and has to be steered when you back up. '
                        'It stays hitched through restarts, and it works like a chest wherever you park it.</p>\n</div>\n'
                        f'<div style="{GRID}">\n' + "\n".join([
         card("21-towing.jpg", "A utility UTV with the cargo trailer", "On the road",

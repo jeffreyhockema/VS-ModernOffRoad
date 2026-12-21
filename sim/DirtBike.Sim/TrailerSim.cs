@@ -8,8 +8,10 @@ namespace DirtBike.Sim
     /// The result depends on the ball's path alone and forgets old errors while it rolls, so the server and every client can
     /// run their own copy from the tow vehicle's position and agree without sending more than which vehicle pulls it.
     ///
-    /// Reversing is made easy on purpose: a real trailer folds up unless it is steered against, which nobody wants to do with
-    /// A and D. Here it straightens out behind the vehicle when pushed.
+    /// Pushed backwards the same wheels make small differences grow instead of forgetting them, so there the copies would drift
+    /// apart. The angle to the vehicle therefore comes from the one who simulates the vehicle (BikeSim.PullTrailer, sent along
+    /// with the vehicle's position); this works out everything else. Without that angle it helps itself forwards as described
+    /// and straightens out backwards.
     ///
     /// Conventions as in BikeSim: heading (sin yaw, cos yaw), left of it (cos yaw, -sin yaw), positive pitch = nose up,
     /// positive lean = left side down.
@@ -59,7 +61,7 @@ namespace DirtBike.Sim
 
         readonly ITerrain terrain;
         bool hitched;
-        double ballX, ballY, ballZ, towYaw, bounceVel, restTime;
+        double ballX, ballY, ballZ, towYaw, bounceVel, restTime, given = double.NaN;
 
         public TrailerSim(ITerrain terrain) { this.terrain = terrain; }
 
@@ -92,8 +94,8 @@ namespace DirtBike.Sim
 
         // ================================================================== hitched
 
-        /// <summary>One step with the tow ball at its new place. <paramref name="vehicleYaw"/>: heading of the tow vehicle.</summary>
-        public void Follow(double bx, double by, double bz, double vehicleYaw, double dt)
+        /// <summary>One step with the tow ball at its new place. <paramref name="vehicleYaw"/>: heading of the tow vehicle; <paramref name="fold"/>: its angle to the trailer (BikeState.Fold), NaN = not known.</summary>
+        public void Follow(double bx, double by, double bz, double vehicleYaw, double dt, double fold = double.NaN)
         {
             if (!(dt > 0)) return;
             Wake();
@@ -103,7 +105,7 @@ namespace DirtBike.Sim
             if (!hitched) { d = dx = dy = dz = dYaw = 0; hitched = true; ballX = bx; ballY = by; ballZ = bz; towYaw = vehicleYaw; }
             else if (d > TeleportDistance || Math.Abs(dy) > TeleportDistance)
             {
-                PlaceBehind(bx, by, bz, vehicleYaw);
+                PlaceBehind(bx, by, bz, double.IsNaN(fold) ? vehicleYaw : vehicleYaw - fold);
                 d = dx = dy = dz = dYaw = 0;
                 ballX = bx; ballY = by; ballZ = bz; towYaw = vehicleYaw;
             }
@@ -113,6 +115,7 @@ namespace DirtBike.Sim
             for (int i = 1; i <= n; i++)
             {
                 double k = (double)i / n;
+                given = double.IsNaN(fold) ? double.NaN : Yaw + Wrap(vehicleYaw - fold - Yaw) / (n - i + 1);
                 Step(x0 + dx * k, y0 + dy * k, z0 + dz * k, yaw0 + dYaw * k, h);
             }
             ballX = bx; ballY = by; ballZ = bz; towYaw = vehicleYaw;
@@ -126,16 +129,20 @@ namespace DirtBike.Sim
             double reach = Math.Max(0.3, HorizontalReach());
 
             // ---- heading
-            double turn = Math.Atan2(left, reach + Math.Max(along, -0.5 * reach));
-            double fold = Wrap(vehicleYaw - Yaw);
-            if (along < 0)
+            if (!double.IsNaN(given)) Yaw = given;
+            else
             {
-                if (turn * fold < 0) turn = 0;      // what would fold it up
-                turn += fold * (1 - Math.Exp(1.8 * along / Length));
+                double turn = Math.Atan2(left, reach + Math.Max(along, -0.5 * reach));
+                double fold = Wrap(vehicleYaw - Yaw);
+                if (along < 0)
+                {
+                    if (turn * fold < 0) turn = 0;      // what would fold it up
+                    turn += fold * (1 - Math.Exp(1.8 * along / Length));
+                }
+                Yaw += turn;
+                fold = Wrap(vehicleYaw - Yaw);
+                if (Math.Abs(fold) > MaxFold) Yaw = vehicleYaw - Math.Sign(fold) * MaxFold;
             }
-            Yaw += turn;
-            fold = Wrap(vehicleYaw - Yaw);
-            if (Math.Abs(fold) > MaxFold) Yaw = vehicleYaw - Math.Sign(fold) * MaxFold;
             Yaw = Wrap(Yaw);
             fx = Math.Sin(Yaw); fz = Math.Cos(Yaw);
 

@@ -49,6 +49,8 @@ namespace DirtBike.Sim
         /// <summary>Share of the engine's power in use, 0..1 (smoothed): high while pulling up a climb or accelerating
         /// hard (the engine bogs), low cruising at top speed, 0 in the air, off throttle or with the engine drowned.</summary>
         public float EngineLoad;
+        /// <summary>Heading of the vehicle against that of the trailer on its ball, radians (positive = the vehicle points further left); NaN without a trailer.</summary>
+        public float Fold;
         public SurfaceProps Surface;
         public bool Boosting, OnGround, OnWater, Airborne, UnloadedAhead, AtRest;
         /// <summary>Planing across water at speed (design 4b): the wheels are on the surface, spray, no engine thrust.</summary>
@@ -89,6 +91,7 @@ namespace DirtBike.Sim
             r.JumpCharge = a.JumpCharge + (b.JumpCharge - a.JumpCharge) * t;
             r.RearSlip = a.RearSlip + (b.RearSlip - a.RearSlip) * t;
             r.EngineLoad = a.EngineLoad + (b.EngineLoad - a.EngineLoad) * t;
+            r.Fold = float.IsNaN(a.Fold) ? b.Fold : a.Fold + (b.Fold - a.Fold) * t;
             return r;
         }
 

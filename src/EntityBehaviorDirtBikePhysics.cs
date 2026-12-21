@@ -49,6 +49,22 @@ namespace DirtBike
 
         /// <summary>What hangs on the tow ball changes speed, pull and jump (null = nothing). Same call on every side.</summary>
         public void SetLoad(TrailerSpec trailer) => load = trailer;
+
+        /// <summary>What Pos.HeadYaw says while no trailer hangs on the ball (an angle no trailer can have).</summary>
+        public const float NoFold = GameMath.PI;
+
+        /// <summary>
+        /// The angle to the trailer as whoever simulates this vehicle worked it out (BikeState.Fold), NaN without one. It travels in
+        /// Pos.HeadYaw, which the game sends with every position and which means nothing for a vehicle.
+        /// </summary>
+        public double SentFold
+        {
+            get
+            {
+                double a = BikeState.WrapPi(entity.Pos.HeadYaw);
+                return Math.Abs(a) > 1.5 ? double.NaN : a;
+            }
+        }
         /// <summary>What this vehicle type changes over the dirt bike (entity attributes "vehicle", 0.302).</summary>
         public VehicleProfile Profile { get; private set; } = VehicleProfile.Default;
         bool simValid;
@@ -296,22 +312,30 @@ namespace DirtBike
         /// <summary>Re-reads the config into the tuning when the config changed (then the vehicle profile on top).</summary>
         void EnsureTuning()
         {
+            if (TuneTo() && sim != null) sim.SetFold((entity as EntityDirtBike)?.FoldNow ?? 0);
+        }
+
+        /// <summary>True when what hangs on the ball has changed.</summary>
+        bool TuneTo()
+        {
             int rev = modSys?.ConfigRevision ?? 0;
             TrailerSpec behind = load;
-            if (rev == tuningRevision && behind == tunedLoad) return;
+            if (rev == tuningRevision && behind == tunedLoad) return false;
             lock (tuningLock)
             {
-                if (rev == tuningRevision && behind == tunedLoad) return;
+                if (rev == tuningRevision && behind == tunedLoad) return false;
                 // always from the defaults: the config does not write every field and the profile multiplies, so applying
                 // them to the old values again would add up with every trailer hitched
                 var fresh = new SimTuning();
                 Config.ApplyTo(fresh);
                 Profile.Apply(fresh);
-                if (behind != null) fresh.Tow(behind.Speed, behind.Power, behind.Jump, behind.Length);
+                if (behind != null) fresh.Tow(behind.Speed, behind.Power, behind.Jump, behind.Length, Profile.Tow?.Fwd ?? -1, behind.Tail, behind.HalfWidth);
                 // in place: BikeSim and its Surface keep reading this instance (between ticks, so no cache mixes values)
                 tuning.CopyFrom(fresh);
+                bool other = behind != tunedLoad;
                 tuningRevision = rev;
                 tunedLoad = behind;
+                return other;
             }
         }
 
@@ -342,6 +366,7 @@ namespace DirtBike
             // Motion.Y != 0 is the networked "airborne" flag: never snap a bike in the air onto the ground below it
             bool airborne = p.Motion.Y != 0;
             sim.Reset(p.X, p.Y, p.Z, p.Yaw, snapToGround: !airborne);
+            sim.SetFold((entity as EntityDirtBike)?.FoldNow ?? 0);
             sim.SetVelocity(p.Motion.X * 60, p.Motion.Y * 60, p.Motion.Z * 60);
             sim.ClearEvents();
             pendingEvents = default;
@@ -393,6 +418,7 @@ namespace DirtBike
             p.Yaw = c.Yaw;
             p.Pitch = c.Pitch;
             p.Roll = c.Lean;
+            p.HeadYaw = float.IsNaN(c.Fold) ? NoFold : c.Fold;
             double my = 0;
             if (c.Airborne)
             {

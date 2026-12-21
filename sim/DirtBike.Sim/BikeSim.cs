@@ -104,6 +104,9 @@ namespace DirtBike.Sim
         double tanSlope, chord, supportSlope, crossSlope, rearSlip, slipAngle, yawRateCmd;
         // four wheels: how fast it turns (rad/s, left positive) and where the front wheels point
         double yawRate, wheelAngle;
+        // the trailer on the ball: its angle, the one the driver is after while backing up, and how far the hands are on that (0..1)
+        double fold, foldAim, backing;
+        bool wantBack, foldingUp;
         readonly double[] g = new double[2], gPrev = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
         readonly SurfaceProps[] props = new SurfaceProps[2];
         readonly float[] water = new float[2];
@@ -188,6 +191,14 @@ namespace DirtBike.Sim
             UpdateDerived();
             atRest = false; restTimer = 0;
             Publish();
+        }
+
+        /// <summary>The angle to the trailer that hangs on the ball (see <see cref="BikeState.Fold"/>; the tuning says whether there is one).</summary>
+        public void SetFold(double angle)
+        {
+            angle = BikeState.WrapPi(angle);
+            fold = foldAim = double.IsNaN(angle) ? 0 : Math.Max(-MaxFold, Math.Min(MaxFold, angle));
+            Cur.Fold = Tuning.TowLength > 0 ? (float)fold : float.NaN;
         }
 
         /// <summary>Wakes a resting bike (something changed around it).</summary>
@@ -643,12 +654,14 @@ namespace DirtBike.Sim
             }
 
             // ---------------------------------------------------------- horizontal dynamics + move (uses this substep's loads)
-            double yawBefore = yaw;
+            double yawBefore = yaw, xBefore = lx, zBefore = lz;
+            wantBack = input.Backward && !input.Forward;
             if (groundMode) GroundHorizontal(h, input);
             else AirHorizontal(h, input);
             Obstacles(h);
             KeepTurnOutOfWalls(yawBefore);
             Move(h);
+            if (t.TowLength > 0) PullTrailer(xBefore, zBefore, yawBefore);
 
             // ---------------------------------------------------------- ground / air transitions
             sinceJump += h;
@@ -761,10 +774,10 @@ namespace DirtBike.Sim
             else if (back)
             {
                 if (vs > 0.3) brake = t.BrakeDeceleration;
-                else if (vs > -t.ReverseMaxSpeed)
+                else if (vs > -ReverseLimit)
                 {
                     drive = -t.ReverseAcceleration;
-                    if (vs + drive * h < -t.ReverseMaxSpeed) drive = Math.Min(0, (-t.ReverseMaxSpeed - vs) / h);
+                    if (vs + drive * h < -ReverseLimit) drive = Math.Min(0, (-ReverseLimit - vs) / h);
                 }
                 else drive = (t.CoastDeceleration + 6) * lc;
             }
@@ -892,6 +905,7 @@ namespace DirtBike.Sim
             rate = Math.Min(rate, 0.92 * hold / Math.Max(1, au));
             // (the last part makes up for the front tyres giving a little more than the rear ones)
             wheelAngle = steer * Math.Min(lock0, Math.Atan(wb * rate / Math.Max(0.5, au)) + (1 / FrontHold - 1 / RearHold) * rate * au / t.CorneringStiffness);
+            if (t.TowLength > 0) BackUp(h, u);
             double cd = Math.Cos(wheelAngle), sd = Math.Sin(wheelAngle);
 
             // ---- side forces of the axles, solved together with the motion they cause (stiff at walking pace)
@@ -972,6 +986,110 @@ namespace DirtBike.Sim
             double cap = Math.Max(t.MinGrip, props[i].Grip) * Math.Min(load, 1.5 * Share(i) * t.Gravity) * t.LateralGripBoost;
             double along = Math.Min(Math.Abs(pull) + brake, 0.85 * cap);
             return Math.Sqrt(Math.Max(0, cap * cap - along * along));
+        }
+
+        // ================================================================== trailer
+
+        /// <summary>Further than this the vehicle does not go round against its trailer (radians); backing up ends a little earlier, at <see cref="Jackknife"/>.</summary>
+        public const double MaxFold = 62 * Math.PI / 180, Jackknife = 55 * Math.PI / 180;
+
+        /// <summary>Backing up slows down shortly before the vehicle and the trailer touch.</summary>
+        double ReverseLimit
+        {
+            get
+            {
+                double v = Tuning.ReverseMaxSpeed;
+                if (Tuning.TowLength > 0 && foldingUp) v *= Math.Max(0.12, Math.Min(1, (Jackknife - Math.Abs(fold)) / 0.17));
+                return v;
+            }
+        }
+
+        /// <summary>
+        /// Backing up a trailer. The wheels of a trailer roll, they do not slide (<see cref="PullTrailer"/>), so pushed from behind
+        /// it never straightens out by itself: it swings to the other side than the one the vehicle steers to, further and
+        /// further, and only counter-steering stops that. Left / right start the swing the way a steering wheel does (left = the
+        /// back of the vehicle goes left, the trailer's to the right) and undo it; the driver does the quick part of the work, the
+        /// counter-steering that keeps the angle in between. Everything happens through the front wheels.
+        /// </summary>
+        void BackUp(double h, double u)
+        {
+            SimTuning t = Tuning;
+            bool back = wantBack ? u < 0.3 : u < -0.3;
+            backing += ((back ? 1 : 0) - backing) * (1 - Math.Exp(-8 * h));
+            if (!back) { foldAim = fold; if (backing < 1e-3) return; }
+            const double Swing = 0.36, Hold = 1.6, Straight = 5 * Math.PI / 180;
+            double l = t.TowLength, behind = t.WheelRear - t.TowBall, wb = Wheelbase, hands = Math.Min(1, Math.Abs(steer));
+            foldAim -= steer * Swing * Math.Max(0, -u) / l * h;
+            foldAim = Math.Max(fold - 0.25, Math.Min(fold + 0.25, foldAim));
+            // nearly straight and the hands off: straight is what is meant; at an angle that cannot be held for long: a little less
+            double aim = hands < 0.15 && Math.Abs(foldAim) < Straight ? 0 : foldAim;
+            if (hands < 0.15) aim = foldAim = Math.Max(-0.7, Math.Min(0.7, aim));
+            double lever = Math.Max(0.3 * l, l + behind * Math.Cos(fold));
+            double turn = Math.Atan(wb * (Math.Sin(fold) + Hold * (fold - aim) + steer * Swing) / lever);
+            double full = t.SteerLock * Math.PI / 180;
+            wheelAngle += (Math.Max(-full, Math.Min(full, turn)) - wheelAngle) * backing;
+        }
+
+        /// <summary>
+        /// The vehicle has moved: the trailer's axle rolls after the ball without going sideways, which gives the new angle
+        /// between the two. Backwards the vehicle stops where the trailer would be folded into it or its tail pushed into a wall.
+        /// </summary>
+        void PullTrailer(double x0, double z0, double yaw0)
+        {
+            SimTuning t = Tuning;
+            double l = t.TowLength, hx = Math.Sin(yaw), hz = Math.Cos(yaw), hx0 = Math.Sin(yaw0), hz0 = Math.Cos(yaw0);
+            double dx = lx - x0 + t.TowBall * (hx - hx0), dz = lz - z0 + t.TowBall * (hz - hz0);
+            double at0 = yaw0 - fold, tx = Math.Sin(at0), tz = Math.Cos(at0);
+            double along = dx * tx + dz * tz, left = dx * tz - dz * tx;
+            double at = at0 + Math.Atan2(left, l + Math.Max(along, -0.5 * l));
+            double next = BikeState.WrapPi(yaw - at);
+            foldingUp = Math.Abs(next) > Math.Abs(fold);
+            if (along < 0 && vx * hx + vz * hz < 0)
+            {
+                bool jammed = Math.Abs(next) > Jackknife && foldingUp;
+                if (jammed || TailHits(x0, z0, yaw0, at0, lx, lz, yaw, at))
+                {
+                    float v = (float)Math.Sqrt(vx * vx + vz * vz);
+                    if (!jammed && v > 0.8f && v > Events.WallImpact) Events.WallImpact = v;
+                    lx = x0; lz = z0; yaw = yaw0;
+                    vx = vz = vs = vw = 0; yawRate = 0;
+                    foldAim = fold;
+                    rawValid = false;
+                    return;
+                }
+            }
+            fold = Math.Max(-MaxFold, Math.Min(MaxFold, next));
+        }
+
+        /// <summary>Does the back of the trailer move into a wall (or on into the next block of one)?</summary>
+        bool TailHits(double x0, double z0, double yaw0, double at0, double x1, double z1, double yaw1, double at1)
+        {
+            SimTuning t = Tuning;
+            int n = t.TowHalfWidth > 1 ? 4 : 2;
+            double ax = x1 + Math.Sin(yaw1) * t.TowBall - Math.Sin(at1) * t.TowLength, az = z1 + Math.Cos(yaw1) * t.TowBall - Math.Cos(at1) * t.TowLength;
+            ColumnInfo axle = Surface.Column(ax, az, y + 0.5);
+            if (!axle.Loaded || !axle.HasFloor) return false;
+            for (int i = 0; i <= n; i++)
+            {
+                double side = 0.95 * t.TowHalfWidth * (2.0 * i / n - 1);
+                Tail(x1, z1, yaw1, at1, side, 0, out double px, out double pz);
+                Tail(x0, z0, yaw0, at0, side, 0, out double qx, out double qz);
+                if (Math.Floor(px) == Math.Floor(qx) && Math.Floor(pz) == Math.Floor(qz)) continue;
+                // a wall is what is more than a step higher than the ground a block nearer to the axle (a slope is not)
+                Tail(x1, z1, yaw1, at1, side, 1, out double ix, out double iz);
+                ColumnInfo near = Surface.Column(ix, iz, axle.FloorY + 0.5);
+                double ground = near.Loaded && near.HasFloor ? near.FloorY : axle.FloorY;
+                ColumnInfo c = Surface.Column(px, pz, ground + 0.5);
+                if (c.Loaded && (c.Wall || c.HasFloor && c.FloorY > ground + 1.4)) return true;
+            }
+            return false;
+        }
+
+        void Tail(double x, double z, double heading, double at, double side, double nearer, out double px, out double pz)
+        {
+            double tx = Math.Sin(at), tz = Math.Cos(at), back = Tuning.TowLength + Tuning.TowTail - nearer;
+            px = x + Math.Sin(heading) * Tuning.TowBall - tx * back + tz * side;
+            pz = z + Math.Cos(heading) * Tuning.TowBall - tz * back - tx * side;
         }
 
         // ================================================================== horizontal: air
@@ -1559,6 +1677,7 @@ namespace DirtBike.Sim
             s.Airborne = !groundMode;
             s.UnloadedAhead = unloadedAhead;
             s.AtRest = atRest;
+            s.Fold = t.TowLength > 0 ? (float)fold : float.NaN;
             Cur = s;
         }
     }

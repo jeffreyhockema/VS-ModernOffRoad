@@ -50,6 +50,8 @@ namespace DirtBike
         /// Skimming = planing across deep water; InDeepWater = submerged beyond fording depth; EngineLoad 0..1.</summary>
         public bool Skimming, InDeepWater;
         public float EngineLoad, WaterDepth;
+        /// <summary>Angle to the trailer on the ball (BikeState.Fold); NaN = none, or not known here.</summary>
+        public float Fold = float.NaN;
         public SurfaceKind Kind;
         /// <summary>False until the pose was computed once.</summary>
         public bool Valid;
@@ -72,7 +74,7 @@ namespace DirtBike
             Speed = s.Speed; Steer = s.Steer; Throttle = s.Throttle; RearSlip = s.RearSlip; VelY = s.VelY;
             Airborne = s.Airborne; OnWater = s.OnWater; Boosting = s.Boosting; AtRest = s.AtRest;
             Skimming = s.Skimming; InDeepWater = s.InDeepWater; EngineLoad = s.EngineLoad; WaterDepth = s.WaterDepth;
-            Kind = s.Surface.Kind;
+            Kind = s.Surface.Kind; Fold = s.Fold;
             CompFront = s.CompFront; CompRear = s.CompRear;
             // static sag of the sim's suspension (BikeSim.Sag = g / (2 pi f)^2), so a bike at rest reads 0
             double w = 2 * Math.PI * Math.Max(0.1, t.SuspensionFrequency);
@@ -102,7 +104,7 @@ namespace DirtBike
             CompFront = CompRear = Load = 0;
             Skimming = InDeepWater = false; EngineLoad = WaterDepth = 0;
             Airborne = airborne; UnloadFront = UnloadRear = airborne ? 1 : 0;
-            CrossSlope = 0; Braking = false;
+            CrossSlope = 0; Braking = false; Fold = float.NaN;
             // the landing dip moves the body; only a model with rigid wheels has to take the wheels along
             double lf = y + armF * sinP, lr = y + armR * sinP;
             SetWheels(TravelFront > 0 ? lf : lf + dip, TravelRear > 0 ? lr : lr + dip, lf + dip, lr + dip, armF, armR);
@@ -200,7 +202,7 @@ namespace DirtBike
             CompFront = o.CompFront; CompRear = o.CompRear; Load = o.Load;
             Airborne = o.Airborne; OnWater = o.OnWater; Boosting = o.Boosting; AtRest = o.AtRest;
             Skimming = o.Skimming; InDeepWater = o.InDeepWater; EngineLoad = o.EngineLoad; WaterDepth = o.WaterDepth;
-            Kind = o.Kind; Valid = o.Valid;
+            Kind = o.Kind; Valid = o.Valid; Fold = o.Fold;
             Array.Copy(o.Body.Values, Body.Values, 16);
             Array.Copy(o.SeatFrame.Values, SeatFrame.Values, 16);
         }

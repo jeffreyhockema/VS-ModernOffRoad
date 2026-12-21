@@ -134,7 +134,8 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 
 **Trailers**
 - The **utility trailer** (16 slots) fits every vehicle with a tow ball: sport ATV, golf cart, dune buggy, snowmobile, both UTVs and the pickup. The **tool trailer** and the **sleeper trailer** fit them too. The **cargo trailer** (40 slots) is too heavy for anything but the two UTVs and the pickup, and only the pickup pulls the **travel trailer**. The bikes cannot tow.
-- A trailer follows the tow ball over the ground on its own wheels, folds in corners and straightens out again. Reversing is easy on purpose: it lines up behind the vehicle instead of jackknifing.
+- A trailer follows the tow ball over the ground on its own wheels, folds in corners and straightens out again.
+- Backing up works as with a real trailer: it swings to the other side than the one you steer to. Tap A or D to start the swing, let go and the driver holds the angle, press the other key to bring it back. Keep the key pressed and it folds up until the two would touch; pull forward to straighten out. With hands off, a straight trailer goes straight back. The tail stops at walls.
 - Towing costs some top speed (8 % with the utility trailer, 10 % with the tool trailer and the sleeper, 15 % with the cargo trailer, 22 % with the travel trailer), power on climbs and jump height. The chase camera moves back a little so you can see it.
 - One trailer per vehicle. It stays hitched when you get off, and through chunk unloads and restarts. Picking up the vehicle unhitches it.
 - An unhitched trailer rests on its stand and stays where you leave it.
@@ -314,7 +315,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/morvehicles_0.700.0-pre.3.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/morvehicles_0.700.0-pre.4.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -411,6 +412,9 @@ Current status: 81 of the 83 checks pass. The two failures are the steep hillsid
 
 ## Changelog
 
+- **0.700.0-pre.4**: backing up with a trailer.
+  - A trailer now rolls on its wheels in reverse as well, instead of sliding into line behind the vehicle. It swings the opposite way to your steering, folds up if you overdo it, and has to be steered back or pulled straight. The driver does the fine counter-steering, so A and D are enough: tap to start a turn, let go to hold it, tap the other way to undo it.
+  - Reversing with a trailer is slower, most of all with a short one, and the back of the trailer stops at walls instead of going through them.
 - **0.700.0-pre.3**: the travel trailer on Real World's roads.
   - Fixed: set up on the half slabs of a **Real World** map, the travel trailer came apart. Its doorway, step and drawbar sank by half a block, which left a hole above the door and a gap under the floor, and the road under it rose to full blocks. It now stays in one piece and leaves the road as it was.
 - **0.700.0-pre.2**: four wheels drive like four wheels, and trailers are easier to handle.
