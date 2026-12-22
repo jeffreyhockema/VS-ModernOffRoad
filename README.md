@@ -326,6 +326,9 @@ Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `
 
 ```
 python tools/build_vehicles.py [names]   # models, animations and baked textures of all vehicles and trailers (tools/vehicles, tools/vkit)
+python tools/vehicles/travelfurniture.py  # the travel trailer's furniture blocks (shapes/block/travel, textures/block/travel; not part of build_vehicles)
+python tools/gen_fx_textures.py           # the tyre track texture
+python tools/gen_electric.py              # the golf cart's electric drive sounds (synthesised, no Engine Simulator)
 bash tools/esim/setup.sh       # builds esrender (Engine Simulator, windowless) once; needs git and Visual Studio C++ tools with CMake
 python tools/sample_engine.py --fetch     # the CC0 quad recordings the tone match uses -> tools/recordings/
 python tools/esim_engine.py --build atv   # engine loops, starts, stop and pops (build atv first, then the others)
@@ -334,13 +337,24 @@ python tools/gen_sounds.py --preview ride.csv ride.ogg # mix a ride from SimHarn
 python tools/gen_sounds.py --analyze   # per loop: level, crest, band energy, 80 Hz high-pass loss, 50 ms level spread, cycle correlation
 python tools/gen_sounds.py --measure rec.wav [--rpm 6000 --stroke 4]   # the same numbers for any recording, e.g. a real engine
 python tools/moddb/build_description.py   # the ModDB description (docs/moddb-description.html) and its preview
+python tools/make_keyart.py               # modicon.png and the ModDB logos, rendered offline from the models
+python tools/moddb/portraits.py [names]   # the ModDB vehicle portraits (offline renders); tools/moddb/travelinterior.py the camper interior
+python tools/item_preview.py slots --out slots.png   # how the vehicles look as items (slot, ground, hand), from the itemtype json
+python tools/rack_preview.py --out rack.png          # the tool trailer with Modern Power Tools' items in its places
 ```
+
+In-game screenshots come from `tools/shots/` (`session.py` starts a test server and an off-screen client with the helper
+mod in `tools/shots/shotbot`; `new_vehicles.py` and `stage.py` stage the pictures). It needs the client rig of the sibling
+repository `../VS Backrooms`. `tools/rack_preview.py` reads Modern Power Tools from `../VS OPE` (`--ope` overrides). The
+renderers find the game in `G:\Games\Vintagestory` or `VINTAGE_STORY`, like the build.
 
 ## How it works (for tinkering)
 
 The ride model is plain C# with no game types, in `sim/DirtBike.Sim/` (`BikeSim.cs`, `Surface.cs`, `SimTuning.cs`,
 `Terrain.cs`). It is compiled into the mod (see `DirtBike.csproj`) and into the offline test harness. The game side
-is a thin layer around it. The longer design write-ups are in `docs/ride-physics-design.md` and `docs/v2.1-design.md`.
+is a thin layer around it. The design write-ups of Dirt Bike 2.0 and 2.1 (`docs/ride-physics-design.md`,
+`docs/v2.1-design.md`) explain where the ride model comes from; they are historical (written before the trailers, the
+wheel model and fuel), and this section is the current description.
 
 - **Ground.** `Surface` turns block columns into a smooth "dirt" height field (a staircase becomes a slope, walls and
   tall steps contribute nothing, drops are capped), then filters it along the travel line with a "big wheel" whose
@@ -402,7 +416,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status: 81 of the 83 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status (0.700.0-pre.6, `--quick`): 83 of the 86 checks pass. Two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The third, 4b, is new with the front-wheel steering of 0.700.0-pre.5: in the 4-minute boost run over hills a front wheel dips 0.611 blocks into a step face once, against a limit of 0.6. The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 

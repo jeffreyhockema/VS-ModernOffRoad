@@ -1,5 +1,9 @@
 # Dirt Bike 2.0 — ride physics design
 
+> **Historical.** Written for Dirt Bike 2.0, before the mod became Modern Vehicles: some names below no
+> longer exist, and trailers, the front-steered wheel model, fuel and the other vehicles came later. The README's "How it
+> works" section describes the current code.
+
 Goal: riding over Vintage Story's blocky terrain should feel like an MX game (MX Bikes / MX vs ATV, arcade
 side): jagged block hills behave like soft dirt mounds at the same angle, suspension soaks up what is left,
 surfaces differ in traction and sink, hills cost speed and can be too steep or too slippery, and nothing ever
