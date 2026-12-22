@@ -6,11 +6,14 @@
 Names: clunker pickup tooltrailer sleepertrailer garage convoy. Pictures are <root>/run/bot/<number>-<name>.png (3840x2160);
 look at each one before using it (other sessions' screenshots can land in the same folder). Site A: the mesa with the
 waterfall, morning sun behind the camera (see the vs-screenshot-automation notes)."""
+import math
 import sys
-from stage import Cam, CLEAR, ride, race, send
+from stage import Cam, CLEAR, WHO, ride, race, send
 
 SETUP = ["cmd /gamemode creative", "wait 500", "cmd /worldconfig creatureHostility off", "cmd /weather setprecip -1",
-         "cmd /weather set clearsky", "cmd /time setmonth jul", "cmd /time set 7:30", "cmd /time stop", "fov 45"]
+         "cmd /weather set clearsky", "cmd /time setmonth jul", "cmd /time add 24", "cmd /time set 7:30", "fov 45"]
+# Not /time stop: with the calendar stopped the client spawns no particles at all (no dust, no exhaust, no torch flames).
+# Instead every shot sets the clock again.
 A = Cam(512041.5, 114, 511798.5, 240, -4)          # site A, looking at the mesa
 PLAYER = "eXception386"                              # the rig's player, who hands the tools to the rack
 O = "outdoorpower:"
@@ -19,7 +22,7 @@ RACK = [O + "chainsaw-orange", O + "polesaw-red", O + "trimmer-yellow", O + "bru
 
 
 def home(c):
-    return c.go() + ["wait 2500", "cmd /shot mow 40", "wait 600"] + CLEAR
+    return c.go() + ["cmd /time set 7:30", "cmd /weather seti clearsky", "cmd /weather setprecip -1", "wait 2500", "cmd /shot mow 40", "wait 600"] + CLEAR
 
 
 def near(c, f, r):
@@ -36,56 +39,87 @@ def rack(code):
     return out
 
 
+def takes(code, f, r, face, d, who, name, mss, keys="f"):
+    """The same run several times, the picture after each of the times in mss (the timing jitters by ~100 ms): pick one."""
+    for k, ms in enumerate(mss):
+        send(home(A))
+        race(A, [(code, f, r, face, d, who)], ms, f"{name}-{'abcdefgh'[k]}", keys)
+
+
 def clunker():
-    c = home(A)
-    send(c)
-    race(A, [("clunker-orange", 9, -1.5, 155, 14, "c")], 1900, "33-clunker")
+    """Crossing towards the camera, its dark smoke and the dirt behind it."""
+    takes("clunker-orange", 7, 0, 120, 8, "c", "33-clunker", (750, 850, 950))
 
 
 def pickup():
-    send(home(A))
-    race(A, [("pickup-red", 11, 1, 200, 16, "a")], 2200, "34-pickup")
+    takes("pickup-red", 9, 0, 125, 10, "a", "34-pickup", (800, 900, 1000))
+
+
+def behind(f, r, face, d):
+    """The point d blocks behind a vehicle at (f, r) facing face (stage.Cam.place angles)."""
+    a = math.radians(180 - face)
+    return f + math.cos(a) * d, r - math.sin(a) * d
+
+
+def towing(code, trailer, f, r, face, back, who=None):
+    """A vehicle at (f, r) with its trailer placed back blocks behind it and hitched."""
+    tf, tr = behind(f, r, face, back)
+    out = [A.place(trailer, tf, tr, face), "wait 600", A.place(code, f, r, face), "wait 900", "cmd /shot hitch 25", "wait 600"]
+    return out + (["cmd /shot rider 25 " + WHO[who], "wait 400"] if who else [])
 
 
 def tooltrailer():
     """The golf cart as a groundskeeper's cart, its tool trailer full."""
-    send(home(A) + [A.place("golfcart-green", 8, 1.5, 120), "wait 600", A.place("tooltrailer-green", 10.6, 3.0, 120), "wait 900",
-                    "cmd /shot hitch 20", "wait 600", "cmd /shot rider 20 " + "skin14 short-trimmed harvestgold herder"]
-         + near(A, 8.6, 3.0) + rack("tooltrailer") + A.go() + ["wait 900", "mega 35-tooltrailer"] + CLEAR)
+    send(home(A) + towing("golfcart-green", "tooltrailer-green", 7.5, 0.5, 115, 3.2, "b")
+         + near(A, 7.5, -2.5) + rack("tooltrailer") + A.go() + ["wait 900", "mega 35-tooltrailer"] + CLEAR)
 
 
 def sleepertrailer():
     """A sport ATV pulling the teardrop past the camera."""
-    send(home(A) + [A.place("sleepertrailer-blue", 14, -8.5, 95), "wait 600", A.place("atv-blue", 14, -6.5, 95), "wait 900",
-                    "cmd /shot hitch 20", "wait 600", "cmd /shot rider 30 skin6 messy eerieblack rider+Face=game:clothes-face-snow-goggles",
-                    "wait 1200", "cmd /shot drive 40 2600 f", "wait 2400", "mega 36-sleepertrailer"] + CLEAR)
+    for k, ms in enumerate((800, 900, 1000)):
+        sf, sr = behind(8, -2, 115, 9)
+        send(home(A) + towing("atv-blue", "sleepertrailer-blue", sf, sr, 115, 2.6, "c")
+             + ["wait 1200", "cmd /shot drive 40 2500 f", f"wait {ms}", f"mega 36-sleepertrailer-{'abc'[k]}"] + CLEAR)
 
 
-GARAGE = ["clunker-orange", "dirtbike-red", "enduro-blue", "atv-yellow", "snowmobile-black", "buggy-orange", "golfcart-green",
-          "utv-blue", "farmutv-green", "pickup-red"]
+GARAGE = [  # (code, f, r, face): the four-wheelers in a back row, the bikes, the ATV and the snowmobile in front
+    ("farmutv-green", 15, -9, 150), ("utv-blue", 15.5, -4.5, 150), ("pickup-red", 16, 0.5, 150), ("buggy-orange", 16, 5.5, 150),
+    ("golfcart-yellow", 16, 10, 150), ("atv-yellow", 10, -6.5, 155), ("enduro-blue", 10, -3, 155), ("clunker-orange", 10, 0, 155),
+    ("dirtbike-red", 10, 3, 155), ("snowmobile-black", 10, 6.5, 155)]
+# the bush in front of the mesa (f 16, r 2 from site A), relative to the player at site A: taken out for the group shots
+BUSH = "cmd /shot set game:air -19 0 2 -11 5 11"
 
 
 def garage():
-    """All ten in an echelon going away to the right, everyone turned a little towards the camera."""
-    lines = home(A)
-    for i, code in enumerate(GARAGE):
-        lines += [A.place(code, 6 + 2.3 * i, -6 + 1.9 * i, 145), "wait 400"]
-    send(lines + ["tpr 0 1.5 0", "look 240 -9", "wait 1500", "mega 37-garage"] + CLEAR)
+    """All ten, in two rows."""
+    lines = home(A) + [BUSH, "wait 300"]
+    for code, f, r, face in GARAGE:
+        lines += [A.place(code, f, r, face), "wait 400"]
+    send(lines + Cam(A.x, A.y + 1.5, A.z, A.h, -6).go() + ["wait 1500", "mega 37-garage"] + CLEAR)
 
 
-def convoy():
+def lane(p, face, back, side):
+    """From (f, r): back blocks behind along the heading face and side blocks to the left of it (seen from behind)."""
+    a = math.radians(180 - face)
+    return p[0] + math.cos(a) * back - math.sin(a) * side, p[1] - math.sin(a) * back - math.cos(a) * side
+
+
+def convoy(mss=(500, 800)):
     """The working vehicles on the road together: pickup with the travel trailer, utility UTV with the cargo trailer,
     golf cart with the tool trailer, and the clunker and the dirt bike alongside."""
-    send(home(A))
-    lines = []
-    for code, trailer, f, r, back in (("pickup-blue", "traveltrailer-blue", 22, 0, 6.2), ("farmutv-green", "cargotrailer-green", 13, -3.5, 3.9),
-                                      ("golfcart-yellow", "tooltrailer-yellow", 30, -4, 3.3)):
-        lines += [A.place(trailer, f + back, r, 180), "wait 500", A.place(code, f, r, 180), "wait 700",
-                  "cmd /shot hitch 40", "wait 500"]
-    send(lines + ride(A, "clunker-orange", 8, 2.5, 180, "c") + ride(A, "dirtbike-red", 17, 3, 180, "e")
-         + ["cmd /shot rider 60 skin11 short liver merchant+Face=game:clothes-face-snow-goggles", "wait 500",
-            "cmd /shot rider 60 skin3 short liver arctic", "wait 500", "cmd /shot rider 60 skin14 short-trimmed harvestgold herder",
-            "wait 1500", "cmd /shot drive 80 2500 f", "wait 1800", "mega 38-convoy"] + CLEAR)
+    face, lead = 140, (14, 0.5)
+    for k, ms in enumerate(mss):
+        lines = home(A) + [BUSH, "wait 300"]
+        for code, trailer, back, side, hitch in (("pickup-blue", "traveltrailer-blue", 0, 0, 6.2),
+                                                 ("farmutv-green", "cargotrailer-green", 6, 4, 3.9),
+                                                 ("golfcart-yellow", "tooltrailer-yellow", 14, 0.5, 3.3)):
+            f, r = lane(lead, face, back, side)
+            lines += towing(code, trailer, f, r, face, hitch)
+        for code, back, side, who in (("clunker-orange", 2, -3, "c"), ("dirtbike-red", 9, -3.5, "e")):
+            f, r = lane(lead, face, back, side)
+            lines += ride(A, code, f, r, face, who)
+        send(lines + ["cmd /shot rider 60 " + WHO["a"], "wait 1500", "cmd /shot drive 80 2500 f", f"wait {ms}",
+                      f"mega 38-convoy-{'abc'[k]}"] + CLEAR)
 
 
 SHOTS = dict(clunker=clunker, pickup=pickup, tooltrailer=tooltrailer, sleepertrailer=sleepertrailer, garage=garage, convoy=convoy)

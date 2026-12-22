@@ -162,6 +162,10 @@ def build(img_base, links):
              "Two seats, a roof and a cargo basket. Electric, quiet and unhurried at 11 blocks/s."),
         card("27-pickup.jpg", "Pickup", "Pickup",
              "A modern crew cab with a five-litre V8, four doors, five seats and a 32-slot bed. It tows everything, and it is the only one that pulls the travel trailer: 27 blocks/s, 40 on boost.", cols=1),
+        card("33-clunker.jpg", "The clunker on the move, trailing dark smoke", "Clunker on the move",
+             "It leaves a trail of oily smoke wherever it goes.", cols=2),
+        card("34-pickup.jpg", "The pickup on the move", "Pickup on the move",
+             "Big tyres, a light bar and a winch.", cols=2),
     ]) + "\n</div>"))
 
     out.append(section("Bring your home", '<div style="padding: 16px 20px 0;">\n<p style="margin: 0;">Behind the pickup, the travel trailer is a trailer. '
@@ -179,8 +183,10 @@ def build(img_base, links):
                        'by itself; U lets it go again. It rolls behind you on its own wheels, over steps and through corners, and has to be steered when you back up. '
                        'It stays hitched through restarts, and it works like a chest wherever you park it.</p>\n</div>\n'
                        f'<div style="{GRID}">\n' + "\n".join([
-        card("21-towing.jpg", "A utility UTV with the cargo trailer", "On the road",
+        card("38-convoy.jpg", "The pickup with the travel trailer and the utility UTV with the cargo trailer", "Convoy",
              "A loaded trailer costs some speed and a lot of jump. The utility UTV minds it least.", cols=1),
+        card("21-towing.jpg", "A utility UTV with the cargo trailer", "On the road",
+             "Every trailer works like a chest wherever you park it.", cols=1),
         card("19-trailer.jpg", "Utility trailer", "Utility trailer",
              "16 slots. Fits the sport ATV, golf cart, dune buggy, snowmobile, both UTVs and the pickup.", cols=2),
         card("20-cargotrailer.jpg", "Cargo trailer", "Cargo trailer",
@@ -190,9 +196,15 @@ def build(img_base, links):
         card("25-sleepertrailer.jpg", "Sleeper trailer", "Sleeper trailer",
              "A teardrop camper for one, small enough for everything with a tow ball. 12 slots behind the rear hatch and a bed that keeps you dry and warm. "
              "Three more slots are on the bed: fill them on the road, and clear them before you sleep.", cols=2),
+        card("35-tooltrailer.jpg", "A golf cart with the tool trailer, power tools on its rack", "Groundskeeper",
+             "Right-click the tool trailer with a tool in hand and it goes to a free place on the rack.", cols=2),
+        card("36-sleepertrailer.jpg", "A sport ATV pulling the sleeper trailer", "Camping light",
+             "Even the sport ATV can pull the teardrop.", cols=2),
     ]) + "\n</div>"))
 
     out.append(section("Ride together", f'<div style="{GRID}">\n' + card(
+        "37-garage.jpg", "All ten vehicles parked in two rows", "The whole garage, in game",
+        "Ten vehicles in six colours each.", cols=1) + "\n" + card(
         "04-ride-together.jpg", "A dune buggy, a sport UTV, a dirt bike, an ATV and a snowmobile with their riders", "Bring your friends",
         "Works in multiplayer: you hear other players' engines, with Doppler as they pass. "
         "The dirt bike, the enduro and the snowmobile carry a passenger on the back; the buggy, the UTVs and the golf cart seat two side by side, and the pickup takes five.", cols=1) + "\n</div>"))
@@ -334,6 +346,12 @@ GALLERY = [  # the images for ModDB's own image gallery, in upload order, with t
     ("22-snow.jpg", "The snowmobile in its element"),
     ("23-sand.jpg", "The dune buggy on sand"),
     ("24-night.jpg", "Headlights at night"),
+    ("37-garage.jpg", "All ten vehicles"),
+    ("38-convoy.jpg", "On the road with two trailers"),
+    ("33-clunker.jpg", "The clunker on the move"),
+    ("34-pickup.jpg", "The pickup on the move"),
+    ("35-tooltrailer.jpg", "The golf cart with the tool trailer"),
+    ("36-sleepertrailer.jpg", "The sport ATV with the sleeper trailer"),
     ("10-lineup.jpg", "The whole garage (render)"),
     ("26-clunker.jpg", "The clunker (render)"),
     ("27-pickup.jpg", "The pickup (render)"),
