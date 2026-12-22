@@ -174,8 +174,8 @@ def build(img_base, links):
                        f'<div style="{GRID}">\n' + "\n".join([
         card("31-camp.jpg", "The pickup and the travel trailer on the road", "On the road",
              "Polished aluminium with a stripe in your colour. It needs mostly level ground, 5 blocks wide and 11 long, to be set up.", cols=1),
-        card("28-traveltrailer.jpg", "Travel trailer", "Travel trailer", "The only trailer that needs the pickup.", cols=2),
-        card("29-travelinterior.jpg", "The inside of the travel trailer", "Inside", "Warm wood and lamps. The stove cooks like a firepit and the beds sleep like wooden beds.", cols=2),
+        card("39-traveltrailer-camp.jpg", "The travel trailer set up next to the pickup", "Travel trailer", "The only trailer that needs the pickup.", cols=2),
+        card("40-traveltrailer-inside.jpg", "The kitchen and dinette inside the travel trailer", "Inside", "Warm wood and lamps. The stove cooks like a firepit and the beds sleep like wooden beds.", cols=2),
         card("32-night-camp.jpg", "The travel trailer set up at night, its windows lit", "Home for the night", "Set up, it stands on its own feet with the step out and a lamp by the door. It counts as a closed room, dry and warm.", cols=1),
     ]) + "\n</div>"))
 
@@ -355,8 +355,8 @@ GALLERY = [  # the images for ModDB's own image gallery, in upload order, with t
     ("10-lineup.jpg", "The whole garage (render)"),
     ("26-clunker.jpg", "The clunker (render)"),
     ("27-pickup.jpg", "The pickup (render)"),
-    ("28-traveltrailer.jpg", "The travel trailer (render)"),
-    ("29-travelinterior.jpg", "Inside the travel trailer (render)"),
+    ("39-traveltrailer-camp.jpg", "The travel trailer, set up for the night"),
+    ("40-traveltrailer-inside.jpg", "Inside the travel trailer"),
     ("30-tooltrailer.jpg", "The tool trailer (render)"),
     ("11-dirtbike.jpg", "The dirt bike (render)"),
     ("12-enduro.jpg", "The enduro (render)"),

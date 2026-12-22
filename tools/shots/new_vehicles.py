@@ -3,7 +3,7 @@
     python tools/shots/session.py --seed 421337 --playstyle surviveandbuild --option morvFuel=false --with <outdoorpower zip>
     python tools/shots/new_vehicles.py [names]      (once out.txt says READY; without names: all of them)
 
-Names: clunker pickup tooltrailer sleepertrailer garage convoy. Pictures are <root>/run/bot/<number>-<name>.png (3840x2160);
+Names: portraits rv clunker pickup tooltrailer sleepertrailer garage convoy. Pictures are <root>/run/bot/<number>-<name>.png (3840x2160);
 look at each one before using it (other sessions' screenshots can land in the same folder). Site A: the mesa with the
 waterfall, morning sun behind the camera (see the vs-screenshot-automation notes)."""
 import math
@@ -21,8 +21,14 @@ RACK = [O + "chainsaw-orange", O + "polesaw-red", O + "trimmer-yellow", O + "bru
         O + "cutoffsaw-orange", O + "grinder-yellow", "game:axe-felling-copper"]
 
 
+# /shot mow can leave loose stones drawn on the client that the server has removed; filling the layer and emptying it again
+# makes the client redraw it (a 49 x 49 area around the camera, one block above the ground)
+REDRAW = ["cmd /shot set game:glass-plain -24 0 -24 24 0 24", "wait 1500", "cmd /shot set game:air -24 0 -24 24 0 24", "wait 1500"]
+
+
 def home(c):
-    return c.go() + ["cmd /time set 7:30", "cmd /weather seti clearsky", "cmd /weather setprecip -1", "wait 2500", "cmd /shot mow 40", "wait 600"] + CLEAR
+    return c.go() + ["cmd /time set 7:30", "cmd /weather seti clearsky", "cmd /weather setprecip -1", "wait 2500", "cmd /shot mow 40",
+                     "wait 600"] + REDRAW + CLEAR
 
 
 def near(c, f, r):
@@ -122,7 +128,40 @@ def convoy(mss=(500, 800)):
                       f"mega 38-convoy-{'abc'[k]}"] + CLEAR)
 
 
-SHOTS = dict(clunker=clunker, pickup=pickup, tooltrailer=tooltrailer, sleepertrailer=sleepertrailer, garage=garage, convoy=convoy)
+def portraits(names=("dirtbike", "enduro", "atv")):
+    """01-03: one rider, still, three-quarter front, in the morning light of the other pictures. The clock is stopped so
+    all three get the same light (no particles then, which a still picture does not need; old ones freeze in place, so
+    the clock runs a few seconds first)."""
+    look = dict(dirtbike=("dirtbike-red", "b", "01-dirtbike", 4.4), enduro=("enduro-yellow", "d", "02-enduro", 4.7),
+                atv=("atv-blue", "c", "03-atv", 4.9))
+    send(home(A) + [BUSH, "wait 4000", "cmd /time set 7:30", "cmd /time stop", "wait 1500"])
+    for n in names:
+        code, who, name, f = look[n]
+        send(ride(A, code, f, 0.3, 228, who) + Cam(A.x, A.y, A.z, A.h, -6).go() + ["wait 1800", f"mega {name}"] + CLEAR)
+    send(["cmd /time resume"])
+
+
+def aim(c, at, to, pitch):
+    """Stands at (f, r) of c and looks at (f, r), both as seen from c."""
+    ax, az = c.at(*at)
+    tx, tz = c.at(*to)
+    h = math.degrees(math.atan2(tx - ax, -(tz - az))) % 360
+    return [f"tp {c.x + ax:.2f} {c.y} {c.z + az:.2f}", f"look {h:.0f} {pitch}"]
+
+
+def rv():
+    """The travel trailer set up (39) and inside it (40), with the pickup parked by its drawbar."""
+    tx, tz = A.at(12, 0)
+    gone = f"cmd /shot set game:air {tx - 8:.0f} 0 {tz - 8:.0f} {tx + 8:.0f} 6 {tz + 8:.0f}"   # a camp of an earlier run
+    lines = home(A) + [BUSH, gone, "wait 1000", A.place("traveltrailer-blue", 12, 0, 90), "wait 1500"] + near(A, 9, 0) \
+        + ["mount traveltrailer 3", "wait 2500", A.place("pickup-blue", 12.3, 8.2, 90), "wait 800"]
+    lines += aim(A, (2, 0), (12, 1.5), -3) + ["wait 1800", "mega 39-traveltrailer-camp"]
+    ix, iz = A.at(12, 0)   # the middle of the trailer, by the stove
+    lines += [f"tp {ix + A.x:.2f} {A.y + 1} {iz + A.z:.2f}", "wait 1500", f"look {A.h + 90} -10", "wait 800", "mega 40-traveltrailer-inside"]
+    send(lines + A.go() + ["wait 500"] + CLEAR)
+
+
+SHOTS = dict(portraits=portraits, rv=rv, clunker=clunker, pickup=pickup, tooltrailer=tooltrailer, sleepertrailer=sleepertrailer, garage=garage, convoy=convoy)
 
 if __name__ == "__main__":
     send(SETUP)
