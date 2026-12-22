@@ -137,7 +137,9 @@ namespace DirtBike
 
         Entity Controller => mountableSupplier?.Controller;
 
-        public bool ControlledByLivePlayer => Controller is EntityPlayer p && p.Alive;
+        /// <summary>A driver who logged out stays in the seat (the game does not unmount on a disconnect) but is despawned:
+        /// then the server simulates the vehicle again, so it does not hang in the air where the connection dropped.</summary>
+        public bool ControlledByLivePlayer => Controller is EntityPlayer p && p.Alive && p.State != EnumEntityState.Despawned;
 
         /// <summary>True on the client of the player who is driving this bike (that client runs the physics).</summary>
         public bool LocallySimulated => capi != null && Controller != null && Controller == capi.World.Player?.Entity;
@@ -198,6 +200,7 @@ namespace DirtBike
             if (capi != null)
             {
                 if (LocallySimulated) ClientTick(dt);
+                else EasingOff = false;   // somebody else drives (or nobody): no sputter, no note from an earlier ride
                 return;
             }
             if (sapi != null)
@@ -384,6 +387,9 @@ namespace DirtBike
             sim.SetFold((entity as EntityDirtBike)?.FoldNow ?? 0);
             sim.SetVelocity(p.Motion.X * 60, p.Motion.Y * 60, p.Motion.Z * 60);
             sim.ClearEvents();
+            // the land-ahead cap of an earlier ride (stopped at the end of the loaded land) must not hold this one back
+            sim.RoadCap = float.PositiveInfinity;
+            EasingOff = false;
             pendingEvents = default;
             sleepAccum = 0;
             simValid = true;
@@ -474,7 +480,6 @@ namespace DirtBike
         void ApplyObstacles(float dt)
         {
             DirtBikeConfig cfg = Config;
-            sim.InFoliage = false;
             BikeState c = sim.Cur;
             float foliage = tuning.FoliageDrag; // the clamped value (ApplyTo), same as the sim sees
             bool active = cfg.RideThroughLeaves && foliage > 1e-3f && (capi != null || Math.Abs(c.Speed) > 0.5f);

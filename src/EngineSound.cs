@@ -17,6 +17,7 @@ namespace DirtBike
     {
         const float SpeedOfSound = 343f;  // blocks are metres
         const float MasterGain = 1.5f;    // the layers are mastered with headroom; EngineVolume 0.55 is the old level
+        const float DisposeAfter = 4f;    // seconds of silence after which a layer's sound is let go
 
         /// <summary>Moments of the engine that also show (VehicleEffects): the pops of a closed throttle, gear changes.</summary>
         public enum EngineCue { Shift, Pop }
@@ -151,6 +152,15 @@ namespace DirtBike
                     {
                         layers[i].SetVolume(0f);
                         if (silentFor[i] > 0.4f) layers[i].Stop();
+                    }
+                    // A stopped sound still counts against the game's 250 active sounds until it is disposed (past that
+                    // the game skips every one-shot). Let go of a layer that stayed silent; reloading it is cheap, the
+                    // audio data stays cached.
+                    if (silentFor[i] > DisposeAfter && layers[i] != null)
+                    {
+                        layers[i].Stop();
+                        layers[i].Dispose();
+                        layers[i] = null;
                     }
                     continue;
                 }

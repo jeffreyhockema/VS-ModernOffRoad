@@ -24,7 +24,7 @@ namespace DirtBike
     ///     tread: { front: 1.5, rear: 3.8 },    // half width of the tyre tracks, model pixels (default: from the wheel radius)
     ///     crawler: { pitch: 2 },               // driven track: lug distance in model pixels (the "track" animation), see VehicleProfile.CrawlerPitch
     ///     tow: { x: 36, y: 6, class: 2 },      // tow ball in model pixels and the largest trailer class it takes, see TowSpec
-    ///     trailer: { class, length, speed, power, jump, halfWidth, tail, height },  // this is a trailer, see TrailerSpec
+    ///     trailer: { class, length, couplerHeight, speed, power, jump, halfWidth, tail, height, parks },  // this is a trailer, see TrailerSpec
     ///     lights: { ... },                     // headlights, see LightSpec
     ///     electric: true,                      // no exhaust (default: the engine block's electric flag)
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
@@ -259,7 +259,8 @@ namespace DirtBike
     public sealed class TowSpec
     {
         public float Fwd, Up;
-        /// <summary>1 = the light utility trailer, 2 = also the big cargo trailer.</summary>
+        /// <summary>The heaviest trailer class it takes: 1 = the light ones (utility, tool, sleeper), 2 = also the cargo trailer,
+        /// 3 = also the travel trailer (the pickup).</summary>
         public int Class;
 
         public static TowSpec Read(JsonObject c)
@@ -290,11 +291,14 @@ namespace DirtBike
             s.Class = c["class"].AsInt(s.Class);
             s.Length = Math.Max(0.5f, c["length"].AsFloat(s.Length));
             s.CouplerHeight = c["couplerHeight"].AsFloat(s.CouplerHeight);
-            s.Speed = c["speed"].AsFloat(s.Speed); s.Power = c["power"].AsFloat(s.Power); s.Jump = c["jump"].AsFloat(s.Jump);
+            // shares of what the vehicle keeps: 0 or less (or NaN) would stop it dead or turn the sim into NaN
+            s.Speed = Share(c["speed"].AsFloat(s.Speed)); s.Power = Share(c["power"].AsFloat(s.Power)); s.Jump = Share(c["jump"].AsFloat(s.Jump));
             s.Parks = c["parks"].AsBool(false);
             s.HalfWidth = c["halfWidth"].AsFloat(s.HalfWidth); s.Tail = c["tail"].AsFloat(s.Tail); s.Height = c["height"].AsFloat(s.Height);
             return s;
         }
+
+        static float Share(float v) => v >= 0.05f && v <= 1.5f ? v : v > 1.5f ? 1.5f : v >= 0 ? 0.05f : 1f;
     }
 
     /// <summary>The bed of a sleeper trailer. Boxes and points in model pixels as in <see cref="StorageSpec"/>.</summary>

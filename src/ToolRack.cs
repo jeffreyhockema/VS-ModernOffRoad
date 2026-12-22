@@ -190,8 +190,11 @@ namespace DirtBike
         {
             if (At(place) != null) return new WorldInteraction { ActionLangCode = "modernvehicles:interact-racktake", MouseButton = EnumMouseButton.Right };
             examples ??= new ItemStack[Spec.Places.Length][];
+            // an empty array, not null, for a place nothing fits (no Modern Power Tools): else every refresh of the
+            // interaction help scans all collectibles again
             examples[place] ??= Examples(Spec.Places[place]);
-            return new WorldInteraction { ActionLangCode = "modernvehicles:interact-rackput", MouseButton = EnumMouseButton.Right, Itemstacks = examples[place] };
+            ItemStack[] shown = examples[place].Length == 0 ? null : examples[place];
+            return new WorldInteraction { ActionLangCode = "modernvehicles:interact-rackput", MouseButton = EnumMouseButton.Right, Itemstacks = shown };
         }
 
         ItemStack[] Examples(RackSpec.Place p)
@@ -199,7 +202,7 @@ namespace DirtBike
             var found = new List<ItemStack>();
             foreach (CollectibleObject c in entity.World.Collectibles)
                 if (c.Code != null && !c.IsMissing && p.Fits.Any(f => WildcardUtil.Match(f.Code, c.Code)) && found.Count < 40) found.Add(new ItemStack(c));
-            return found.Count == 0 ? null : found.ToArray();
+            return found.ToArray();
         }
 
         /// <summary>Server: the trailer is destroyed.</summary>

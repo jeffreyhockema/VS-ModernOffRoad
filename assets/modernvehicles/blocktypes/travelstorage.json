@@ -2,7 +2,7 @@
 	// Cupboards of the travel trailer. In the shapes the front faces north; the side in the code is the way the player looks when placing it.
 	code: "travelstorage",
 	entityClass: "GenericContainer",
-	behaviors: [ { name: "Lockable" }, { name: "Container" }, { name: "HorizontalOrientable" } ],
+	behaviors: [ { name: "Lockable" }, { name: "Container" }, { name: "HorizontalOrientable", properties: { dropBlockFace: "south" } } ],
 	variantgroups: [
 		{ code: "piece", states: ["counter", "drawers", "icebox", "cupboard", "pantry"] },
 		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }

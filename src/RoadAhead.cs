@@ -420,6 +420,7 @@ namespace DirtBike
                 try { harmony?.UnpatchAll(ServerId); } catch { }
                 harmony = null;
                 if (server == this) server = null;
+                sortedAt = 0;   // a sort that failed in this world must not switch sorting off for the next one
             }
             RoadLeft = double.PositiveInfinity;
             base.Dispose();

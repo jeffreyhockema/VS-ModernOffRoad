@@ -13,7 +13,7 @@ namespace DirtBike
     }
 
     /// <summary>
-    /// Geometry of the see-through cut (pure, checked offline). The cut is a truncated cone around the line from
+    /// Geometry of the see-through cut (pure, no engine types). The cut is a truncated cone around the line from
     /// the camera eye to the bike's centre: <see cref="NearRadius"/> wide at the eye (so a leaf block the camera
     /// sits in is cut too), growing to the configured radius at the bike, and ending <see cref="EndGap"/> blocks
     /// in front of the bike centre (measured along the view line), so the bike's own block, the ground it stands on
@@ -41,23 +41,6 @@ namespace DirtBike
         /// (wheels at 0, seat top 1.01, rider's head about 2.0).</summary>
         public const double SubjectHeight = 1.0;
 
-        /// <summary>
-        /// Eye position of a rigid view matrix (column-major, OpenGL / Mat4d layout: V = [R | -R e]):
-        /// e = -R^T t. Only valid for a plain lookAt matrix: the engine post-multiplies its roll rotation without
-        /// touching the translation, so with a non-zero roll this is the eye rotated about the X axis. The runtime
-        /// uses Camera.CameraEyePos instead; this is kept for the offline checks.
-        /// </summary>
-        public static bool EyeFromView(double[] m, out double x, out double y, out double z)
-        {
-            x = y = z = 0;
-            if (m == null || m.Length < 16) return false;
-            double t0 = m[12], t1 = m[13], t2 = m[14];
-            x = -(m[0] * t0 + m[1] * t1 + m[2] * t2);
-            y = -(m[4] * t0 + m[5] * t1 + m[6] * t2);
-            z = -(m[8] * t0 + m[9] * t1 + m[10] * t2);
-            return !(double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z) || double.IsInfinity(x) || double.IsInfinity(y) || double.IsInfinity(z));
-        }
-
         /// <summary>The cut from eye (ex, ey, ez) towards the subject (sx, sy, sz) = the bike centre at
         /// <see cref="SubjectHeight"/> above its wheel-bottom line; radius at the subject, strength 0..1.</summary>
         public static CutawayShape Build(double ex, double ey, double ez, double sx, double sy, double sz, double radius, double strength)
@@ -77,49 +60,6 @@ namespace DirtBike
             s.Dw = (float)(GroundKeepRadius * GroundKeepRadius);
             s.Valid = st > 0;
             return s;
-        }
-
-        /// <summary>How much of the fragment at p is kept: 1 = drawn as vanilla, 0 = fully inside the cut
-        /// (the dither then removes it everywhere). In between = the dithered edge.</summary>
-        public static double Keep(in CutawayShape s, double px, double py, double pz)
-        {
-            float dx = (float)px - s.Ax, dy = (float)py - s.Ay, dz = (float)pz - s.Az;
-            float t = dx * s.Bx + dy * s.By + dz * s.Bz;
-            if (t <= 0f || t >= s.Bw) return 1;
-            float r = s.Cx + s.Cy * t;
-            float q = Math.Max(dx * dx + dy * dy + dz * dz - t * t, 0f);
-            if (q >= r * r) return 1;
-            float gx = (float)px - s.Dx, gz = (float)pz - s.Dz;
-            if ((float)py < s.Dy && gx * gx + gz * gz < s.Dw) return 1;
-            float rim = SmoothStep(1f - s.Cw, 1f, (float)Math.Sqrt(q) / r);
-            float cap = 1f - Clamp01((s.Bw - t) * s.Cz);
-            return 1f - (1f - Math.Max(rim, cap)) * s.Aw;
-        }
-
-        /// <summary>The shader's decision for one fragment (mirrors the GLSL, including the 4x4 Bayer dither).</summary>
-        public static bool Discard(in CutawayShape s, double px, double py, double pz, int fragX, int fragY)
-        {
-            if (!(s.Aw > 0f)) return false;
-            double keep = Keep(s, px, py, pz);
-            if (keep >= 1) return false;
-            return keep < Threshold(fragX, fragY);
-        }
-
-        /// <summary>4x4 Bayer threshold, (index + 0.5) / 16.</summary>
-        public static double Threshold(int fragX, int fragY)
-        {
-            int bx = fragX & 3, by = fragY & 3;
-            int a = bx ^ by;
-            int m = ((a & 1) << 3) | ((by & 1) << 2) | (a & 2) | ((by & 2) >> 1);
-            return (m + 0.5) / 16.0;
-        }
-
-        static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
-
-        static float SmoothStep(float e0, float e1, float x)
-        {
-            float t = Clamp01((x - e0) / (e1 - e0));
-            return t * t * (3f - 2f * t);
         }
     }
 }

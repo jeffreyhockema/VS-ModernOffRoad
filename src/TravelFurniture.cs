@@ -22,7 +22,7 @@ namespace DirtBike
         /// <summary>It is closed: nobody burns their feet on it.</summary>
         public override void OnEntityInside(IWorldAccessor world, Entity entity, BlockPos pos) { }
 
-        public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos) => new ItemStack(world.GetBlock(CodeWithVariants(new[] { "side", "burnstate" }, new[] { "north", "cold" })) ?? this);
+        public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos) => new ItemStack(world.GetBlock(CodeWithVariants(new[] { "side", "burnstate" }, new[] { "south", "cold" })) ?? this);
         public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1f) => new[] { OnPickBlock(world, pos) };
     }
 

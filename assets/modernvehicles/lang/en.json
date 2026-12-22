@@ -223,6 +223,7 @@
 	"block-travellamp-*": "Camper Lamp",
 	"block-travelstove-*": "Camper Stove",
 	"block-travelbed-*": "Camper Bed",
+	"block-travelshell-*": "Travel Trailer",
 	"block-travelstove-title": "Camper Stove",
 	"blockdesc-travelstove-*": "Burns whatever a firepit burns and cooks whatever a firepit cooks, and nobody trips over it. Works in any house, not only in the travel trailer.",
 	"blockdesc-travelstorage-icebox-*": "Food keeps two and a half times as long in here (12 slots).",

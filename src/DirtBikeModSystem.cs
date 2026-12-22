@@ -381,6 +381,7 @@ namespace DirtBike
             hitchHint = null;
             SurfaceMaterials.Reset();
             ObstacleClassifier.Reset();
+            VehicleProfile.ClearCache();   // the next world (or server) may patch attributes.vehicle differently
             SleeperPatches.Remove(capi != null ? EnumAppSide.Client : EnumAppSide.Server);
             sapiRef = null;
             base.Dispose();

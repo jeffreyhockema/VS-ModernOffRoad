@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -98,6 +99,7 @@ namespace DirtBike
         /// <summary>A block without contents that is no higher than half: its height; null = something else.</summary>
         static float? Slab(IBlockAccessor ba, BlockPos p)
         {
+            if (ba.GetBlock(p, BlockLayersAccess.Fluid).IsLiquid()) return null;   // the shell piece would stand in the water
             Block b = ba.GetBlock(p);
             if (b.Id == 0 || b.Replaceable >= 6000 || b.EntityClass != null || b is BlockTravelShell) return null;
             Cuboidf[] boxes = b.GetCollisionBoxes(ba, p);
@@ -141,15 +143,17 @@ namespace DirtBike
                 if (!Free(ba, site.Cell(i, j, k))) { why = "modernvehicles:park-noroom"; return false; }
 
             if (Occupied(world, site, self, true)) { why = "modernvehicles:park-occupied"; return false; }
-            if (player != null && !Allowed(world, site, player)) { why = "modernvehicles:park-claimed"; return false; }
+            if (player != null && !Allowed(world, def, site, player)) { why = "modernvehicles:park-claimed"; return false; }
             return true;
         }
 
-        static bool Allowed(IWorldAccessor world, in TravelSite site, IPlayer player)
+        /// <summary>The player may build in every cell the trailer takes or clears (a claim between sample points would be missed).</summary>
+        static bool Allowed(IWorldAccessor world, TravelShellDef def, in TravelSite site, IPlayer player)
         {
-            for (int i = -3; i <= 6; i += 3)
-                for (int k = -1; k <= 3; k += 2)
-                    if (!world.Claims.TryAccess(player, site.Cell(i, 0, k), EnumBlockAccessFlags.BuildOrBreak)) return false;
+            foreach (TravelShellDef.Cell c in def.Cells.Values)
+                if (!world.Claims.TryAccess(player, site.Cell(c.I, c.J, c.K), EnumBlockAccessFlags.BuildOrBreak)) return false;
+            for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
+                if (!world.Claims.TryAccess(player, site.Cell(i, j, k), EnumBlockAccessFlags.BuildOrBreak)) return false;
             return true;
         }
 
@@ -241,8 +245,11 @@ namespace DirtBike
             foreach (KeyValuePair<string, IAttribute> kv in cells)
             {
                 string[] n = kv.Key.Split('_');
-                if (kv.Value is not ITreeAttribute cell || n.Length != 3) continue;
-                BlockPos p = site.Cell(int.Parse(n[0]), int.Parse(n[1]), int.Parse(n[2]));
+                if (kv.Value is not ITreeAttribute cell || n.Length != 3
+                    || !int.TryParse(n[0], NumberStyles.None, CultureInfo.InvariantCulture, out int ci)
+                    || !int.TryParse(n[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cj)
+                    || !int.TryParse(n[2], NumberStyles.None, CultureInfo.InvariantCulture, out int ck)) continue;
+                BlockPos p = site.Cell(ci, cj, ck);
                 Block b = world.GetBlock(Saved(cell.GetString("code")));
                 if (b == null)
                 {
@@ -258,7 +265,9 @@ namespace DirtBike
                 BlockEntity be = ba.GetBlockEntity(p);
                 if (be == null) continue;
                 data.SetInt("posx", p.X); data.SetInt("posy", p.InternalY); data.SetInt("posz", p.Z);
-                be.FromTreeAttributes(data, world);
+                // another mod's block entity may not read its old data: keep its block, finish the rest of the camp
+                try { be.FromTreeAttributes(data, world); }
+                catch (Exception e) { world.Logger.Error("[modernvehicles] Could not restore {0} in a travel trailer at {1}: {2}", be.Block?.Code, p, e); }
                 be.MarkDirty(true);
             }
         }
@@ -279,20 +288,21 @@ namespace DirtBike
 
         // ================================================================== packing up
 
-        static long lastPack;
+        static readonly Dictionary<string, long> lastPack = new Dictionary<string, long>();
 
         /// <summary>Server: from a block of the shell back to a trailer on wheels, hitched when a vehicle stands ready.</summary>
         public static void PackUp(IWorldAccessor world, BlockPos part, IServerPlayer player)
         {
             // a held mouse button repeats the interaction
             long now = world.ElapsedMilliseconds;
-            if (now - lastPack < 500 && now >= lastPack) return;
-            lastPack = now;
+            string uid = player?.PlayerUID ?? "";
+            if (lastPack.TryGetValue(uid, out long last) && now - last < 500 && now >= last) return;
+            lastPack[uid] = now;
             IBlockAccessor ba = world.BlockAccessor;
             if (player?.Entity == null || ba.GetBlockEntity(part) is not BlockEntityTravelShell be) return;
             TravelSite site = be.Site;
             TravelShellDef def = TravelShellDef.Get(world.Api);
-            if (!Allowed(world, site, player)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:park-claimed"); return; }
+            if (!Allowed(world, def, site, player)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:park-claimed"); return; }
             if (Occupied(world, site, null, false)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-occupied"); return; }
             string color = be.Color;
             EntityProperties type = world.GetEntityType(new AssetLocation(Domain, "traveltrailer-" + color));
@@ -304,7 +314,7 @@ namespace DirtBike
             for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
             {
                 BlockPos p = site.Cell(i, j, k);
-                Block b = ba.GetBlock(p);
+                Block b = ba.GetBlock(p, BlockLayersAccess.Solid);   // water that ran in is not furniture
                 if (b.Id == 0) continue;
                 AssetLocation code = b.GetRotatedBlockCode(turn);
                 Block home = world.GetBlock(code) ?? b;
@@ -335,7 +345,10 @@ namespace DirtBike
             for (int j = 2; j >= 1; j--) for (int i = 0; i < TravelSite.InI; i++) for (int k = 0; k < TravelSite.InK; k++)
             {
                 BlockPos p = site.Cell(i, j, k);
-                if (ba.GetBlockId(p) != 0) ba.SetBlock(0, p);
+                if (ba.GetBlock(p, BlockLayersAccess.Solid).Id == 0) continue;
+                // everything was read above: a block entity that fails on removal must not stop the pack-up halfway
+                try { ba.SetBlock(0, p); }
+                catch (Exception e) { world.Logger.Error("[modernvehicles] Removing {0} while packing up a travel trailer at {1} failed: {2}", ba.GetBlock(p).Code, p, e); }
             }
             foreach (TravelShellDef.Cell c in def.Cells.Values)
             {

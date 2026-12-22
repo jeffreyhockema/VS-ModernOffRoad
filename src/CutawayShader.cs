@@ -6,8 +6,7 @@ namespace DirtBike
 {
     /// <summary>
     /// The GLSL of the riding camera's see-through cut-away, and the source edit that adds it to a chunk fragment
-    /// shader (pure string work, no engine types: the offline checker runs exactly this code on the game's shader
-    /// files and compiles the result with glslang).
+    /// shader (pure string work, no engine types).
     ///
     /// The edit renames the vanilla entry point and appends a new one that runs it and then discards the fragment
     /// if it lies inside the cut:
@@ -49,7 +48,6 @@ namespace DirtBike
         /// <summary>
         /// Appended after the vanilla code. Uniform lines start on their own line: the engine collects uniform
         /// names with a regex that needs whitespace in front of "uniform" (ShaderProgram.collectUniformNames).
-        /// Mirrors <see cref="CutawayMath.Discard"/> operation by operation.
         /// </summary>
         public const string Tail =
             "\n" +

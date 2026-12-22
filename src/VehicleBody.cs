@@ -76,7 +76,10 @@ namespace DirtBike
     public static class VehiclePickup
     {
         public static void Error(EntityAgent byEntity, string code, string lang)
-            => ((byEntity as EntityPlayer)?.Player as IServerPlayer)?.SendIngameError(code, Lang.Get(lang));
+        {
+            // in the player's own language, not the server's
+            if ((byEntity as EntityPlayer)?.Player is IServerPlayer sp) sp.SendIngameError(code, Lang.GetL(sp.LanguageCode, lang));
+        }
 
         /// <summary>
         /// Server: gives the item (it has the entity's code: dirtbike-red, atv-green, trailer-blue ...) and removes the entity.

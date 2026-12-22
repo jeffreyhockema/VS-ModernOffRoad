@@ -117,9 +117,9 @@ namespace DirtBike
         public double CameraLag = 6;
         /// <summary>Seconds without mouse movement before free-look returns behind the bike.</summary>
         public double CameraFreeLookReturn = 1.5;
-        /// <summary>What the riding camera collides with: "none" (default: it sees through blocks and keeps its
-        /// place behind the bike), "terrain" (sees through leaves, branches, bushes and plants, but pulls in for
-        /// ground, rock and trunks), "full" (vanilla behaviour: pulls in for anything solid).</summary>
+        /// <summary>What the riding camera collides with: "terrain" (default: sees through leaves, branches, bushes
+        /// and plants, but pulls in for ground, rock and trunks), "none" (sees through everything and keeps its place
+        /// behind the bike), "full" (vanilla behaviour: pulls in for anything solid).</summary>
         public string CameraCollision = "terrain";
         /// <summary>Riding camera (third person): blocks between the camera and the bike are cut away (dithered
         /// hole in the terrain drawing; shadows, water surfaces and entities are unaffected).</summary>

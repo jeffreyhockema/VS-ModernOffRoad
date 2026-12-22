@@ -1,7 +1,7 @@
 {
 	// The dinette of the travel trailer. In the shapes the seat faces north.
 	code: "travelseat",
-	behaviors: [ { name: "HorizontalOrientable" } ],
+	behaviors: [ { name: "HorizontalOrientable", properties: { dropBlockFace: "south" } } ],
 	variantgroups: [
 		{ code: "piece", states: ["bench", "table"] },
 		{ code: "side", loadFromProperties: "game:abstract/horizontalorientation" }

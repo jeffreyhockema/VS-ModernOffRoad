@@ -74,7 +74,7 @@ namespace DirtBike.Sim
         /// <summary>Drag rates (1/s) on the vertical and (in the air) horizontal motion of a submerged chassis.</summary>
         public float WaterVerticalDrag = 3;
         public float WaterHorizontalDrag = 2.5f;
-        /// <summary>Speed decay rate (1/s) while BikeSim.InFoliage is set by the host.</summary>
+        /// <summary>Overall scale of the obstacle resistance (leaves, bushes) the host computes (ObstacleField); 0 = none.</summary>
         public float FoliageDrag = 0.6f;
         /// <summary>Obstacle hooks: smoothing time constant of the host's values (s), soft cap rate (1/s), wobble
         /// strength (yaw rad/s and pitch rad/s² at ObstacleWobble 1).</summary>
@@ -213,7 +213,8 @@ namespace DirtBike.Sim
         public float MaxSlipAngleDegrees = 25;
 
         // ---- steering with the front wheels (four wheels since 0.700.0-pre.2, the bikes since pre.5); 0 = turns about its middle (old model)
-        /// <summary>Furthest the front wheels turn, degrees. 0 = a two-wheeler (turns about its middle and leans).</summary>
+        /// <summary>Furthest the front wheels turn, degrees (every vehicle steers this way since 0.700.0-pre.5; whether it
+        /// leans is LeanFactor). 0 = the old model that turns about its middle (no vehicle uses it any more).</summary>
         public float SteerLock = 42;
         /// <summary>Side force of the tyres per radian of slip angle at the full weight, blocks/s² (the grip limits it).</summary>
         public float CorneringStiffness = 420;

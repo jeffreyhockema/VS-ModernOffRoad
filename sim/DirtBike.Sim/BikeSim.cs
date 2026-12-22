@@ -18,7 +18,6 @@ namespace DirtBike.Sim
     ///         sim.ObstacleWobble     = 0..1 steering / chassis disturbance;
     ///         sim.ObstacleHit(strength) once per break / branch strike (b/s of speed taken out, plus a jolt);
     ///         all are smoothed inside the sim (SimTuning.ObstacleSmoothing) and deterministic.
-    ///         sim.InFoliage = ... still works (exponential FoliageDrag) until the host switches to the hooks.
     ///       sim.Tick(dt, input);                         // input = default(BikeInput) when nobody rides
     ///       publish sim.Cur.X/Y/Z/Yaw to the entity; consume sim.Events then sim.ClearEvents()
     ///   rendering: BikeState.Lerp(sim.Prev, sim.Cur, alpha), alpha = time since the last tick / tick length: the
@@ -40,8 +39,8 @@ namespace DirtBike.Sim
     ///   they unload; sharp lips launch, the rider soaks LipSoak of it unless preloading). The state is the world
     ///   velocity; on the ground a power-limited engine (force <= power / speed), brake, rolling resistance, material
     ///   and ford drag act along the surface, limited by traction (wheelspin / lockup); slope gravity comes from the
-    ///   wheel loads on the local ground gradient, and a capped tyre side force pulls the velocity onto the heading
-    ///   (drift with a slip-angle cap). Brief skips keep the ground model; real air is ballistic with air control, air
+    ///   wheel loads on the local ground gradient, and a front-steered wheel model turns it (FourWheels: the
+    ///   vehicle swings round its rear axle, front and rear grip limited separately, slides capped). Brief skips keep the ground model; real air is ballistic with air control, air
     ///   throttle and a pitch assist towards the landing slope; ground adhesion pulls an unintentionally lifted wheel
     ///   back. Walls only remove the velocity component into them. Water: the bed is the floor (fording), planing above
     ///   SkimMinSpeed, buoyancy and drag when submerged. The rider / camera line (SeatY) follows the chassis line WITH
@@ -63,8 +62,6 @@ namespace DirtBike.Sim
         public BikeState Prev2, Prev, Cur;
         /// <summary>Latched one-shot events; clear with ClearEvents after consuming.</summary>
         public BikeEvents Events;
-        /// <summary>Set by the host: the bike is plowing through leaves (speed decays with FoliageDrag).</summary>
-        public bool InFoliage;
 
         /// <summary>Set by the host: the land ahead ends soon (it is still loading), so the engine pushes no faster than this (blocks/s). +inf = no end near.</summary>
         public float RoadCap = float.PositiveInfinity;
@@ -163,7 +160,7 @@ namespace DirtBike.Sim
             launched = prevJump = atRest = unloadedAhead = boosting = braking = onWater = false;
             skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; liquidAtBike = double.NaN; waterDepthAtBike = submerged = 0;
             airTime = 0; noContact = 0; sinceJump = 10; coyote = 0; climbRate = 0; restTimer = 0; restCheck = 0; lipComp = 0;
-            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = wedged = 0; jammed = false;
+            tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = wedged = backing = 0; jammed = wantBack = wantDrive = foldingUp = false;
             lastDrive = 0; lastLoad = 1; engineLoad = engineLoadTarget = 0;
             stepEff = Tuning.StepHeight; Surface.StepHeight = stepEff;
             obsRes = obsCapW = obsWobble = obsDist = hitLeft = 0; obsCap = 1e9; pendingHit = 0;
@@ -297,6 +294,7 @@ namespace DirtBike.Sim
                 int sx = (int)Math.Floor(lx), sz = (int)Math.Floor(lz);
                 Surface.ShiftOrigin(sx, sz);
                 lx -= sx; lz -= sz;
+                jamX -= sx; jamZ -= sz;   // local, like lx / lz
             }
             Rotate();
         }
@@ -766,7 +764,7 @@ namespace DirtBike.Sim
                 if (vs < -0.3) brake = t.BrakeDeceleration;
                 else if (vs < vmax)
                 {
-                    double fr = Math.Max(0, vs) / vmax;
+                    double fr = Math.Max(0, vs) / Math.Max(0.5, vmax);   // a profile or trailer share of 0 must not make 0 / 0
                     // engine curve 1 - (v/vmax)^n (1.x: n = 2). n = 3 keeps more pull near top speed, so the small losses
                     // of rolling ground do not drag the cruising speed 15-20 % under the top speed
                     drive = accel * Math.Max(0.12, 1 - Math.Pow(fr, t.EngineCurveExponent));
@@ -788,7 +786,8 @@ namespace DirtBike.Sim
                     drive = -t.ReverseAcceleration;
                     if (vs + drive * h < -ReverseLimit) drive = Math.Min(0, (-ReverseLimit - vs) / h);
                 }
-                else drive = (t.CoastDeceleration + 6) * lc;
+                // with no reverse at all (ReverseMaxSpeed 0) a bike at rest stays put instead of being pushed forward
+                else if (ReverseLimit > 0 || vs < -0.3) drive = (t.CoastDeceleration + 6) * lc;
             }
             else
             {
@@ -829,7 +828,6 @@ namespace DirtBike.Sim
 
             double v1 = vs + (drive + slope) * h, fh = fric * h;
             double vNew = Math.Abs(v1) <= fh ? 0 : v1 - Math.Sign(v1) * fh;
-            if (InFoliage) vNew *= Math.Exp(-t.FoliageDrag * h);
             // longitudinal force actually transmitted by the tyres (drive + applied friction): pitch reaction
             lastDrive = drive + (vNew - v1) / h;
             u = vNew == 0 ? 0 : u + (vNew - vs) * ca;
@@ -1157,7 +1155,6 @@ namespace DirtBike.Sim
                     vx += fx * add; vz += fz * add;
                 }
             }
-            if (InFoliage) { double k = Math.Exp(-t.FoliageDrag * h); vx *= k; vz *= k; }
             rearSlip = 0;
             slipAngle = 0;
             engineLoadTarget = 0; // revs freely in the air

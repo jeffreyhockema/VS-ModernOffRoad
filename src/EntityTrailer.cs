@@ -188,7 +188,7 @@ namespace DirtBike
             {
                 rolling = 0;
                 if (following) { following = false; s.Release(); }
-                if (CoupleWhenBackedUp()) return;
+                if (CoupleWhenBackedUp(dt)) return;
                 // asleep: look once a second whether the ground is still there
                 if (s.Settled && (idle += dt) < 1) return;
                 idle = 0;
@@ -476,14 +476,24 @@ namespace DirtBike
         /// <summary>World position of its coupler.</summary>
         public void Coupler(out double x, out double y, out double z) => Pose.BodyPoint(-Spec.Length, Spec.CouplerHeight, 0, out x, out y, out z);
 
+        /// <summary>Seconds to the next look for a vehicle (while none that could take it is within reach), and whether one is.</summary>
+        float coupleWait;
+        bool coupleWatch;
+
         /// <summary>Server: a driven vehicle that backs up to the coupler takes it on.</summary>
-        bool CoupleWhenBackedUp()
+        bool CoupleWhenBackedUp(float dt)
         {
+            // a parked trailer with no driven tow vehicle around looks twice a second, not every tick: backing up at
+            // most 5 blocks/s, nothing gets from 12 blocks away to the coupler in between
+            if (!coupleWatch && (coupleWait -= dt) > 0) return false;
+            coupleWait = 0.5f;
+            coupleWatch = false;
             bool near = false;
             foreach (Entity e in World.GetEntitiesAround(Pos.XYZ, 12, 6, e => e is EntityDirtBike v && v.Rider != null))
             {
                 var v = (EntityDirtBike)e;
                 if (!v.Alive || v.Profile.Tow == null || v.Pos.Dimension != Pos.Dimension || v.Profile.Tow.Class < Spec.Class || v.Towed != null) continue;
+                coupleWatch = true;
                 Coupler(out double cx, out double cy, out double cz);
                 v.BallPosition(v.Pose, out double bx, out double by, out double bz);
                 double d = TowHitch.Across(bx, bz, cx, cz);

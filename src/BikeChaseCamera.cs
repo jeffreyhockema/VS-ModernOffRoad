@@ -13,7 +13,7 @@ namespace DirtBike
     /// <summary>
     /// MX-style riding camera (design 2.1 section 4). Drives the INPUTS of the vanilla third-person camera from a
     /// Before-stage renderer that runs ahead of it, so the vanilla code still builds every matrix (culling,
-    /// shadows, picking, terrain collision, audio listener stay consistent) and no Harmony patch is needed. The
+    /// shadows, picking, terrain collision, audio listener stay consistent); the one Harmony patch is CameraWallPatch. The
     /// dynamics live in <see cref="ChaseCameraCore"/> (pure, checked offline: SimHarness --camera).
     ///
     /// HOW IT HOOKS IN (VS 1.22.7, verified in the decompiled VintagestoryLib / VintagestoryAPI):
@@ -251,6 +251,8 @@ namespace DirtBike
             // riding is respected: the mode is only ever set in BeginRide / EndRide, and the chase controller simply
             // runs while it is third person (first person rides on the seat line as in 2.0, Overhead is vanilla).
             EnumCameraMode mode = capi.Render.CameraType;
+            // the player left our third person: from now on the mode is theirs, not ours to undo at the end of the ride
+            if (forcedMode && mode != EnumCameraMode.ThirdPerson) forcedMode = false;
             if (mode == EnumCameraMode.ThirdPerson) Drive(player, self, bike, seat, cfg, h);
             else if (driving) StopDriving();
 
@@ -720,9 +722,6 @@ namespace DirtBike
 
         // ==================================================================== rays
 
-        /// <summary>The three rays of Camera.LimitThirdPersonCameraToWalls: from the centre towards the eye (along
-        /// -view), and the same line started 0.15 blocks back / forward along the horizontal view direction
-        /// (vanilla's AheadCopy(+-0.15, 0, yaw)). Returns the smallest hit distance (+inf = none).</summary>
         /// <summary>Like <see cref="BackHits"/> but along an arbitrary unit direction u from the origin.</summary>
         double FanHits(double cx, double cy, double cz, double ux, double uy, double uz, double yaw, double reach)
         {
@@ -733,6 +732,9 @@ namespace DirtBike
             return Math.Min(a, Math.Min(b, c));
         }
 
+        /// <summary>The three rays of Camera.LimitThirdPersonCameraToWalls: from the centre towards the eye (along
+        /// -view), and the same line started 0.15 blocks back / forward along the horizontal view direction
+        /// (vanilla's AheadCopy(+-0.15, 0, yaw)). Returns the smallest hit distance (+inf = none).</summary>
         double BackHits(double cx, double cy, double cz, double fx, double fy, double fz, double yaw, double reach)
         {
             double ox = -Math.Sin(yaw) * 0.15, oz = -Math.Cos(yaw) * 0.15;

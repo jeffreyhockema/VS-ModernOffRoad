@@ -69,7 +69,14 @@ namespace DirtBike
 
         FuelSpec Spec => vehicle.Profile.Fuel;
 
-        static float Use(DirtBikeModSystem sys, IWorldAccessor world) => WorldOptions.Fuel(world) ? (float)(sys?.Config.FuelUse ?? 1) * WorldOptions.FuelUse(world) : 0;
+        static float Use(DirtBikeModSystem sys, IWorldAccessor world) => WorldOptions.Fuel(world) ? ConfigUse(sys) * WorldOptions.FuelUse(world) : 0;
+
+        /// <summary>The config's FuelUse, kept to 0..100 (a negative value would fill the tank while driving, NaN would wreck it).</summary>
+        static float ConfigUse(DirtBikeModSystem sys)
+        {
+            double u = sys?.Config.FuelUse ?? 1;
+            return !(u >= 0) ? 1f : (float)Math.Min(u, 100);
+        }
 
         /// <summary>Vehicles need fuel in this world.</summary>
         public static bool ActiveIn(ICoreAPI api) =>
@@ -150,7 +157,7 @@ namespace DirtBike
             double dx = p.X - lastX, dy = p.Y - lastY, dz = p.Z - lastZ, d = Math.Sqrt(dx * dx + dz * dz);
             bool first = !known;
             lastX = p.X; lastY = p.Y; lastZ = p.Z;
-            known = vehicle.Rider is EntityPlayer;
+            known = vehicle.Rider is EntityPlayer ep && ep.State != EnumEntityState.Despawned;   // a driver who logged out burns nothing
             if (!known) { Flush(); return; }
             var driver = (EntityPlayer)vehicle.Rider;
             if (!Active || driver.Player?.WorldData?.CurrentGameMode == EnumGameMode.Creative || Level <= 0) { used = 0; return; }
@@ -180,7 +187,12 @@ namespace DirtBike
             float left = Math.Max(0, Level - (float)used);
             used = 0;
             vehicle.WatchedAttributes.SetFloat(LevelKey, left);
+            MarkModified();
         }
+
+        /// <summary>A chunk is only saved when it is marked: a changed attribute alone does not do that, and a parked
+        /// vehicle that was just filled up would come back after a restart with its old level (the can already empty).</summary>
+        void MarkModified() => vehicle.World.BlockAccessor.GetChunkAtBlockPos(vehicle.Pos.AsBlockPos)?.MarkModified();
 
         SurfaceKind SurfaceBelow()
         {
@@ -230,6 +242,7 @@ namespace DirtBike
             int portions = Math.Min(liquid.StackSize, (int)(room / factor * props.ItemsPerLitre));
             if (portions <= 0) { VehiclePickup.Error(player.Entity, "fuel", "modernvehicles:fuel-full"); return; }
             vehicle.WatchedAttributes.SetFloat(LevelKey, Level + portions / props.ItemsPerLitre * factor);
+            MarkModified();
             if (!creative)
             {
                 liquid.StackSize -= portions;
@@ -245,11 +258,14 @@ namespace DirtBike
             long now = vehicle.World.ElapsedMilliseconds;
             if (now - lastSwap < 600) return;
             lastSwap = now;
+            // the swap hands out the vehicle's pack: in somebody's claim that takes the same right as its storage
+            if (!vehicle.World.Claims.TryAccess(player, vehicle.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
             ItemStack given = slot.Itemstack;
             string old = Pack;
             float oldLevel = Level;
             vehicle.WatchedAttributes.SetString(PackKey, given.Collectible.Code.ToString());
             vehicle.WatchedAttributes.SetFloat(LevelKey, given.Collectible.GetRemainingDurability(given));
+            MarkModified();
             if (!creative)
             {
                 Item pack = string.IsNullOrEmpty(old) ? null : vehicle.World.GetItem(new AssetLocation(old));
