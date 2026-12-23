@@ -155,7 +155,7 @@ namespace DirtBike
             if (lastUse.TryGetValue(player.PlayerUID, out long last) && now - last < 350) return;
             lastUse[player.PlayerUID] = now;
             if (player.Entity.Pos.Dimension != entity.Pos.Dimension || player.Entity.Pos.DistanceTo(entity.Pos.XYZ) > player.WorldData.PickingRange + 3) return;
-            if (!entity.World.Claims.TryAccess(player, entity.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+            if (!VehicleAccess.Allowed(entity, player, EnumBlockAccessFlags.Use)) return;
 
             ItemStack held = slot?.Itemstack;
             int free = PlaceFor(held, place);

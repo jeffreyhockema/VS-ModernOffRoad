@@ -16,6 +16,13 @@ namespace DirtBike
         [ProtoMember(1)] public long VehicleId;
     }
 
+    /// <summary>Server to client: the driver's seat of that vehicle is not this player's to take (claimed land).</summary>
+    [ProtoContract]
+    public class MountRefusedMsg
+    {
+        [ProtoMember(1)] public long VehicleId;
+    }
+
     /// <summary>
     /// Hitching from the driver's seat (0.700.0-pre.2): what is behind the vehicle, the key that takes it on or lets it go, and
     /// the line on the screen that says how far it still is. A trailer that is backed up to couples by itself

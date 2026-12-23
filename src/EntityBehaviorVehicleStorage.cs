@@ -176,8 +176,8 @@ namespace DirtBike
 
             if (inv.HasOpened(player)) { CloseFor(player); return; }
             if (!InReach(player)) return;
-            // tells the player itself when the land is claimed
-            if (!entity.World.Claims.TryAccess(player, entity.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+            // tells the player itself when the land is claimed (the owner may always open their own)
+            if (!VehicleAccess.Allowed(entity, player, EnumBlockAccessFlags.Use)) return;
 
             bool first = inv.openedByPlayerGUIds.Count == 0;
             player.InventoryManager.OpenInventory(inv);

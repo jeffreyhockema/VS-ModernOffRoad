@@ -7,6 +7,7 @@ using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.GameContent;
 
 namespace DirtBike
@@ -72,8 +73,6 @@ namespace DirtBike
         }
 
         EntityDirtBike Bike => Entity as EntityDirtBike;
-
-        public Vec3f RiderOffset => riderPos;
 
         /// <summary>Largest vertical gap (blocks) drawn between the rider's feet and the bike's pegs.</summary>
         public const float MaxPegGap = 0.1f;
@@ -157,7 +156,33 @@ namespace DirtBike
         public override bool CanMount(EntityAgent entityAgent)
         {
             // a bike lying in deep water cannot be ridden (pick it up with shift + right click, or wade it ashore)
-            return entityAgent is EntityPlayer && !(Bike?.InDeepWater ?? false);
+            if (entityAgent is not EntityPlayer ep || (Bike?.InDeepWater ?? false)) return false;
+            return !CanControl || MayDrive(ep);
+        }
+
+        /// <summary>
+        /// The driver's seat in a claim: the owner, or somebody with access to the claim (VehicleAccess). Only the server
+        /// can tell; the client has already mounted by then, so the server sends it back out (MountRefusedMsg). Passenger
+        /// seats are free: nobody can take a vehicle away from one.
+        /// </summary>
+        bool MayDrive(EntityPlayer ep)
+        {
+            EntityDirtBike bike = Bike;
+            if (bike == null || bike.World.Side != EnumAppSide.Server || bike.World.PlayerByUid(ep.PlayerUID) is not IServerPlayer player) return true;
+            if (VehicleAccess.Owner(bike) == null)
+            {
+                // from before owners were kept: whoever may drive it first in its place owns it from now on
+                if (!VehicleAccess.Allowed(bike, player, EnumBlockAccessFlags.Use, tell: false)) return Refuse(bike, player);
+                VehicleAccess.SetOwner(bike, player);
+                return true;
+            }
+            return VehicleAccess.Allowed(bike, player, EnumBlockAccessFlags.Use, tell: false) || Refuse(bike, player);
+        }
+
+        static bool Refuse(EntityDirtBike bike, IServerPlayer player)
+        {
+            bike.Api.ModLoader.GetModSystem<DirtBikeModSystem>()?.SendMountRefused(player, bike.EntityId);
+            return false;
         }
 
         public override void DidUnmount(EntityAgent entityAgent)

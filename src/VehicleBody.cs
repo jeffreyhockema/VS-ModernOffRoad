@@ -91,9 +91,9 @@ namespace DirtBike
             if (world.Side != EnumAppSide.Server || !entity.Alive) return false;
             if (byEntity is EntityPlayer ep)
             {
-                // same rule as placing one: inside somebody else's claim it stays
+                // same rule as placing one: inside somebody else's claim it stays, unless it is the player's own
                 IPlayer plr = world.PlayerByUid(ep.PlayerUID);
-                if (plr == null || !world.Claims.TryAccess(plr, entity.Pos.AsBlockPos, EnumBlockAccessFlags.BuildOrBreak))
+                if (plr == null || !VehicleAccess.Allowed(entity, plr, EnumBlockAccessFlags.BuildOrBreak))
                 {
                     Error(byEntity, "noaccess", "modernvehicles:pickup-claimed");
                     return false;
@@ -118,6 +118,43 @@ namespace DirtBike
             world.Logger.Audit("{0} picked up a {1} at {2}.", byEntity.GetName(), entity.Code, entity.Pos.AsBlockPos);
             entity.Die(EnumDespawnReason.PickedUp);
             return true;
+        }
+    }
+}
+
+namespace DirtBike
+{
+    /// <summary>
+    /// Who may use a vehicle or trailer that stands in a land claim. Its owner (whoever put it down, or the player a starter
+    /// vehicle was given to) always may, in any claim: visiting somebody with one's own bike must not lock one out of it.
+    /// Anybody else needs the claim's access right at the place where it stands, as for a chest there. Outside claims
+    /// everybody may, as with the game's boats. Server only (the game answers every claim question with yes on a client).
+    /// </summary>
+    public static class VehicleAccess
+    {
+        /// <summary>Kept under the old name prefix like the other saved attributes of the mod.</summary>
+        public const string OwnerKey = "morvOwner", OwnerNameKey = "morvOwnerName";
+
+        public static string Owner(Entity vehicle) => vehicle?.WatchedAttributes.GetString(OwnerKey);
+
+        /// <summary>Records the owner (placing it, the starter vehicle, or the first driver of one from before 0.700.0-pre.7).</summary>
+        public static void SetOwner(Entity vehicle, IPlayer player)
+        {
+            if (vehicle == null || player?.PlayerUID == null) return;
+            vehicle.WatchedAttributes.SetString(OwnerKey, player.PlayerUID);
+            vehicle.WatchedAttributes.SetString(OwnerNameKey, player.PlayerName);
+        }
+
+        public static bool IsOwner(Entity vehicle, IPlayer player) => player?.PlayerUID != null && Owner(vehicle) == player.PlayerUID;
+
+        /// <summary>True if the player may do this with the vehicle. With <paramref name="tell"/> the game tells the player
+        /// why not (as it does for a claimed chest).</summary>
+        public static bool Allowed(Entity vehicle, IPlayer player, EnumBlockAccessFlags flag, bool tell = true)
+        {
+            if (vehicle == null || player == null) return false;
+            if (vehicle.World.Side != EnumAppSide.Server || IsOwner(vehicle, player)) return true;
+            BlockPos at = vehicle.Pos.AsBlockPos;
+            return tell ? vehicle.World.Claims.TryAccess(player, at, flag) : vehicle.World.Claims.TestAccess(player, at, flag) == EnumWorldAccessResponse.Granted;
         }
     }
 }

@@ -32,9 +32,6 @@ namespace DirtBike
     /// </summary>
     public class RoadAhead : ModSystem
     {
-        /// <summary>Test hook: everyone who is fast counts as a driver.</summary>
-        public static bool Everyone;
-
         /// <summary>Speeds (blocks/s) at which it begins and ends.</summary>
         const double On = 10, Off = 6;
         /// <summary>Half width of the strip, chunks.</summary>
@@ -71,7 +68,7 @@ namespace DirtBike
             }
         }
 
-        static bool Drives(Entity e) => Everyone || e is EntityAgent a && a.MountedOn?.Entity is EntityDirtBike;
+        static bool Drives(Entity e) => e is EntityAgent a && a.MountedOn?.Entity is EntityDirtBike;
 
         bool Enabled => modSys?.Config?.LoadAhead ?? true;
         DirtBikeModSystem modSys;

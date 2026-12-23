@@ -303,6 +303,7 @@
 	"hitch-taken": "That vehicle is already pulling a trailer.",
 	"hitch-moving": "Stop the vehicle first.",
 	"hud-speed": "{0} km/h",
+	"drive-claimed": "This vehicle stands in somebody else's claim: only its owner and those with access to the claim can drive it.",
 	"pickup-claimed": "This area is claimed: you cannot pick up the vehicle here.",
 	"pickup-notempty": "Empty the storage first: the vehicle cannot be picked up while something is in it.",
 	"place-claimed": "This area is claimed: you cannot put the vehicle down here.",

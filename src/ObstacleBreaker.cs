@@ -47,14 +47,6 @@ namespace DirtBike
         public const int MaxPerUpdate = 8;
         const double MaxSegment = 12.0;
 
-        /// <summary>Test seam: replaces the land-claim test (return true = may break).</summary>
-        public System.Func<IPlayer, BlockPos, bool> AccessCheck;
-
-        // ---- counters (diagnostics, test mod)
-        public int Broken, Denied, RateLimited, Sweeps, Eligible;
-        public readonly int[] BrokenByClass = new int[(int)ObstacleClass.Count];
-        public float LastSpeed;
-
         readonly FootprintScan scan = new FootprintScan();
         readonly BlockPos pos = new BlockPos(0, 0, 0, 0);
         readonly HashSet<long> visited = new HashSet<long>();
@@ -112,13 +104,11 @@ namespace DirtBike
             double mx = p.Motion.X * 60, mz = p.Motion.Z * 60;
             float byMotion = (float)Math.Sqrt(mx * mx + mz * mz);
             float speed = byMotion > 0.01f ? Math.Min(byMotion, byDist) : byDist;
-            LastSpeed = speed;
             double sy = lastY, ey = p.Y;
             double fx = lastX, fz = lastZ;
             lastX = p.X; lastY = p.Y; lastZ = p.Z; acc = 0;
 
             if (cfg == null || !cfg.ObstacleBreaking || !cfg.RideThroughLeaves) return 0;
-            Sweeps++;
             bool bushes = cfg.BreakBushes;
             IBlockAccessor ba = sapi.World.BlockAccessor;
             int dim = p.Dimension;
@@ -146,26 +136,24 @@ namespace DirtBike
                     ObstacleClass c = ObstacleClassifier.Class(b, ba, pos);
                     if (c != ObstacleClass.Leaves && c != ObstacleClass.Branchy && !(c == ObstacleClass.Bush && bushes)) continue;
                     if (!ObstacleClassifier.IsGrown(b, ba, pos)) continue;
-                    Eligible++;
                     float chance = ObstacleClassifier.BreakChance(c, speed);
                     if (chance <= 0 || ObstacleClassifier.Roll(x, y, z) >= chance) continue;
                     if (IsDenied(Key(x, y, z))) continue;
                     if (!Allowed(sapi, rider, pos))
                     {
                         Deny(Key(x, y, z));
-                        Denied++;
                         continue;
                     }
-                    if (tokens < 1f) { RateLimited++; continue; }
+                    if (tokens < 1f) continue;
                     tokens -= 1f;
                     ba.BreakBlock(pos, rider, 1f);
-                    Broken++;
-                    BrokenByClass[(int)c]++;
                     bx[n] = x; by[n] = y; bz[n] = z; bc[n] = (int)c; bid[n] = b.Id;
                     n++;
                 }
             }
 
+            // BreakBlock raises no break event: say it in the audit log, as the game does for a player's breaks
+            if (n > 0) sapi.World.Logger.Audit("{0} broke {1} foliage blocks with a {2} at {3}.", rider.PlayerName, n, bike.Code, new BlockPos(bx[0], by[0], bz[0], dim));
             if (n > 0 && notify != null)
             {
                 var msg = new ObstacleBreakMsg
@@ -182,7 +170,6 @@ namespace DirtBike
 
         bool Allowed(ICoreServerAPI sapi, IPlayer rider, BlockPos at)
         {
-            if (AccessCheck != null) return AccessCheck(rider, at);
             if (rider == null) return false;
             return sapi.World.Claims.TestAccess(rider, at, EnumBlockAccessFlags.BuildOrBreak) == EnumWorldAccessResponse.Granted;
         }

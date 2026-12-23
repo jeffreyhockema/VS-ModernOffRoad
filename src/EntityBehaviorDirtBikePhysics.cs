@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using DirtBike.Sim;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
@@ -86,14 +85,9 @@ namespace DirtBike
         /// <summary>Incremented after every sim tick and hand-over (cache key for poses).</summary>
         public int TickCount { get; private set; }
 
-        // ---- diagnostics / test hooks (server-side test mod)
-        /// <summary>Controls used instead of "nobody" while no player controls the bike (scripted tests).</summary>
+        /// <summary>Controls used instead of "nobody" while no player controls the bike (scripted rides: the screenshot
+        /// helper mod in tools/shots/shotbot sets it through reflection).</summary>
         public BikeInput? ScriptedInput;
-        /// <summary>Measure the cost of every BikeSim.Tick (LastTickMicros).</summary>
-        public static bool ProfileTicks;
-        public double LastTickMicros;
-        /// <summary>Invoked after every sim tick on this side (after publishing, before the events are cleared on the server).</summary>
-        public Action<EntityBehaviorDirtBikePhysics> SimTicked;
 
         public BikeSim Sim => sim;
         public VoxelTerrain Terrain => terrain;
@@ -101,17 +95,10 @@ namespace DirtBike
         public SimTuning Tuning { get { EnsureTuning(); return tuning; } }
         /// <summary>This side currently owns a valid simulation of the bike.</summary>
         public bool HasLiveSim => simValid && sim != null;
-        /// <summary>Events latched since the last <see cref="TakeEvents"/> (client) or during the last OnPhysicsTick (server).</summary>
-        public BikeEvents PendingEvents => pendingEvents;
         /// <summary>What the bike is pushing through right now (this side's simulation; sounds / particles read it).</summary>
         public ObstacleField Obstacles => obstacleField;
         /// <summary>Server only: the foliage breaker of this bike (created on first use).</summary>
         public ObstacleBreaker Breaker => breaker ??= new ObstacleBreaker();
-        /// <summary>Observer of every break batch (diagnostics / test hook, server side).</summary>
-        public Action<ObstacleBreakMsg> BreaksObserver;
-        /// <summary>Times the deep-water dismount was requested (diagnostics) and an optional observer (test hook).</summary>
-        public int DismountRequests;
-        public Action<EntityBehaviorDirtBikePhysics> DeepWaterDismount;
 
         public EntityBehaviorDirtBikePhysics(Entity entity) : base(entity) { }
 
@@ -129,7 +116,6 @@ namespace DirtBike
         public override void OnEntityDespawn(EntityDespawnData despawn)
         {
             sapi?.Server.RemovePhysicsTickable(this);
-            SimTicked = null;
             base.OnEntityDespawn(despawn);
         }
 
@@ -231,7 +217,7 @@ namespace DirtBike
             ObstacleBreaker br = Breaker;
             if (ctl != breakerController) { breakerController = ctl; br.Reset(); }
             IServerPlayer rider = (ctl as EntityPlayer)?.Player as IServerPlayer;
-            if (rider == null && br.AccessCheck == null) return;
+            if (rider == null) return;
             breakRider = rider;
             br.Update(sapi, entity, rider, Config, dt, onBreaks ??= SendBreaks);
         }
@@ -242,7 +228,6 @@ namespace DirtBike
         void SendBreaks(ObstacleBreakMsg msg)
         {
             modSys?.SendBreaks(breakRider, msg);
-            BreaksObserver?.Invoke(msg);
         }
 
         void ClientTick(float dt)
@@ -401,13 +386,7 @@ namespace DirtBike
         {
             ConfigureTerrain();
             ApplyObstacles(dt);
-            if (ProfileTicks)
-            {
-                long t0 = Stopwatch.GetTimestamp();
-                sim.Tick(dt, input);
-                LastTickMicros = (Stopwatch.GetTimestamp() - t0) * 1e6 / Stopwatch.Frequency;
-            }
-            else sim.Tick(dt, input);
+            sim.Tick(dt, input);
 
             DeepWaterWatch(dt);
 
@@ -417,7 +396,6 @@ namespace DirtBike
             sim.ClearEvents();
             Publish();
             TickCount++;
-            SimTicked?.Invoke(this);
         }
 
         static void Merge(ref BikeEvents into, in BikeEvents e)
@@ -512,7 +490,8 @@ namespace DirtBike
         /// </summary>
         void DeepWaterWatch(float dt)
         {
-            bool driven = capi != null || ScriptedInput.HasValue;
+            // the server simulates a vehicle nobody drives: passengers still aboard get off once it sinks
+            bool driven = capi != null || ScriptedInput.HasValue || (entity as EntityDirtBike)?.Seatable?.AnyMounted() == true;
             if (!driven || !sim.Cur.InDeepWater)
             {
                 deepTime = 0; dismountRetry = 0;
@@ -529,8 +508,6 @@ namespace DirtBike
 
         void RequestDismount()
         {
-            DismountRequests++;
-            DeepWaterDismount?.Invoke(this);
             if (capi != null) { if (LocallySimulated) modSys?.SendDismountRequest(entity.EntityId); }
             else UnmountAll();
         }

@@ -502,7 +502,7 @@ namespace DirtBike
                 Vec3d m = v.Pos.Motion;
                 double forward = (m.X * Math.Sin(v.Pos.Yaw) + m.Z * Math.Cos(v.Pos.Yaw)) * 60;
                 if (forward > -0.2 || forward < -7) continue;
-                if (v.Rider is EntityPlayer ep && World.PlayerByUid(ep.PlayerUID) is IPlayer plr && !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.Use)) { letGo = true; return false; }
+                if (v.Rider is EntityPlayer ep && World.PlayerByUid(ep.PlayerUID) is IPlayer plr && !VehicleAccess.Allowed(this, plr, EnumBlockAccessFlags.Use)) { letGo = true; return false; }
                 Hitch(v);
                 World.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), this, null, true, 16, 0.9f);
                 return true;
@@ -521,7 +521,7 @@ namespace DirtBike
             if (byEntity is EntityPlayer ep)
             {
                 IPlayer plr = World.PlayerByUid(ep.PlayerUID);
-                if (plr == null || !World.Claims.TryAccess(plr, Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+                if (plr == null || !VehicleAccess.Allowed(this, plr, EnumBlockAccessFlags.Use)) return;
             }
             EntityDirtBike tow = Tow;
             if (tow == null) Unhitch();   // a link to a vehicle that is gone

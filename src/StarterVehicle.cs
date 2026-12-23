@@ -77,6 +77,7 @@ namespace DirtBike
                 vehicle.Pos.Yaw = me.Yaw;
                 vehicle.PositionBeforeFalling.Set(at.X, at.Y, at.Z);
                 VehicleFuel.Load(world, vehicle, VehicleProfile.For(type, api.Logger), null, VehicleFuel.StarterShare);
+                VehicleAccess.SetOwner(vehicle, player);
                 world.SpawnEntity(vehicle);
                 Tell(player, "modernvehicles:starter-parked", name);
                 return;

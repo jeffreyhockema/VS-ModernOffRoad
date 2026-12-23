@@ -58,6 +58,7 @@ namespace DirtBike
             bike.PositionBeforeFalling.Set(bike.Pos.X, bike.Pos.Y, bike.Pos.Z);
             VehicleFuel.Load(byEntity.World, bike, VehicleProfile.For(type, api.Logger), slot.Itemstack);
             TravelPark.Load(bike, slot.Itemstack);
+            VehicleAccess.SetOwner(bike, player);
             byEntity.World.SpawnEntity(bike);
 
             if (player?.WorldData.CurrentGameMode != EnumGameMode.Creative)

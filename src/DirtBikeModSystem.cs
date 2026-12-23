@@ -33,8 +33,6 @@ namespace DirtBike
         /// <summary>Changes whenever <see cref="Config"/> is replaced (physics hosts re-read their SimTuning then).</summary>
         public int ConfigRevision { get; private set; }
 
-        /// <summary>Diagnostics (test hook): dismount requests honoured / refused by the server checks.</summary>
-        public int DismountsAccepted, DismountsRejected;
         readonly Dictionary<string, long> dismountLast = new Dictionary<string, long>();
         IServerNetworkChannel serverChannel;
         ICoreServerAPI sapiRef;
@@ -88,7 +86,8 @@ namespace DirtBike
                 .RegisterMessageType<ObstacleBreakMsg>()
                 .RegisterMessageType<DismountRequestMsg>()
                 .RegisterMessageType<LightModeMsg>()
-                .RegisterMessageType<HitchMsg>();
+                .RegisterMessageType<HitchMsg>()
+                .RegisterMessageType<MountRefusedMsg>();
         }
 
         /// <summary>Server: tells the rider's client about the blocks its bike just broke (it plays the sound / debris itself).</summary>
@@ -96,6 +95,21 @@ namespace DirtBike
         {
             if (rider == null || serverChannel == null || rider.ConnectionState != EnumClientState.Playing) return;
             serverChannel.SendPacket(msg, rider);
+        }
+
+        /// <summary>Server: the driver's seat of a vehicle in a claim was refused (DirtBikeSeat): the client, which has mounted
+        /// already, gets off again and says why.</summary>
+        public void SendMountRefused(IServerPlayer player, long vehicleId)
+        {
+            if (player == null || serverChannel == null || player.ConnectionState != EnumClientState.Playing) return;
+            serverChannel.SendPacket(new MountRefusedMsg { VehicleId = vehicleId }, player);
+        }
+
+        void OnMountRefused(MountRefusedMsg msg)
+        {
+            EntityPlayer self = capi?.World?.Player?.Entity;
+            if (self?.MountedOn?.Entity?.EntityId == msg.VehicleId) self.TryUnmount();
+            capi?.TriggerIngameError(this, "noaccess", Lang.Get("modernvehicles:drive-claimed"));
         }
 
         /// <summary>Rider client: the bike is under water, ask the server to unmount everyone.</summary>
@@ -126,8 +140,7 @@ namespace DirtBike
         {
             // only the DRIVER of that bike can ask for it, only while the bike really is in deep water (checked on the
             // server from the fluid column, not taken from the client), and not more than about once a second
-            if (TryAcceptDismount(from?.Entity, from?.PlayerUID, from?.PlayerName, msg.BikeId)) { DismountsAccepted++; sapiRef.World.GetEntityById(msg.BikeId).GetBehavior<EntityBehaviorDirtBikePhysics>().UnmountAll(); }
-            else DismountsRejected++;
+            if (TryAcceptDismount(from?.Entity, from?.PlayerUID, from?.PlayerName, msg.BikeId)) sapiRef.World.GetEntityById(msg.BikeId).GetBehavior<EntityBehaviorDirtBikePhysics>().UnmountAll();
         }
 
         bool TryAcceptDismount(EntityAgent sender, string uid, string name, long bikeId)
@@ -208,6 +221,7 @@ namespace DirtBike
             LoadClientConfig(api);
             api.Network.GetChannel(ChannelName).SetMessageHandler<DirtBikeConfig>(OnServerConfig);
             api.Network.GetChannel(ChannelName).SetMessageHandler<ObstacleBreakMsg>(OnObstacleBreaks);
+            api.Network.GetChannel(ChannelName).SetMessageHandler<MountRefusedMsg>(OnMountRefused);
 
             // Markers around the engine's player physics tick loop (Before stage, RenderOrder 1.0), see BikeRenderClock
             BikeRenderClock.ResetState();

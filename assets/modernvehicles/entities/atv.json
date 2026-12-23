@@ -20,7 +20,6 @@
 				JumpMaxVelocity: 0.95,
 				LateralGripBoost: 0.9,
 				MaxSlipAngleDegrees: 1.28,
-				SideForceCoefficient: 0.5,
 				WheelieMaxDegrees: 0.53,
 				SuspensionFrequency: 1.04
 			},

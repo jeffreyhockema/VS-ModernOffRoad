@@ -21,7 +21,6 @@
 				TurnRateLowSpeed: 0.85, TurnRateHighSpeed: 0.96,
 				LateralGripBoost: 0.97,
 				MaxSlipAngleDegrees: 1.2,
-				SideForceCoefficient: 0.45,
 				RideSmoothness: 0.85,
 				SuspensionTravel: 1.5, SuspensionFrequency: 0.8,
 				AirPitchAuthority: 0.6, AirPitchResponse: 0.8

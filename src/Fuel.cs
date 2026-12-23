@@ -259,7 +259,7 @@ namespace DirtBike
             if (now - lastSwap < 600) return;
             lastSwap = now;
             // the swap hands out the vehicle's pack: in somebody's claim that takes the same right as its storage
-            if (!vehicle.World.Claims.TryAccess(player, vehicle.Pos.AsBlockPos, EnumBlockAccessFlags.Use)) return;
+            if (!VehicleAccess.Allowed(vehicle, player, EnumBlockAccessFlags.Use)) return;
             ItemStack given = slot.Itemstack;
             string old = Pack;
             float oldLevel = Level;
