@@ -293,8 +293,6 @@ namespace DirtBike.Sim
             JumpMinVelocity *= jump; JumpMaxVelocity *= jump;
         }
 
-        public SimTuning Clone() => (SimTuning)MemberwiseClone();
-
         static readonly System.Reflection.FieldInfo[] Fields =
             typeof(SimTuning).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
 

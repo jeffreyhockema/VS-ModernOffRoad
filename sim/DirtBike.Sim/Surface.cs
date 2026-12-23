@@ -41,8 +41,6 @@ namespace DirtBike.Sim
         public double AheadSpan;
         double phi;
         bool onLine;
-        /// <summary>Diagnostics: ITerrain.Column calls made through this surface since construction.</summary>
-        public long ColumnQueries;
         /// <summary>
         /// Water (round 3): the floor of a column with liquid is its BED (the wheels drive on it, the water above is
         /// depth that drags). Only while the bike skims (set by BikeSim before SetReference) the liquid surface is the
@@ -257,7 +255,6 @@ namespace DirtBike.Sim
                 }
                 s = (s + 1) & RawMask;
             }
-            ColumnQueries++;
             ColumnInfo ci = Terrain.Column(OriginX + i, OriginZ + j, refY);
             rX[s] = i; rZ[s] = j; rGen[s] = tickGen; rRef[s] = refY; rInfo[s] = ci;
             return ci;

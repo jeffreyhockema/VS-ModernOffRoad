@@ -87,8 +87,6 @@ namespace DirtBike.Sim
         public double GroundRear => pubG[1];
         /// <summary>Diagnostics: rider line target and the upward acceleration the ground ahead demanded (last substep).</summary>
         public double DebugSeatTarget, DebugSeatNeed;
-        /// <summary>Step height in force (blocks): grows with speed for momentum climbing.</summary>
-        public double StepHeightNow => stepEff;
 
         // ================================================================== state
         double lx, lz, y;          // local position (origin in Surface), y world
@@ -112,13 +110,13 @@ namespace DirtBike.Sim
         // the trailer on the ball: its angle, the one the driver is after while backing up, and how far the hands are on that (0..1)
         double fold, foldAim, backing;
         bool wantBack, wantDrive, foldingUp;
-        readonly double[] g = new double[2], gPrev = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
+        readonly double[] g = new double[2], gRest = new double[2], force = new double[2], comp = new double[2];
         readonly SurfaceProps[] props = new SurfaceProps[2];
         readonly float[] water = new float[2];
         readonly double[] wheelDepth = new double[2];
         // water (round 3): skimming across deep water at speed, submerged depth of the chassis, latched splash
         bool skimming, inDeepWater, wasInWater, firstWaterCheck;
-        double liquidAtBike = double.NaN, waterDepthAtBike, submerged;
+        double waterDepthAtBike, submerged;
 
         double lastDrive, lastLoad, surfSpeed, engineLoad, engineLoadTarget;
         // momentum climbing (0.302): step height in force, follows the speed (fast up, slow down)
@@ -158,7 +156,7 @@ namespace DirtBike.Sim
             pitch = pitchRate = lean = leanRate = 0;
             steer = throttle = jumpCharge = 0;
             launched = prevJump = atRest = unloadedAhead = boosting = braking = onWater = false;
-            skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; liquidAtBike = double.NaN; waterDepthAtBike = submerged = 0;
+            skimming = inDeepWater = wasInWater = false; firstWaterCheck = true; waterDepthAtBike = submerged = 0;
             airTime = 0; noContact = 0; sinceJump = 10; coyote = 0; climbRate = 0; restTimer = 0; restCheck = 0; lipComp = 0;
             tanSlope = chord = supportSlope = crossSlope = rearSlip = slipAngle = yawRateCmd = yawRate = wheelAngle = wedged = backing = 0; jammed = wantBack = wantDrive = foldingUp = false;
             lastDrive = 0; lastLoad = 1; engineLoad = engineLoadTarget = 0;
@@ -180,7 +178,6 @@ namespace DirtBike.Sim
                 groundMode = true;
             }
             else groundMode = false;
-            for (int i = 0; i < 2; i++) gPrev[i] = g[i];
             for (int i = 0; i < 2; i++) comp[i] = g[i] - (y + Arm(i) * Math.Sin(pitch));
             seatY = seatS = y; seatV = seatA = 0; haveSeatRef = false; haveGLim = false; seatTargetV = seatFloorV = 0; seatPitch = pitch; seatPitchRate = 0;
             Publish();
@@ -338,7 +335,7 @@ namespace DirtBike.Sim
         readonly SurfaceProps[] targetProps = new SurfaceProps[2];
 
         // raw big-wheel ground at a pose (before sink), shared between the end-of-tick publish and the next substep
-        double rawF, rawR, rawOffF, rawOffR, rawLookF, rawLookR, rawSeatNeed, rawLineSpeed;
+        double rawF, rawR, rawOffF, rawOffR, rawSeatNeed, rawLineSpeed;
         bool rawValid;
 
         /// <summary>Big-wheel ground, gradients and target materials at the current pose (no filters touched).</summary>
@@ -372,7 +369,6 @@ namespace DirtBike.Sim
             double blend = 1 - hs / Math.Max(0.1, t.ExactBlendSpeed);
             double wExact = blend <= 0 ? 0 : blend * blend * (3 - 2 * blend);
             Surface.Wheels(lx, lz, dx, dz, hs, wExact, rawOffF, rawOffR, out rawF, out rawR, out gSlope[0], out gSlope[1]);
-            rawLookF = Surface.LookA; rawLookR = Surface.LookB;
             // what the rider line needs to clear the ground ahead (valley floors, climbs) with its bounded acceleration
             double sinkNow = 0.5 * (props[0].Sink + props[1].Sink) * Planing;
             // horizon: at least the time the line needs to brake its current descent with half its acceleration
@@ -439,7 +435,6 @@ namespace DirtBike.Sim
                         double sink = props[i].Sink * planing;
                         double floorG = Surface.Guard(lx + rawDx * off, lz + rawDz * off, rawDx, rawDz, 0.3) - sink;
                         double v = Math.Min(g[i], Math.Max(cap, floorG));
-                        if (i == 0) rawLookF -= g[i] - v; else rawLookR -= g[i] - v;
                         g[i] = v;
                     }
                 }
@@ -649,7 +644,6 @@ namespace DirtBike.Sim
             }
             Water(h, above);
 
-            for (int i = 0; i < 2; i++) gPrev[i] = g[i];
             if (stopDu != 0)
             {
                 // along the travel line, never reversing the motion
@@ -1215,7 +1209,6 @@ namespace DirtBike.Sim
         {
             SimTuning t = Tuning;
             double liq = c.Loaded ? c.LiquidY : double.NaN;
-            liquidAtBike = liq;
             double hs = Math.Sqrt(vx * vx + vz * vz);
             bool hasLiq = !double.IsNaN(liq);
             // wheel line below the surface. On the ground the wheels stand on the bed, so suspension compressed by a hard

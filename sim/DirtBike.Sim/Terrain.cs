@@ -31,8 +31,6 @@ namespace DirtBike.Sim
         /// <summary>Small-scale roughness 0..1 (drives chatter/particles, not ride height).</summary>
         public float Roughness;
         public SurfaceKind Kind;
-
-        public static SurfaceProps Default => new SurfaceProps { Grip = 1f, Drag = 0.3f, Sink = 0f, Roughness = 0.2f, Kind = SurfaceKind.Hard };
     }
 
     /// <summary>One block column, as seen from a reference height (see ITerrain.Column).</summary>

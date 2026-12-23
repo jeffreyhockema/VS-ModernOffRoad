@@ -154,7 +154,7 @@ namespace SimHarness
             }
             if (floorIdx >= 0) { info.HasFloor = true; info.FloorY = sT[s0 + floorIdx]; info.Props = props[sP[s0 + floorIdx]]; }
             else info.Props = Hard;
-            if (!double.IsNaN(liquidY)) { info.LiquidY = liquidY; info.Props = water; }
+            if (!double.IsNaN(liquidY)) { info.LiquidY = liquidY; if (!info.HasFloor) info.Props = water; }   // as VoxelTerrain: the bed keeps its material
             return info;
         }
 
@@ -219,7 +219,10 @@ namespace SimHarness
                 ColumnInfo a = Column(bx, bz, refY);
                 n++;
                 bool okBase = a.Loaded == L && a.Wall == W && a.HasFloor == F && (!F || Same(a.FloorY, fy)) && Same(a.CeilingY, cy);
-                bool ok = okBase && Same(a.LiquidY, ly) && (int)a.Props.Kind == kind;
+                // the checks were captured when the adapter still reported water for a wet column with a bed (up to
+                // 0.700.0-pre.6; now it reports the bed): there any kind is accepted, the floor and liquid must still agree
+                bool kindOk = (int)a.Props.Kind == kind || F && !double.IsNaN(ly) && kind == (int)SurfaceKind.Water;
+                bool ok = okBase && Same(a.LiquidY, ly) && kindOk;
                 // adapter contract: a liquid run is only followed 32 blocks past the scanned band
                 if (!ok && okBase && !double.IsNaN(a.LiquidY) && a.LiquidY > refY + 30) { deep++; continue; }
                 if (!ok)

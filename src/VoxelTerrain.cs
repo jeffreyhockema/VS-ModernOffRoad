@@ -191,7 +191,9 @@ namespace DirtBike
                 if (!double.IsNaN(liquidY))
                 {
                     info.LiquidY = liquidY;
-                    info.Props = SurfaceMaterials.WaterFor(TerrainEffect);
+                    // the bed keeps its own material (Surface makes it wet: less grip, sinks in, water drag); water
+                    // props only where there is no bed in reach (ColumnInfo contract)
+                    if (!info.HasFloor) info.Props = SurfaceMaterials.WaterFor(TerrainEffect);
                 }
                 return info;
             }
