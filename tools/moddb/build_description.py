@@ -122,6 +122,10 @@ def build(img_base, links):
         "<strong>Easier hitching:</strong> back up to a trailer and it couples by itself, or press U in the driver's seat.",
         "<strong>Backing up:</strong> a trailer swings the opposite way to your steering, as a real one does. Tap A or D to start a turn, "
         "let go to hold it, and tap the other way to undo it.",
+        "<strong>Owners and land claims:</strong> a vehicle or trailer remembers who put it down. The owner can always drive and open it, "
+        "even parked in someone else's claim; anyone else needs access to the claim it stands in. Passenger seats are free for all.",
+        "<strong>Padlocks on the travel trailer:</strong> reinforce and padlock its cupboards, its door or its drawbar. The locks come along "
+        "when it is packed up, and a padlocked drawbar locks the hitch.",
     ]) + "\n</div>"))
 
     out.append(section("New in 0.600", '<div style="padding: 16px 20px 10px;">\n' + ul([
@@ -227,7 +231,7 @@ def build(img_base, links):
         "<strong>Hills that matter.</strong> The engine is power-limited: climbs bleed off speed and bog the engine, and descents add speed.",
         "<strong>Surfaces feel different.</strong> Soil grips best, gravel is loose, sand spins the wheel, snow drags and needs a run-up, ice "
         "slides and can't be climbed, and mud is heavy and slow. Too much throttle on loose ground throws up a roost of dirt.",
-        "<strong>Water.</strong> Ford water up to about a block deep with a big spray. At boost speed you can skim a short stretch of deep "
+        "<strong>Water.</strong> Ford water up to about a block deep with a big spray; the river bed under it rides like sand, gravel or stone. At boost speed you can skim a short stretch of deep "
         "water. Ride into a lake and you get dumped: the bike sinks and you swim.",
         "<strong>Forests.</strong> Push through grass, leaves and branches. At speed some grown leaves break and branchy leaves drop sticks; "
         "crops, saplings and player-placed leaves are never harmed. Breaking is decided by the server and respects land claims.",

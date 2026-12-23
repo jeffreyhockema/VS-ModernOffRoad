@@ -3,6 +3,8 @@
 	"modid": "modernvehicles",
 	"name": "Modern Vehicles",
 	"version": "0.700.0-pre.7",
+	"authors": ["eXception386"],
+	"website": "https://mods.vintagestory.at/modernoffroad",
 	"description": "Ten rideable vehicles (a smoky starter bike, dirt bike, enduro, sport ATV, dune buggy, sport UTV, utility UTV, snowmobile, electric golf cart and a five-seat pickup) and five trailers, one of them a home you can walk into, for fast, forgiving long-distance travel and hauling. Real suspension and traction: blocky hills ride like dirt mounds, sand, snow, ice and mud each feel different, crests launch you, water can be skimmed, and crashes are shrugged off.",
 	"side": "Universal",
 	"requiredOnClient": true,
