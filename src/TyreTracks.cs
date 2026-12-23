@@ -32,7 +32,7 @@ namespace DirtBike
         const float TilePerBlock = 2f;        // the texture is half a block long
         const float Lift = 0.012f;
         const float ZOffset = 0.0004f;
-        const double DrawDistance = 140;
+        public const double DrawDistance = 140;
         const double RebaseDistance = 400;
         const int MaxDirty = 64;
 

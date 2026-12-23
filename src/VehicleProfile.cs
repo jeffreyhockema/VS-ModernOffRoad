@@ -81,7 +81,7 @@ namespace DirtBike
         /// <summary>Times the smoke of a healthy engine.</summary>
         public float Smoke = 1;
         public FuelSpec Fuel = new FuelSpec();
-        /// <summary>Engine sound set (0.303); the default is the dirt bike's.</summary>
+        /// <summary>Engine sound set (0.303). The defaults are the first (synthesised two-stroke) dirt bike's; every vehicle file sets its own.</summary>
         public EngineSpec Engine = new EngineSpec();
 
         static readonly Dictionary<string, VehicleProfile> cache = new Dictionary<string, VehicleProfile>();

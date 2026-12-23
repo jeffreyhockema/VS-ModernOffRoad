@@ -18,6 +18,8 @@ namespace DirtBike
         const float SpeedOfSound = 343f;  // blocks are metres
         const float MasterGain = 1.5f;    // the layers are mastered with headroom; EngineVolume 0.55 is the old level
         const float DisposeAfter = 4f;    // seconds of silence after which a layer's sound is let go
+        const int LoopRange = 48;          // the loops' range (Load)
+        const double OutOfEarshot = LoopRange + 8;   // beyond this the loops are let go; the model runs on
 
         /// <summary>Moments of the engine that also show (VehicleEffects): the pops of a closed throttle, gear changes.</summary>
         public enum EngineCue { Shift, Pop }
@@ -136,6 +138,13 @@ namespace DirtBike
                     dopTarget = GameMath.Clamp(SpeedOfSound / (SpeedOfSound + GameMath.Clamp(vr, -80f, 80f)), 0.8f, 1.25f);
                 }
                 lastDist = dist;
+                // nobody hears it: let go of the loops (they count against the game's 250 sounds); Load brings them back
+                if (dist > OutOfEarshot)
+                {
+                    StopLoops();
+                    doppler = 1f;
+                    return;
+                }
             }
             else lastDist = double.NaN;
             doppler += (dopTarget - doppler) * (1f - (float)Math.Exp(-dt * 5f));
@@ -236,7 +245,7 @@ namespace DirtBike
                 ShouldLoop = true,
                 DisposeOnFinish = false,
                 Position = new Vec3f(x, y, z),
-                Range = 48,
+                Range = LoopRange,
                 ReferenceDistance = 4,
                 Volume = 0f,
                 SoundType = EnumSoundType.Entity,

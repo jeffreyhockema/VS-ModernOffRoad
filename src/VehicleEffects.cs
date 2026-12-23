@@ -72,6 +72,7 @@ namespace DirtBike
 
         Wheel[] wheels;
         TyreTracks tracks;
+        float camDist;
         VehicleRig contactsOf;
         bool four, crawler;                      // stands on its own (no bike); driven by a track
         float tyreHalf = 0.085f;                 // half width of the wheel that is being worked on
@@ -145,7 +146,8 @@ namespace DirtBike
             if (!RefreshWheels(dt)) return;
             UpdateInputs(pose, dt);
 
-            if (cfg.TyreTracks && tracks == null) tracks = new TyreTracks(capi, wheels.Length);
+            // tracks (a few hundred kB and a mesh each) only for a vehicle that has moved within sight: not for every parked one
+            if (cfg.TyreTracks && tracks == null && Math.Abs(pose.Speed) > 0.3f && camDist < TyreTracks.DrawDistance) tracks = new TyreTracks(capi, wheels.Length);
             else if (!cfg.TyreTracks && tracks != null) { tracks.Dispose(); tracks = null; }
             tracks?.SetLightPos(pose.X, pose.BaseY + dimY + 0.5, pose.Z);
 
@@ -190,6 +192,7 @@ namespace DirtBike
             Vec3d cam = capi.World.Player.Entity.CameraPos;
             double dx = pose.X - cam.X, dy = pose.BaseY + dimY - cam.Y, dz = pose.Z - cam.Z;
             float dist = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            camDist = dist;
             float far = local || dist < 20 ? 1f : dist > 100 ? 0f : 20f / dist;
             float level = cfg.EffectsLevel <= 0 ? 0.4f : cfg.EffectsLevel == 1 ? 1f : 1.7f;
             q = cfg.Particles ? level * particleLevel * far : 0f;

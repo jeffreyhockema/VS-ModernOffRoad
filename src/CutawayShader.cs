@@ -142,6 +142,24 @@ namespace DirtBike
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Takes exactly our edit out of a source again, keeping whatever another mod changed in it since; null if it is not
+        /// there as we made it.
+        /// </summary>
+        public static string Uninject(string code)
+        {
+            if (code == null) return null;
+            string renamed = "void " + VanillaMain + "()";
+            int tail = code.LastIndexOf("\n" + Tail, StringComparison.Ordinal);
+            int main = code.IndexOf(renamed, StringComparison.Ordinal);
+            if (tail < 0 || main < 0 || main > tail || code.IndexOf(renamed, main + 1, StringComparison.Ordinal) >= 0) return null;
+            var sb = new StringBuilder(code.Length);
+            sb.Append(code, 0, main).Append("void main()");
+            sb.Append(code, main + renamed.Length, tail - main - renamed.Length);
+            sb.Append(code, tail + 1 + Tail.Length, code.Length - tail - 1 - Tail.Length);
+            return sb.ToString();
+        }
+
         /// <summary>true for every char inside a // or /* */ comment.</summary>
         static bool[] CommentMask(string s)
         {

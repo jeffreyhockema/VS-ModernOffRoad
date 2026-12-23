@@ -270,7 +270,7 @@ namespace DirtBike
             {
                 CheckClientHandOver();
                 // not drawn this frame (culled / out of range): BeforeRender, and with it the engine sound, is skipped
-                if (!IsRendered) (Properties.Client.Renderer as DirtBikeRenderer)?.UpdateSoundCulled();
+                if (!IsRendered) (Properties.Client.Renderer as DirtBikeRenderer)?.UpdateSoundCulled(dt);
             }
             // Server: the physics manager skips mounts driven by a live player (PhysicsManager: tickable is a
             // PhysicsBehaviorBase whose Controller is an alive EntityPlayer), so foliage breaking runs here.
@@ -312,7 +312,7 @@ namespace DirtBike
         /// <summary>The local player sits on this bike (any seat).</summary>
         public bool LocalPlayerMounted => capi != null && capi.World.Player?.Entity?.MountedOn?.Entity == this;
 
-        bool SimDriven
+        internal bool SimDriven
         {
             get
             {

@@ -3,7 +3,6 @@
 Points are P(x, y, h) as in _trailer.py. Axle x = 8, coupler at x = -30.4 (trailer.length 2.4), wheels 11.6 px out.
 RACK lists the places of the tools; rack() turns it into the json the entity needs (tools/rack_preview.py draws it loaded).
 Extra joints: `hatch` (21 frames: the upper drawer of the front box slides out), `ramp` (21 frames: 0 up, 20 down on the ground)."""
-import math
 
 import numpy as np
 

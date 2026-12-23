@@ -50,6 +50,12 @@ namespace DirtBike
             foreach (JsonObject o in c.AsArray())
             {
                 JsonObject b = o["box"];
+                // a place without a box could never be clicked, one without fits never holds anything
+                if (!b.Exists || o["fits"].AsArray() is not { Length: > 0 })
+                {
+                    log?.Warning("[modernvehicles] {0}: rack place '{1}' has no box or no fits; skipped.", code, o["name"].AsString("?"));
+                    continue;
+                }
                 float x1 = b["x1"].AsFloat(), x2 = b["x2"].AsFloat(), y1 = b["y1"].AsFloat(), y2 = b["y2"].AsFloat(), z1 = b["z1"].AsFloat(), z2 = b["z2"].AsFloat();
                 places.Add(new Place
                 {

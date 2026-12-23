@@ -23,7 +23,7 @@ namespace DirtBike
     ///     chunktransparent (the pattern Sea, Earth and AstraTerra use). chunkshadowmap is not touched, so the
     ///     shadow passes (ShadowNear / ShadowFar, drawn with that program) keep every block: shadows stay right.
     ///   * Safety net: a postfix on ShaderProgram.Compile. If one of our edited programs fails to compile, the
-    ///     vanilla source is put back and it is compiled again, so a driver that dislikes the edit costs the
+    ///     edit is taken out again (keeping what other shader mods changed) and it is compiled again, so a driver that dislikes the edit costs the
     ///     feature, never the terrain.
     ///   * Uniforms: a postfix on ShaderProgramBase.Use (ChunkRenderer.RenderOpaque / RenderOIT /
     ///     RenderAfterOIT call chunkopaque.Use() etc. right before drawing the chunk pools) uploads the four vec4
@@ -172,7 +172,7 @@ namespace DirtBike
             }
         }
 
-        // ShaderProgram.Compile(): if our edit broke it, put the vanilla source back and compile once more
+        // ShaderProgram.Compile(): if our edit broke it, take it out again and compile once more
         static void CompilePostfix(ShaderProgram __instance, ref bool __result)
         {
             if (__result || recompiling) return;
@@ -181,7 +181,8 @@ namespace DirtBike
             try
             {
                 log?.Warning("[modernvehicles] Shader {0} did not compile with the see-through code; using the vanilla shader (the riding camera does not see through these blocks).", __instance.PassName);
-                __instance.FragmentShader.Code = vanillaCode[slot];
+                // only our edit comes out: another shader mod may have changed the source after we did
+                __instance.FragmentShader.Code = CutawayShader.Uninject(__instance.FragmentShader.Code) ?? vanillaCode[slot];
                 injected[slot] = false;
                 vanillaCode[slot] = null;
                 recompiling = true;

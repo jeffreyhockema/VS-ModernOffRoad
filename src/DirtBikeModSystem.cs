@@ -218,6 +218,7 @@ namespace DirtBike
             capi = api;
             api.RegisterEntityRendererClass("DirtBikeRenderer", typeof(DirtBikeRenderer));
             api.RegisterEntityRendererClass("TrailerRenderer", typeof(TrailerRenderer));
+            TravelMeshes.Hook(api);
             LoadClientConfig(api);
             api.Network.GetChannel(ChannelName).SetMessageHandler<DirtBikeConfig>(OnServerConfig);
             api.Network.GetChannel(ChannelName).SetMessageHandler<ObstacleBreakMsg>(OnObstacleBreaks);

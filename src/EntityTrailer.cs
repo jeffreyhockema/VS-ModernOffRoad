@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DirtBike.Sim;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -417,6 +418,7 @@ namespace DirtBike
             if (byEntity.Controls.ShiftKey && byEntity.MountedOn == null)
             {
                 if (Bunk != null && Bunk.Occupied) { VehiclePickup.Error(byEntity, "bunk", "modernvehicles:bunk-occupied"); return; }
+                if (TowId != 0 && World.Side == EnumAppSide.Server) { VehiclePickup.Error(byEntity, "hitch", "modernvehicles:pickup-hitched"); return; }
                 if (Spec.Parks && World.Side == EnumAppSide.Server && TravelPark.HasCargo(this)) { VehiclePickup.Error(byEntity, "travel", "modernvehicles:pickup-travelfull"); return; }
                 if (Rack != null && World.Side == EnumAppSide.Server && !Rack.Empty) { VehiclePickup.Error(byEntity, "rack", "modernvehicles:pickup-rackfull"); return; }
                 VehiclePickup.Try(this, byEntity, storage);
@@ -434,7 +436,10 @@ namespace DirtBike
             // a tool in the hand: it goes on the rack wherever one clicks (the drawers open when there is no place left for it)
             if (place >= 0 || Rack != null && !drawbar && Rack.Takes(itemslot?.Itemstack) && (!cargo || Rack.PlaceFor(itemslot.Itemstack, -1) >= 0))
             {
-                holds[byEntity.EntityId] = World.ElapsedMilliseconds + 400;
+                long now = World.ElapsedMilliseconds;
+                // players who went away leave their entry behind: clear the old ones now and then
+                if (holds.Count > 8) foreach (long id in holds.Where(h => h.Value < now).Select(h => h.Key).ToList()) holds.Remove(id);
+                holds[byEntity.EntityId] = now + 400;
                 if (World.Side == EnumAppSide.Server && (byEntity as EntityPlayer)?.Player is Vintagestory.API.Server.IServerPlayer user) Rack.Use(user, itemslot, place);
                 return;
             }
@@ -574,7 +579,17 @@ namespace DirtBike
 
         public override void Die(EnumDespawnReason reason = EnumDespawnReason.Death, DamageSource damageSourceForDeath = null)
         {
-            if (Alive && reason == EnumDespawnReason.Death && World.Side == EnumAppSide.Server) Rack?.DropAll();
+            if (Alive && reason == EnumDespawnReason.Death && World.Side == EnumAppSide.Server)
+            {
+                Rack?.DropAll();
+                // a travel trailer's household is in its saved attributes: it drops as the item that carries them
+                if (Spec.Parks && TravelPark.HasCargo(this) && World.GetItem(new AssetLocation(Code.Domain, Code.Path)) is Item item)
+                {
+                    var stack = new ItemStack(item);
+                    TravelPark.Save(this, stack);
+                    World.SpawnItemEntity(stack, Pos.XYZ.Add(0, 0.5, 0));
+                }
+            }
             base.Die(reason, damageSourceForDeath);
         }
 

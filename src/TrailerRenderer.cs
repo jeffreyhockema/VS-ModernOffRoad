@@ -109,7 +109,7 @@ namespace DirtBike
             joints.Set(Parked, trailer.Tow == null ? 1 : 0);
             joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
             // the ramp of the tool trailer lies on the ground while it stands on its own
-            ramp = GameMath.Clamp(ramp + (trailer.Tow == null && !trailer.Rolling ? dt : -dt) / 1.1f, 0f, 1f);
+            ramp = GameMath.Clamp(ramp + (trailer.Tow == null ? dt : -dt) / 1.1f, 0f, 1f);
             if (joints.Has(Ramp)) joints.Set(Ramp, ramp * ramp * (3 - 2 * ramp) * joints.Last(Ramp));
             if (!joints.Has(Hatch)) return;
             joints.Set(BedLoaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.BedLoadedKey) ? 1 : 0);

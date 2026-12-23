@@ -10,6 +10,10 @@ namespace DirtBike
     /// All speeds are in blocks per second, accelerations in blocks per second squared.
     ///
     /// The physics fields map 1:1 (same names, same defaults) onto <see cref="SimTuning"/>, see <see cref="ApplyTo"/>.
+    ///
+    /// Sent to clients with implicit protobuf tags, which are numbered by field name in alphabetical order: adding or
+    /// renaming a field shifts the tags after it, so client and server must run the same mod version (the game makes
+    /// sure of that for a mod that is required on both sides).
     /// </summary>
     [ProtoContract(ImplicitFields = ImplicitFields.AllPublic, SkipConstructor = true)]
     public class DirtBikeConfig
@@ -231,6 +235,10 @@ namespace DirtBike
             t.RideSmoothness = F(RideSmoothness, 5, 2000);
             t.LateralGripBoost = F(LateralGripBoost, 0.1, 10);
             t.SuspensionTravel = F(SuspensionTravel, 0.12, 1);
+            // the sag at rest is Gravity / (2 pi SuspensionFrequency)^2: a heavy Gravity with short travel would leave the
+            // vehicle sitting on its bump stops, so the travel grows to keep the sag within 60 % of it (the defaults: 20 %)
+            double omega = 2 * Math.PI * Math.Max(0.1, t.SuspensionFrequency);
+            t.SuspensionTravel = Math.Max(t.SuspensionTravel, (float)Math.Min(1, t.Gravity / (omega * omega) / 0.6));
             t.GroundAdhesion = F(GroundAdhesion, 1, 10);
             t.MomentumStepHeight = Math.Max(t.StepHeight, F(MomentumStepHeight, 0.3, 3.3));
             t.MomentumStepFullSpeed = F(MomentumStepFullSpeed, 2, 120);

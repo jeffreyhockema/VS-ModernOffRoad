@@ -90,6 +90,8 @@ namespace DirtBike
             // hand-over checks, remote estimate, and the latch of this frame's pose (before the physics ticks)
             bike.FrameUpdate(dt);
             BikePose pose = bike.Pose;
+            culledX = double.NaN;   // UpdateSoundCulled starts its estimate afresh the next time
+            if (culled != null) culled.Speed = pose.Speed;
 
             ConsumeEvents(pose);
             UpdateWheelsAndSteer(pose, dt);
@@ -351,22 +353,33 @@ namespace DirtBike
             });
         }
 
+        BikePose culled;
+        double culledX = double.NaN, culledZ;
+
         /// <summary>
-        /// The engine skips BeforeRender for a frustum-culled / out-of-range bike, so the loops would keep playing at
-        /// their last place after the rider got off. Called from the bike's client game tick while it is not rendered:
-        /// stops the engine when nobody sits on it, otherwise keeps it at the bike's position.
+        /// The engine skips BeforeRender for a frustum-culled / out-of-range bike: without this its engine would hold its
+        /// last note (a vehicle passing behind the listener) and keep playing after the rider got off. Called from the
+        /// bike's client game tick while it is not rendered. The own vehicle's pose stays live; somebody else's is
+        /// estimated from where it moved, which is all the engine model needs (speed, and the throttle guessed from it).
         /// </summary>
-        public void UpdateSoundCulled()
+        public void UpdateSoundCulled(float dt)
         {
-            if (engine == null) return;
-            EntityPos p = entity.Pos;
-            if (bike == null || !bike.EngineRuns)
+            if (bike == null || !(dt > 0) || capi.IsGamePaused) return;
+            BikePose pose;
+            if (bike.SimDriven) pose = bike.Pose;
+            else
             {
-                wasOccupied = false;
-                StopEngineSound(p.X, p.Y, p.Z);
-                return;
+                EntityPos p = entity.Pos;
+                culled ??= new BikePose();
+                float v = double.IsNaN(culledX) ? 0f : (float)(((p.X - culledX) * Math.Sin(p.Yaw) + (p.Z - culledZ) * Math.Cos(p.Yaw)) / dt);
+                culledX = p.X; culledZ = p.Z;
+                culled.X = p.X; culled.BaseY = p.Y; culled.Z = p.Z; culled.Yaw = p.Yaw;
+                culled.Speed += (GameMath.Clamp(v, -60f, 60f) - culled.Speed) * Exp1(dt, 6f);
+                culled.Airborne = p.Motion.Y != 0;
+                culled.OnWater = bike.FeetInLiquid;
+                pose = culled;
             }
-            engine.SetPosition(p.X, p.Y, p.Z);
+            UpdateSound(pose, dt);
         }
 
         void StopEngineSound(double x, double y, double z)

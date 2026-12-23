@@ -51,6 +51,11 @@ namespace DirtBike
         readonly Vec3d pos = new Vec3d();
         readonly Vec3f vel = new Vec3f();
         EvolvingNatFloat opacity = EvolvingNatFloat.NoValueSet, sizeEvolve = EvolvingNatFloat.NoValueSet;
+        // what opacity and sizeEvolve were made for: a new curve only when Alpha, FadeOut or Grow changed (particles keep a
+        // reference to the curve they were born with, so a curve is replaced, never changed)
+        int madeAlpha = -1;
+        float madeGrow = float.NaN;
+        bool madeFade;
 
         public FxEmitter(EnumParticleModel model) { this.model = model; }
 
@@ -71,8 +76,16 @@ namespace DirtBike
         {
             if (n <= 0 || Palette == null || Alpha <= 0) return;
             quantity = n;
-            opacity = FadeOut ? new EvolvingNatFloat(EnumTransformFunction.QUADRATIC, -(float)Math.Sqrt(Alpha)) : EvolvingNatFloat.NoValueSet;
-            sizeEvolve = Grow > 0 ? new EvolvingNatFloat(EnumTransformFunction.ROOT, Grow * Grow) : EvolvingNatFloat.NoValueSet;
+            if (Alpha != madeAlpha || FadeOut != madeFade)
+            {
+                opacity = FadeOut ? new EvolvingNatFloat(EnumTransformFunction.QUADRATIC, -(float)Math.Sqrt(Alpha)) : EvolvingNatFloat.NoValueSet;
+                madeAlpha = Alpha; madeFade = FadeOut;
+            }
+            if (Grow != madeGrow)
+            {
+                sizeEvolve = Grow > 0 ? new EvolvingNatFloat(EnumTransformFunction.ROOT, Grow * Grow) : EvolvingNatFloat.NoValueSet;
+                madeGrow = Grow;
+            }
             ParentVelocityWeight = Wind;
             ParentVelocity = Wind > 0 ? GlobalConstants.CurrentWindSpeedClient : Still;
             capi.World.SpawnParticles(this);

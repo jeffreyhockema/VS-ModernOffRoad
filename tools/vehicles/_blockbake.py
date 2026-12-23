@@ -7,7 +7,6 @@ vkit.bake.bake() writes an entity shape on a 512 px sheet into a temporary folde
   - splits or merges models: several shapes can share a sheet (unlit / lit, the two halves of the bed) and equal tiles are stored once.
 """
 import json
-import math
 import os
 import tempfile
 

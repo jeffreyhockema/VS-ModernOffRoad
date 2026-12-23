@@ -78,7 +78,8 @@ namespace DirtBike
     /// march) and stay a little above the ground. Far vehicles get one pool, very far ones none (their lenses still glow).
     ///
     /// A Before-stage renderer at 0.05: after the camera (0.0), before the game collects the lights (SystemRenderPlayerEffects,
-    /// 0.1). At that point EntityDirtBike.Pose is the pose this frame is drawn with, so the light does not trail the vehicle. It
+    /// 0.1). Remote vehicles get this frame's estimate here (FrameUpdate), so EntityDirtBike.Pose is the pose this frame is drawn
+    /// with and the light does not trail the vehicle. It
     /// also runs for vehicles behind the camera, whose light may well be in view.
     /// </summary>
     public sealed class VehicleLights : IRenderer
@@ -202,6 +203,9 @@ namespace DirtBike
                 double dx = p.X - cam.X, dy = p.InternalY - cam.Y, dz = p.Z - cam.Z;
                 // the vehicle we sit on always comes first
                 l.Distance2 = self.MountedOn?.Entity == l.Bike ? 0 : dx * dx + dy * dy + dz * dz;
+                // somebody else's vehicle: its estimate of this frame is made in the renderer's BeforeRender, which comes
+                // after this; made here instead (once a frame, the renderer then finds it done), the light keeps up with it
+                if (!l.Bike.SimDriven) l.Bike.FrameUpdate(dt);
                 UpdateState(l, l.Bike.Pose, dt);
                 if (l.Headlights || l.NearPool.Added || l.FarPool.Added || l.BrakePool.Added) lit.Add(l);
             }

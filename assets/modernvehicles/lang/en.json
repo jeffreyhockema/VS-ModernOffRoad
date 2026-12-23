@@ -7,7 +7,7 @@
 	"item-dirtbike-orange": "Dirt Bike (Orange)",
 	"item-dirtbike-yellow": "Dirt Bike (Yellow)",
 	"item-dirtbike-black": "Dirt Bike (Black)",
-	"itemdesc-dirtbike-*": "A temporal-gear powered dirt bike. Right click the ground to put it down, right click it to ride.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
+	"itemdesc-dirtbike-*": "A light, nimble dirt bike. Right click the ground to put it down, right click it to ride.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
 
 	"item-creature-dirtbike-red": "Dirt Bike (Red)",
 	"item-creature-dirtbike-blue": "Dirt Bike (Blue)",
@@ -22,7 +22,7 @@
 	"item-enduro-orange": "Enduro (Orange)",
 	"item-enduro-yellow": "Enduro (Yellow)",
 	"item-enduro-black": "Enduro (Black)",
-	"itemdesc-enduro-*": "A big temporal-gear powered adventure bike: faster and steadier at speed than the dirt bike, heavier in the air. Carries a passenger.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
+	"itemdesc-enduro-*": "A big adventure bike: faster and steadier at speed than the dirt bike, heavier in the air. Carries a passenger.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
 
 	"item-atv-red": "Sport ATV (Red)",
 	"item-atv-blue": "Sport ATV (Blue)",
@@ -30,7 +30,7 @@
 	"item-atv-orange": "Sport ATV (Orange)",
 	"item-atv-yellow": "Sport ATV (Yellow)",
 	"item-atv-black": "Sport ATV (Black)",
-	"itemdesc-atv-*": "A temporal-gear powered sport quad: nearly as quick as the dirt bike, sure-footed on side slopes and ice, and the rear slides out in hard turns. Too wide for 1-block gaps. One seat. Tows the utility trailer.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
+	"itemdesc-atv-*": "A sport quad: nearly as quick as the dirt bike, sure-footed on side slopes and ice, and the rear slides out in hard turns. Too wide for 1-block gaps. One seat. Tows the utility trailer.\n\nW/S: throttle / brake & reverse\nA/D: steer\nSprint: boost\nJump: tap to hop, hold to charge a big jump\nSneak: get off\nShift + right click: pick it back up",
 
 	"item-golfcart-red": "Golf Cart (Red)",
 	"item-golfcart-blue": "Golf Cart (Blue)",
@@ -272,6 +272,7 @@
 	"park-occupied": "Somebody or something is standing in the way. Step aside and try again (right click the side of the trailer).",
 	"park-claimed": "This area is claimed: you cannot set up or pack up the trailer here.",
 	"pack-occupied": "There is still somebody inside.",
+	"pickup-hitched": "Unhitch the trailer first.",
 	"pack-locked": "Somebody else's padlock is on this trailer or on something inside it.",
 	"pack-reinforced": "This game version gives no way to carry the reinforcement of this trailer along: take it off first (plumb and square).",
 	"hitch-locked": "The drawbar of this trailer is padlocked.",

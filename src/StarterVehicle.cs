@@ -86,6 +86,9 @@ namespace DirtBike
             Item item = world.GetItem(type.Code);
             if (item == null) return;
             var stack = new ItemStack(item);
+            // with the starter's tank, not the little a new one comes with
+            VehicleFuel.Load(world, vehicle, VehicleProfile.For(type, api.Logger), null, VehicleFuel.StarterShare);
+            VehicleFuel.Save(vehicle, stack);
             if (!player.InventoryManager.TryGiveItemstack(stack, true)) world.SpawnItemEntity(stack, me.XYZ);
             Tell(player, "modernvehicles:starter-item", name);
         }

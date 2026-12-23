@@ -19,7 +19,7 @@ import re
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vkit import render as R  # noqa: E402

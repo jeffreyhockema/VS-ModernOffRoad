@@ -178,7 +178,11 @@ namespace DirtBike
     /// </summary>
     public class BlockTravelShell : Block
     {
-        string Kind => Variant["kind"];
+        // asked for every collision and selection box of every piece: looked up once
+        string kind;
+        TravelShellDef def;
+        string Kind => kind ??= Variant["kind"];
+        TravelShellDef Def => def ??= TravelShellDef.Get(api);
         static readonly Cuboidf[] None = Array.Empty<Cuboidf>();
 
         static BlockEntityTravelShell Part(IBlockAccessor ba, BlockPos pos) => ba.GetBlockEntity(pos) as BlockEntityTravelShell;
@@ -186,7 +190,7 @@ namespace DirtBike
         Cuboidf[] BoxesAt(IBlockAccessor ba, BlockPos pos)
         {
             BlockEntityTravelShell be = Part(ba, pos);
-            TravelShellDef.Cell c = be == null ? null : TravelShellDef.Get(api).At(be.I, be.J, be.K);
+            TravelShellDef.Cell c = be == null ? null : Def.At(be.I, be.J, be.K);
             return c == null ? None : (Kind == "dooropen" ? c.Open : be.Low && c.Low != null ? c.Low : c.Boxes)[be.Rot];
         }
 
@@ -266,7 +270,7 @@ namespace DirtBike
             }
             bool open = kind == "doorclosed";
             TravelSite site = be.Site;
-            foreach (TravelShellDef.Cell c in TravelShellDef.Get(api).Cells.Values)
+            foreach (TravelShellDef.Cell c in Def.Cells.Values)
                 if (c.Kind == "doorclosed") Part(world.BlockAccessor, site.Cell(c.I, c.J, c.K))?.Become(open ? "dooropen" : "doorclosed");
             world.PlaySoundAt(new AssetLocation("game:sounds/block/metaldoor"), blockSel.Position, 0, byPlayer, true, 16);
             return true;
@@ -274,7 +278,7 @@ namespace DirtBike
 
         bool DoorLocked(IWorldAccessor world, TravelSite site, IPlayer player)
         {
-            foreach (TravelShellDef.Cell c in TravelShellDef.Get(api).Cells.Values)
+            foreach (TravelShellDef.Cell c in Def.Cells.Values)
                 if (c.Kind == "doorclosed" && TravelLocks.LockedFor(world, site.Cell(c.I, c.J, c.K), player)) return true;
             return false;
         }
@@ -408,6 +412,14 @@ namespace DirtBike
 
         static readonly object cacheLock = new object();
 
+        /// <summary>The meshes hold texture atlas positions: made again after the textures were reloaded.</summary>
+        internal static void Hook(ICoreClientAPI capi)
+        {
+            void Forget() { lock (cacheLock) capi.ObjectCache.Remove("modernvehicles-travelmeshes"); }
+            capi.Event.ReloadTextures += Forget;
+            capi.Event.ReloadShapes += Forget;
+        }
+
         static TravelMeshes Of(ICoreClientAPI capi)
         {
             lock (cacheLock)
@@ -421,7 +433,7 @@ namespace DirtBike
 
         static string Num(int v) => v < 0 ? "m" + (-v).ToString(CultureInfo.InvariantCulture) : v.ToString(CultureInfo.InvariantCulture);
 
-        public static MeshData Get(ICoreClientAPI capi, ITesselatorAPI tess, Block block, BlockEntityTravelShell be)
+        internal static MeshData Get(ICoreClientAPI capi, ITesselatorAPI tess, Block block, BlockEntityTravelShell be)
         {
             TravelMeshes all = Of(capi);
             string kind = block.Variant["kind"], cell = Num(be.I) + "_" + Num(be.J) + "_" + Num(be.K);

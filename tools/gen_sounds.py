@@ -35,7 +35,8 @@ START_DEG = 30.0      # loops start this many crank degrees before cylinder 1 fi
 # ====================================================================== engines
 
 ENGINES = {
-    # 250 cc two-stroke single: fires every revolution, expansion chamber, comes "on the pipe" around 8000 rpm
+    # 250 cc single. The shipped layers are rendered by tools/esim_engine.py as a four-stroke (recorded=True);
+    # the two-stroke synth below (fires every revolution, expansion chamber, "on the pipe" near 8000 rpm) is the old one
     "dirtbike": dict(
         recorded=True,                    # layers and pops rendered by tools/esim_engine.py (now a four-stroke)
         stroke=2, fires=(0.0,), idle=1750, redline=11800,

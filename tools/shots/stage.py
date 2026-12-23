@@ -1,5 +1,5 @@
 """Sends raw ShotBot lines and waits for them; helpers to stage vehicles relative to the camera."""
-import math, os, sys, time, subprocess
+import math, os, time
 B = os.path.expandvars(r"%LOCALAPPDATA%\vscycle-shots\run\bot")
 n0 = int(time.time())
 def rd(f):

@@ -113,7 +113,6 @@ def spring(g, top, bot, r=0.85, wire=0.26, turns=5, mat=M.SPRING, inset=0.13, **
 def spring_group(parent, name, top, bot):
     """A child joint at the bottom mount with its y axis along the shock: animate it with
     shock_pose() so that the coil follows both mounts. parent must be the body (the joint that does not move)."""
-    from .shape import euler, frame_along
     top, bot = v3(top), v3(bot)
     y = (top - bot) / np.linalg.norm(top - bot)
     x = np.cross(y, (0, 0, 1.0)) if abs(y[2]) < 0.9 else np.cross(y, (1.0, 0, 0))

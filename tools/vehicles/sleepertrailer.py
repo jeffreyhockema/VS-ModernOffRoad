@@ -11,7 +11,7 @@ from vkit import mats as M
 from vkit import skin as K
 from vkit.shape import Vehicle, aim, frame_along, rot
 
-from ._trailer import (AMBER, BLK, CAGE, CANVAS, DARK, P, ROPE, SUB, TREADPLATE, ZINC, axle, coupler, crate, finish, jockey, lamps, mudflap, painted,
+from ._trailer import (AMBER, BLK, CAGE, CANVAS, DARK, P, SUB, TREADPLATE, ZINC, axle, coupler, crate, finish, jockey, lamps, mudflap, painted,
                        plate, reflector, sack, wood)
 
 PX = 8 - 16 * 2.5                       # coupler
