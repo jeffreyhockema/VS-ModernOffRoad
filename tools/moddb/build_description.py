@@ -340,7 +340,7 @@ def build(img_base, links):
 
 GITHUB = "https://github.com/jeffreyhockema/VS-ModernVehicles"
 GITHUB_RAW = "https://raw.githubusercontent.com/jeffreyhockema/VS-ModernVehicles/main/"
-SUMMARY = "Ride dirt bikes, ATVs, UTVs, a buggy, snowmobile or pickup, and tow a trailer you can live in."
+SUMMARY = "Ten vehicles that ride blocky hills like dirt, and five trailers, one a camper you can live in."
 GALLERY = [  # the images for ModDB's own image gallery, in upload order, with their captions
     ("hero.jpg", "Across the fields"),
     ("04-ride-together.jpg", "Riding together"),
