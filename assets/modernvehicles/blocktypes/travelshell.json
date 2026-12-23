@@ -9,6 +9,8 @@
 	],
 	// allowStepWhenStuck: the game stops stepping somebody up who touches the next tread already
 	attributes: { handbook: { exclude: true }, allowStepWhenStuck: true },
+	// a padlock (after the plumb and square) on the door or the drawbar: src/TravelLocks.cs
+	behaviors: [{ name: "Lockable" }],
 	drawtype: "json",
 	shape: { base: "game:block/basic/cube" },
 	textures: {

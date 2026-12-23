@@ -128,7 +128,7 @@ namespace DirtBike
     /// Who may use a vehicle or trailer that stands in a land claim. Its owner (whoever put it down, or the player a starter
     /// vehicle was given to) always may, in any claim: visiting somebody with one's own bike must not lock one out of it.
     /// Anybody else needs the claim's access right at the place where it stands, as for a chest there. Outside claims
-    /// everybody may, as with the game's boats. Server only (the game answers every claim question with yes on a client).
+    /// everybody may, as with the game's boats. A travel trailer whose drawbar was padlocked is for its lock holders only. Server only (the game answers every claim question with yes on a client).
     /// </summary>
     public static class VehicleAccess
     {
@@ -152,7 +152,14 @@ namespace DirtBike
         public static bool Allowed(Entity vehicle, IPlayer player, EnumBlockAccessFlags flag, bool tell = true)
         {
             if (vehicle == null || player == null) return false;
-            if (vehicle.World.Side != EnumAppSide.Server || IsOwner(vehicle, player)) return true;
+            if (vehicle.World.Side != EnumAppSide.Server) return true;
+            // a padlock on the drawbar of a travel trailer (TravelLocks) holds even against its owner, as padlocks do
+            if (TravelLocks.HitchLockedFor(vehicle, player))
+            {
+                if (tell && player.Entity != null) VehiclePickup.Error(player.Entity, "locked", "modernvehicles:hitch-locked");
+                return false;
+            }
+            if (IsOwner(vehicle, player)) return true;
             BlockPos at = vehicle.Pos.AsBlockPos;
             return tell ? vehicle.World.Claims.TryAccess(player, at, flag) : vehicle.World.Claims.TestAccess(player, at, flag) == EnumWorldAccessResponse.Granted;
         }

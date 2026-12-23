@@ -50,6 +50,7 @@ namespace DirtBike
             int rot = TravelSite.RotOf(trailer.Pos.Yaw);
             var at = new BlockPos((int)Math.Floor(trailer.Pos.X), (int)Math.Round(trailer.Pos.Y), (int)Math.Floor(trailer.Pos.Z), trailer.Pos.Dimension);
             IPlayer player = (byEntity as EntityPlayer)?.Player;
+            if (TravelLocks.HitchLockedFor(trailer, player)) { why = "modernvehicles:hitch-locked"; return false; }
 
             // the most level place, then the nearest: up to two steps to the side or along, one up or down
             why = null;
@@ -158,6 +159,15 @@ namespace DirtBike
         }
 
         /// <summary>Air, grass, snow, a loose stone: something that can go.</summary>
+        /// <summary>Does a padlock on a block of the trailer, its shell or what stands inside, keep the player out?</summary>
+        static bool Locked(IWorldAccessor world, TravelShellDef def, in TravelSite site, IPlayer player)
+        {
+            foreach (TravelShellDef.Cell c in def.Cells.Values) if (TravelLocks.LockedFor(world, site.Cell(c.I, c.J, c.K), player)) return true;
+            for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
+                if (TravelLocks.LockedFor(world, site.Cell(i, j, k), player)) return true;
+            return false;
+        }
+
         static bool Free(IBlockAccessor ba, BlockPos pos)
         {
             if (!ba.IsValidPos(pos) || ba.GetChunkAtBlockPos(pos) == null) return false;
@@ -232,6 +242,10 @@ namespace DirtBike
                     if (b == null) { world.Logger.Warning("[modernvehicles] travelinterior.json: no block {0}", code); continue; }
                     ba.SetBlock(b.Id, site.Cell(i, j, k));
                 }
+            // placing a block clears its reinforcement: the records go back on once everything stands
+            if (saved?.GetTreeAttribute(TravelLocks.ShellKey) is ITreeAttribute shellLocks)
+                foreach (KeyValuePair<string, IAttribute> kv in shellLocks)
+                    if (kv.Value is ITreeAttribute rec && CellOf(kv.Key, out int ci, out int cj, out int ck) && def.At(ci, cj, ck) != null) TravelLocks.Write(world, site.Cell(ci, cj, ck), rec);
             BlockPos m = site.Base;
             trailer.Die(EnumDespawnReason.Removed);
             world.PlaySoundAt(new AssetLocation("game:sounds/block/metaldoor-place"), m.X + 0.5, m.Y + 1, m.Z + 0.5, null, true, 20, 0.5f);
@@ -242,13 +256,10 @@ namespace DirtBike
         {
             IBlockAccessor ba = world.BlockAccessor;
             var later = new List<(BlockPos p, ITreeAttribute data)>();
+            var locks = new List<(BlockPos p, ITreeAttribute rec)>();
             foreach (KeyValuePair<string, IAttribute> kv in cells)
             {
-                string[] n = kv.Key.Split('_');
-                if (kv.Value is not ITreeAttribute cell || n.Length != 3
-                    || !int.TryParse(n[0], NumberStyles.None, CultureInfo.InvariantCulture, out int ci)
-                    || !int.TryParse(n[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cj)
-                    || !int.TryParse(n[2], NumberStyles.None, CultureInfo.InvariantCulture, out int ck)) continue;
+                if (kv.Value is not ITreeAttribute cell || !CellOf(kv.Key, out int ci, out int cj, out int ck)) continue;
                 BlockPos p = site.Cell(ci, cj, ck);
                 Block b = world.GetBlock(Saved(cell.GetString("code")));
                 if (b == null)
@@ -259,7 +270,9 @@ namespace DirtBike
                 Block turned = world.GetBlock(b.GetRotatedBlockCode(turn)) ?? b;
                 ba.SetBlock(turned.Id, p);
                 if (cell.GetTreeAttribute("be") is ITreeAttribute data) later.Add((p, Turn(world, turned, data.Clone(), p, turn)));
+                if (cell.GetTreeAttribute(TravelLocks.CellKey) is ITreeAttribute rec) locks.Add((p, rec));
             }
+            foreach (var (p, rec) in locks) TravelLocks.Write(world, p, rec);
             foreach (var (p, data) in later)
             {
                 BlockEntity be = ba.GetBlockEntity(p);
@@ -270,6 +283,17 @@ namespace DirtBike
                 catch (Exception e) { world.Logger.Error("[modernvehicles] Could not restore {0} in a travel trailer at {1}: {2}", be.Block?.Code, p, e); }
                 be.MarkDirty(true);
             }
+        }
+
+        /// <summary>Cell numbers from a saved key "i_j_k" (the drawbar cells are negative).</summary>
+        static bool CellOf(string key, out int i, out int j, out int k)
+        {
+            string[] n = key.Split('_');
+            i = j = k = 0;
+            return n.Length == 3
+                && int.TryParse(n[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out i)
+                && int.TryParse(n[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out j)
+                && int.TryParse(n[2], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out k);
         }
 
         /// <summary>What the game does with block entity data when it turns a schematic.</summary>
@@ -304,12 +328,15 @@ namespace DirtBike
             TravelShellDef def = TravelShellDef.Get(world.Api);
             if (!Allowed(world, def, site, player)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:park-claimed"); return; }
             if (Occupied(world, site, null, false)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-occupied"); return; }
+            if (Locked(world, def, site, player)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-locked"); return; }
             string color = be.Color;
             EntityProperties type = world.GetEntityType(new AssetLocation(Domain, "traveltrailer-" + color));
             if (type == null || world.ClassRegistry.CreateEntity(type) is not EntityTrailer trailer) return;
 
             // 1. read
             var cells = new TreeAttribute();
+            var shellLocks = new TreeAttribute();
+            var reinforced = new List<BlockPos>();
             int turn = 90 * site.Rot, lampsOff = 0;
             for (int i = 0; i < TravelSite.InI; i++) for (int j = 1; j <= 2; j++) for (int k = 0; k < TravelSite.InK; k++)
             {
@@ -320,6 +347,7 @@ namespace DirtBike
                 Block home = world.GetBlock(code) ?? b;
                 var cell = new TreeAttribute();
                 cell.SetString("code", home.Code.ToString());
+                if (TravelLocks.Read(world, p) is TreeAttribute rec) { cell[TravelLocks.CellKey] = rec; reinforced.Add(p); }
                 if (ba.GetBlockEntity(p) is BlockEntity inside)
                 {
                     var data = new TreeAttribute();
@@ -329,12 +357,23 @@ namespace DirtBike
                 cells[i + "_" + j + "_" + k] = cell;
             }
             foreach (TravelShellDef.Cell c in def.Cells.Values)
-                if (c.Kind == "lampon" && ba.GetBlock(site.Cell(c.I, c.J, c.K)).Variant?["kind"] == "lampoff") lampsOff |= 1 << (c.I & 15);
+            {
+                BlockPos p = site.Cell(c.I, c.J, c.K);
+                if (c.Kind == "lampon" && ba.GetBlock(p).Variant?["kind"] == "lampoff") lampsOff |= 1 << (c.I & 15);
+                if (ba.GetBlockEntity(p) is BlockEntityTravelShell own && own.I == c.I && own.J == c.J && own.K == c.K && TravelLocks.Read(world, p) is TreeAttribute rec)
+                {
+                    rec.SetBool("hitch", c.Kind == "tongue");
+                    shellLocks[c.I + "_" + c.J + "_" + c.K] = rec;
+                    reinforced.Add(p);
+                }
+            }
+            if (reinforced.Count > 0 && !TravelLocks.CanCarry(world)) { VehiclePickup.Error(player.Entity, "travel", "modernvehicles:pack-reinforced"); return; }
 
             // 2. hand over
             var tree = new TreeAttribute();
             tree["cells"] = cells;
             tree.SetInt("lampsoff", lampsOff);
+            if (shellLocks.Count > 0) tree[TravelLocks.ShellKey] = shellLocks;
             trailer.Attributes[TreeKey] = tree;
             trailer.Pos.SetPos(site.Base.X + 0.5, site.Base.Y, site.Base.Z + 0.5);
             trailer.Pos.Dimension = site.Base.dimension;
@@ -356,6 +395,7 @@ namespace DirtBike
                 if (ba.GetBlock(p) is BlockTravelShell && ba.GetBlockEntity(p) is BlockEntityTravelShell mine && mine.I == c.I && mine.J == c.J && mine.K == c.K)
                     ba.SetBlock(mine.Under == null ? 0 : world.GetBlock(Saved(mine.Under))?.Id ?? 0, p);
             }
+            foreach (BlockPos p in reinforced) TravelLocks.Clear(world, p);
             world.SpawnEntity(trailer);
             bool hitched = trailer.HitchNearest();
             world.PlaySoundAt(new AssetLocation("game:sounds/effect/latch"), site.Base.X + 0.5, site.Base.Y + 1, site.Base.Z + 0.5, null, true, 20, 0.9f);

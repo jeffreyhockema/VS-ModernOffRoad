@@ -247,6 +247,12 @@ namespace DirtBike
             string kind = Kind;
             if (kind != "tongue" && kind != "lampon" && kind != "lampoff" && kind != "doorclosed" && kind != "dooropen") return false;
             if (!world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use)) return false;
+            // a padlock on one leaf of the door keeps the whole door shut (TravelLocks); the drawbar is checked when packing up
+            if ((kind == "doorclosed" || kind == "dooropen") && DoorLocked(world, be.Site, byPlayer))
+            {
+                (api as ICoreClientAPI)?.TriggerIngameError(this, "locked", Lang.Get("ingameerror-locked"));
+                return false;
+            }
             if (kind == "tongue")
             {
                 if (world.Side == EnumAppSide.Server) TravelPark.PackUp(world, blockSel.Position, byPlayer as IServerPlayer);
@@ -266,6 +272,13 @@ namespace DirtBike
             return true;
         }
 
+        bool DoorLocked(IWorldAccessor world, TravelSite site, IPlayer player)
+        {
+            foreach (TravelShellDef.Cell c in TravelShellDef.Get(api).Cells.Values)
+                if (c.Kind == "doorclosed" && TravelLocks.LockedFor(world, site.Cell(c.I, c.J, c.K), player)) return true;
+            return false;
+        }
+
         public override WorldInteraction[] GetPlacedBlockInteractionHelp(IWorldAccessor world, BlockSelection selection, IPlayer forPlayer)
         {
             string code = Kind switch
@@ -283,7 +296,13 @@ namespace DirtBike
         public override string GetPlacedBlockName(IWorldAccessor world, BlockPos pos) =>
             Lang.Get("modernvehicles:item-traveltrailer-" + (Part(world.BlockAccessor, pos)?.Color ?? "red"));
 
-        public override string GetPlacedBlockInfo(IWorldAccessor world, BlockPos pos, IPlayer forPlayer) => "";
+        /// <summary>Only what the behaviours say (reinforced, locked by whom); none of the game's usual lines for a block.</summary>
+        public override string GetPlacedBlockInfo(IWorldAccessor world, BlockPos pos, IPlayer forPlayer)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (BlockBehavior b in BlockBehaviors) sb.Append(b.GetPlacedBlockInfo(world, pos, forPlayer));
+            return sb.ToString();
+        }
 
         public override int GetRandomColor(ICoreClientAPI capi, BlockPos pos, BlockFacing facing, int rndIndex = -1) => unchecked((int)0xffb8bcc0);
     }
