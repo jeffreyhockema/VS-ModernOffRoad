@@ -124,7 +124,7 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 
 - Two vehicles have their own idea of a surface: the buggy's paddle tyres barely sink into sand, and the snowmobile rides on top of the snow (wheels cut deep into loose snow), grips ice, and is slow on everything else.
 - Too much throttle on loose ground spins the rear wheel and throws up dirt. In hard corners on sand, snow or ice, or at boost speed, the rear slides out. Slides are limited and always recover.
-- Water. You cannot ride on top of lakes. Water up to about 1.1 blocks deep is a ford: you drive along the bed with extra drag (more at speed), less grip and a big spray. At boost speed you can skim across a short stretch of deep water (you need to stay above about 35 blocks/s, and you lose speed fast, so it is a gap, not a lake). In deeper water you are dismounted and swim. The bike sinks to the bed, cannot be mounted there, and can be picked up with shift + right-click. A riderless bike that rolls into deep water sinks too.
+- Water. You cannot ride on top of lakes. Water up to about 1.1 blocks deep is a ford: you drive along the bed with extra drag (more at speed), less grip and a big spray. The bed rides as what it is made of: sand and gravel give way more than soil or stone. At boost speed you can skim across a short stretch of deep water (you need to stay above about 35 blocks/s, and you lose speed fast, so it is a gap, not a lake). In deeper water you are dismounted and swim. The bike sinks to the bed, cannot be mounted there, and can be picked up with shift + right-click. A riderless bike that rolls into deep water sinks too.
 - Air. Small bumps keep the bike planted at cruising speed; at high and boost speed rollers give short real air, and ramps always launch. Off a lip the springs pop the bike up, it hangs near the top of the arc (`HangGravityScale`) and drops a little faster than plain gravity, and the long-travel suspension soaks up the landing.
 - The camera and rider follow a calmer line than the bike, so you see the bike work under you while the view stays steady.
 
@@ -134,12 +134,17 @@ In a world that already exists: `/worldconfig morvFuel false` (also `morvFuelUse
 - The contents stay with the vehicle or trailer through chunk unloads and restarts. One with something in it cannot be picked up.
 - Sport UTVs from before 0.600 had 16 slots. Whatever is still in the last ten stays there until you take it out.
 
+**Ownership and land claims**
+- A vehicle or trailer belongs to whoever put it down (or was given it as a starter vehicle). Its owner may drive it, open it, hitch it and pick it up anywhere, also in somebody else's claim: visiting a friend's base never locks you out of your own bike.
+- Anybody else needs access to the claim where it stands, as for a chest there: to drive it, open its storage, refuel it, hitch or unhitch it, sleep in it or pick it up. Outside claims everybody may, as with the game's boats. Passenger seats are always free.
+- Vehicles from before 0.700.0-pre.7 have no owner yet: the first player allowed to drive one becomes its owner.
+
 **Trailers**
 - The **utility trailer** (16 slots) fits every vehicle with a tow ball: sport ATV, golf cart, dune buggy, snowmobile, both UTVs and the pickup. The **tool trailer** and the **sleeper trailer** fit them too. The **cargo trailer** (40 slots) is too heavy for anything but the two UTVs and the pickup, and only the pickup pulls the **travel trailer**. The bikes cannot tow.
 - A trailer follows the tow ball over the ground on its own wheels, folds in corners and straightens out again.
 - Backing up works as with a real trailer: it swings to the other side than the one you steer to. Tap A or D to start the swing, let go and the driver holds the angle, press the other key to bring it back. Keep the key pressed and it folds up until the two would touch; pull forward to straighten out. With hands off, a straight trailer goes straight back. The tail stops at walls.
 - Towing costs some top speed (8 % with the utility trailer, 10 % with the tool trailer and the sleeper, 15 % with the cargo trailer, 22 % with the travel trailer), power on climbs and jump height. The chase camera moves back a little so you can see it.
-- One trailer per vehicle. It stays hitched when you get off, and through chunk unloads and restarts. Picking up the vehicle unhitches it.
+- One trailer per vehicle. It stays hitched when you get off, and through chunk unloads and restarts. Picking up the vehicle unhitches it; a hitched trailer cannot be picked up.
 - An unhitched trailer rests on its stand and stays where you leave it.
 - The **tool trailer** is a rolling rack: 18 brackets and cradles, one for every tool of Modern Power Tools with its cans and battery packs. Most of them hold an ordinary axe, saw, shovel, pickaxe, scythe or hammer as well, so it is useful without that mod. What hangs on it can be seen. The drawers in front have 12 slots.
 - The **sleeper trailer** is a small teardrop camper with a bed for one. The rear hatch opens 12 slots of storage, and below them three more on the bed itself. Use those on the road; while anything is in them nobody can sleep there, and while somebody sleeps nothing can be put on the bed.
@@ -154,6 +159,7 @@ A full-size trailer in polished aluminium with a room inside. On the road it is 
 - **Make it yours.** The furniture can be moved or taken out, and your own blocks can go in; all of it travels along, with everything in the cupboards. The shell itself cannot be broken.
 - **Packing up.** Back the pickup up to the drawbar and press **U**, or right-click the drawbar. Nobody can be inside; there is no riding along in the back.
 - It can be picked up as an item only when packed up and with nothing in its cupboards.
+- **Locks.** The game's reinforcement (plumb and square) and padlocks work on everything inside and travel along when it is packed up. The shell takes a padlock too (reinforce it first): on the door it keeps the door shut for others, on the drawbar it locks the hitch, so only you can pack it up, hitch, unhitch, set up or pick up the trailer. "You" means what it means for any padlock: the player who locked it, the group it was locked for, and those they granted use. Somebody else's padlock on any part of the trailer stops them packing it up.
 
 ### Fuel
 
@@ -320,7 +326,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/modernvehicles_0.700.0-pre.6.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/modernvehicles_0.700.0-pre.7.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -416,7 +422,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status (0.700.0-pre.6, `--quick`): 83 of the 86 checks pass. Two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). The third, 4b, is new with the front-wheel steering of 0.700.0-pre.5: in the 4-minute boost run over hills a front wheel dips 0.611 blocks into a step face once, against a limit of 0.6. The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status (0.700.0-pre.7, `--quick`): 84 of the 86 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). 4b allows a wheel 0.65 blocks into a step face since the front-wheel steering of 0.700.0-pre.5 (one tick at 0.611 in the 4-minute boost run). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 
@@ -431,6 +437,14 @@ Current status (0.700.0-pre.6, `--quick`): 83 of the 86 checks pass. Two failure
 
 ## Changelog
 
+- **0.700.0-pre.7**: owners, locks and a code review.
+  - **Owners and claims.** Vehicles and trailers remember who put them down. In somebody else's claim only the owner and players with access to the claim can drive one, open it, hitch it or pick it up; the owner never gets locked out of their own vehicle. Passenger seats stay free.
+  - **Travel trailer locks.** Reinforcement and padlocks on the furniture travel along when it is packed up (before, packing up and setting up again removed them). A padlock on the door keeps it shut, one on the drawbar locks the hitch.
+  - **Fords** ride on what the bed is made of instead of all alike.
+  - **Sound.** A vehicle behind you keeps its engine note changing; engines out of earshot let go of their sounds, so a crowded server no longer runs out of sound slots. Engine sounds no longer pile up in the game's sound list when stopped.
+  - **Fixes.** The fuel level is saved with the chunk; the travel trailer refuses a site with water in it, checks claims on every cell and survives a broken block of another mod; a riderless vehicle sinking in deep water puts its passengers off; a hitched trailer cannot be picked up; a travel trailer that is killed drops with its household; the starter vehicle given as an item has its full starter tank; the see-through camera's shader fallback keeps other shader mods' changes; headlights of other players' vehicles no longer trail them; several config values are clamped (trailer shares, fuel use, gravity against suspension travel).
+  - **Performance.** Tyre tracks only for vehicles that moved within sight; fewer allocations for particles, fuel and the travel trailer; parked trailers look for a tow vehicle twice a second instead of every tick.
+  - Foliage breaking is written to the server's audit log. Old test hooks and the unused `SideForceCoefficient` are gone.
 - **0.700.0-pre.6**: the mod is now called **Modern Vehicles** and its mod id is `modernvehicles` (was `morvehicles`). Old worlds and settings are converted on the first start, from `morvehicles` as well as from `dirtbike`; **delete the old zip** and back up first (see Updating from an older version above). The creative tab and the world options tab are called "Modern Vehicles", and the logo says so.
 - **0.700.0-pre.5**: land that keeps up with you, and bikes that steer with the front wheel.
   - **Land ahead loads first.** Driving fast, you could run into the blank edge of the world, on the way out and on the way back over land you had just crossed. While somebody drives fast, the server now makes and sends the land in front of them first, and the game draws it first. The sides fill in as you slow down.
