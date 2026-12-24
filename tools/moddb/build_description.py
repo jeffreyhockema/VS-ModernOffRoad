@@ -35,14 +35,10 @@ LI = "margin: 0 0 6px;"
 # sessions; update the numbers and AI_UNTIL together.
 AI_UNTIL = "0.700.0-pre.7"
 AI_STATS = [
-    ("96", "Prompts sent", "over 10 separate days"),
-    ("3,013", "Words written", "my own, not counting pasted text"),
-    ("31 words", "Average prompt length", "the longest was 234"),
-    ("29", "Questions answered", "design choices Claude asked me to make"),
-    ("7&ndash;13 hours", "Time dedicated", "longer play-testing not included"),
+    ("96", "Prompts", "about 3,000 words over 10 days"),
+    ("29", "Design questions answered", "choices Claude asked me to make"),
+    ("39", "Versions in the changelog", "including development builds"),
     ("~28 hours", "Claude working", "writing, building and testing"),
-    ("~$610", "Estimated cost", "at API prices"),
-    ("36&ndash;70 weeks", "One developer, no AI", "estimate, at 40 hours a week"),
 ]
 
 
@@ -99,6 +95,9 @@ def build(img_base, links):
                                button(links + "/issues", "Report a bug")]) + "</div>")
     out.append('<p style="margin: 10px 0 0; font-size: 0.92em; color: #6b6e62;"><strong>Requires Vintage Story 1.22.</strong> '
                'Install on the server and on every client, with the same version for everyone. No other mods required; with Modern Power Tools the vehicles run on petrol and battery packs.</p>')
+    out.append(f'<p style="margin: 12px 0 0; padding: 9px 14px; background: #f4f2e9; border: 1px solid #e3dfcf; border-left: 4px solid {GOLD}; border-radius: 8px; font-size: 0.95em;">'
+               '<strong>Made with AI:</strong> Claude wrote the code, models, textures and most of the text under my direction. '
+               + ('The source is open. ' if links else '') + 'Details are at the bottom of the page.</p>')
     out.append("</div>")
 
     out.append('<div style="margin: 20px 32px; background: #fdecea; border: 2px solid #c0392b; border-radius: 12px; overflow: hidden;">\n'
@@ -353,14 +352,16 @@ def build(img_base, links):
                 f'<div style="font-weight: bold; font-size: 0.92em;">{e(label)}</div>\n'
                 f'<div style="font-size: 0.82em; line-height: 1.4; color: #6b6e62;">{e(small)}</div>\n</div>')
 
+    ai_links = (f'<div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 0 20px 14px;">'
+                + " ".join([button(links, "Source code"), button(links + "/issues", "Report a bug"), button(links + "#changelog", "Changelog")])
+                + "</div>\n") if links else ""
     out.append(section("AI Disclosure", '<div style="padding: 16px 20px 0;">\n'
-                       '<p style="margin: 0 0 8px; font-size: 1.1em;"><strong>Yes, this was "Built by AI", but it didn\'t do it alone.</strong></p>\n'
-                       '<p style="margin: 0;">Claude, Anthropic\'s AI, wrote the code and made the models, textures and most of the text. ChatGPT reviewed the engine sounds. '
-                       'None of it came from a single prompt: I decided what to build, rode it in the game, sent back what felt wrong, and did that again and again.</p>\n</div>\n'
-                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n'
-                       f'<p style="margin: 0 20px 16px; font-size: 0.85em; color: #6b6e62;">Counted from the project\'s chat history up to version {AI_UNTIL}. '
-                       'My hours are estimated from when the prompts were sent. The cost is what the AI usage comes to at API prices, not necessarily what I paid. '
-                       'The time without AI is Claude\'s own estimate.</p>'))
+                       '<p style="margin: 0 0 8px;">This mod is built with AI. Claude, Anthropic\'s AI, wrote the code and made the models, textures and most of the text. '
+                       'The engine sounds are rendered with Engine Simulator, and ChatGPT reviewed them.</p>\n'
+                       '<p style="margin: 0;">I decide what gets built and how it should feel, play-test it as it develops, and send back what\'s wrong. '
+                       'I\'m responsible for what I release, so if something breaks, tell me and I\'ll work on it.</p>\n</div>\n'
+                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n' + ai_links +
+                       f'<p style="margin: 0 20px 16px; font-size: 0.85em; color: #6b6e62;">Counted from the project\'s chat history and changelog up to version {AI_UNTIL}.</p>'))
     out.append("</div>")
     return "\n".join(out) + "\n"
 
