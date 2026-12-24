@@ -31,16 +31,12 @@ TD_HEAD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; font-weight: bold; 
 TD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; vertical-align: top;"
 LI = "margin: 0 0 6px;"
 
-# "Development & AI Transparency" at the bottom of the page: (number, label, small print). Counted from the project's Claude
-# Code sessions, the README's changelog and its test status; update the numbers, AI_CHECKS and AI_UNTIL together.
-AI_UNTIL = "0.700.0-pre.7"
-AI_CHECKS = "84 of 86"
-AI_STATS = [
-    ("96", "Prompts", "ideas, feedback and fixes"),
-    ("10", "Days of development", "about 28 hours of Claude working"),
-    ("39", "Documented versions", "13 of them on engine sounds alone"),
-    ("86", "Simulation checks", "automated: hills, jumps, water, trailers"),
-]
+
+def shared(name):
+    """docs/moddb/ai-top.html and ai-transparency.html: the same on all my mods' pages, written by ai_transparency.py in the
+    shared folder "VS AI Transparency" (run it before this script to refresh the numbers; don't edit the two files by hand)."""
+    with open(os.path.join(REPO, "docs", "moddb", name), encoding="utf-8") as f:
+        return f.read().rstrip("\n")
 
 
 def e(s):
@@ -96,9 +92,7 @@ def build(img_base, links):
                                button(links + "/issues", "Report a bug")]) + "</div>")
     out.append('<p style="margin: 10px 0 0; font-size: 0.92em; color: #6b6e62;"><strong>Requires Vintage Story 1.22.</strong> '
                'Install on the server and on every client, with the same version for everyone. No other mods required; with Modern Power Tools the vehicles run on petrol and battery packs.</p>')
-    out.append(f'<p style="margin: 12px 0 0; padding: 9px 14px; background: #f4f2e9; border: 1px solid #e3dfcf; border-left: 4px solid {GOLD}; border-radius: 8px; font-size: 0.95em;">'
-               '<strong>AI Disclosure:</strong> Claude wrote the code, models, textures and most of the text under my direction. '
-               + ('The source is open. ' if links else '') + 'Details are at the bottom of the page.</p>')
+    out.append(shared("ai-top.html"))
     out.append("</div>")
 
     out.append('<div style="margin: 20px 32px; background: #fdecea; border: 2px solid #c0392b; border-radius: 12px; overflow: hidden;">\n'
@@ -341,33 +335,13 @@ def build(img_base, links):
     notes = [
         f"Built for Vintage Story 1.22. Version {e(ver)} is a pre-release for testers.",
         "The petrol engines' sounds are rendered with Engine Simulator by AngeTheGreat (MIT licence), including its exhaust impulse responses, and "
-        "tone-matched to \"Quad - Accelerations\" by Joseph Sardin, BigSoundBank.com (CC0).",
+        "tone-matched to \"Quad - Accelerations\" by Joseph Sardin, BigSoundBank.com (CC0). ChatGPT helped review them.",
         "The garage and the vehicle and trailer portraits are renders of the game models. The riding pictures are in-game screenshots with stand-in riders.",
     ] + ([f'Open source (<a style="color: #9a6f14; font-weight: 600;" href="{links}" target="_blank" rel="noopener">GitHub</a>): the code is GPL-3.0, and the models, textures, sounds and text are CC BY-SA 4.0. Third-party credits are in <code>CREDITS.md</code> inside the download.'] if links else [])
     out.append(f'<div style="{BOX}">\n<div style="{HEAD}">Notes and credits</div>\n<div style="padding: 16px 20px 10px;">\n' + ul(notes)
                + '\n</div>\n<p style="margin: 0 20px 16px; font-size: 0.95em;">Bug reports, videos of your best jumps and opinions on the handling are very welcome.</p>\n</div>')
 
-    def stat(n, label, small):
-        return (f'<div style="flex: 1 1 calc(25% - 14px); min-width: 170px; box-sizing: border-box; {CARD} padding: 12px 14px; text-align: center;">\n'
-                f'<div style="font-size: 1.45em; font-weight: 800; line-height: 1.2;">{n}</div>\n'
-                f'<div style="font-weight: bold; font-size: 0.92em;">{e(label)}</div>\n'
-                f'<div style="font-size: 0.82em; line-height: 1.4; color: #6b6e62;">{e(small)}</div>\n</div>')
-
-    ai_links = (f'<div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 0 20px 14px;">'
-                + " ".join([button(links, "Source code"), button(links + "/issues", "Report a bug"), button(links + "#changelog", "Changelog")])
-                + "</div>\n") if links else ""
-    out.append(section("Development & AI Transparency", '<div style="padding: 16px 20px 0;">\n'
-                       '<p style="margin: 0 0 8px; font-size: 1.1em;"><strong>A little about how this mod was made</strong></p>\n'
-                       '<p style="margin: 0 0 8px;">I use AI extensively to develop my mods. Claude, by Anthropic, wrote the code and created the models, textures and most of the '
-                       'written content. The engine sounds were rendered with Engine Simulator, with additional review by ChatGPT.</p>\n'
-                       '<p style="margin: 0 0 8px;">I come up with the ideas, decide how things should work, and spend a lot of time in-game testing and refining them. Everything from how '
-                       'the suspension responds to uneven terrain to how a trailer behaves when reversing goes through multiple iterations.</p>\n'
-                       '<p style="margin: 0;">For anyone curious about what developing a mod this way involves, here\'s a look behind the scenes.</p>\n</div>\n'
-                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n'
-                       f'<p style="margin: 0 20px 14px; font-size: 0.85em; color: #6b6e62;">Development statistics through version {AI_UNTIL}, including internal development builds. '
-                       f'The simulation checks run outside the game; {AI_CHECKS} currently pass, and the known failures are documented on GitHub.</p>\n'
-                       '<p style="margin: 0 20px 14px;">I enjoy making these mods and sharing them with the community. Feedback, bug reports and suggestions are always welcome, '
-                       'and the complete source code is available for anyone who wants to look under the hood.</p>\n' + ai_links))
+    out.append(shared("ai-transparency.html"))
     out.append("</div>")
     return "\n".join(out) + "\n"
 
