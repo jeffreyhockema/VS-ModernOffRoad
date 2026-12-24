@@ -31,6 +31,20 @@ TD_HEAD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; font-weight: bold; 
 TD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; vertical-align: top;"
 LI = "margin: 0 0 6px;"
 
+# The "AI Disclosure" at the bottom of the page: (number, label, small print). Counted from the project's Claude Code
+# sessions; update the numbers and AI_UNTIL together.
+AI_UNTIL = "0.700.0-pre.7"
+AI_STATS = [
+    ("96", "Prompts sent", "over 10 separate days"),
+    ("3,013", "Words written", "my own, not counting pasted text"),
+    ("31 words", "Average prompt length", "the longest was 234"),
+    ("29", "Questions answered", "design choices Claude asked me to make"),
+    ("7&ndash;13 hours", "Time dedicated", "longer play-testing not included"),
+    ("~28 hours", "Claude working", "writing, building and testing"),
+    ("~$610", "Estimated cost", "at API prices"),
+    ("36&ndash;70 weeks", "One developer, no AI", "estimate, at 40 hours a week"),
+]
+
 
 def e(s):
     return html.escape(s, quote=False)
@@ -329,11 +343,24 @@ def build(img_base, links):
         "The petrol engines' sounds are rendered with Engine Simulator by AngeTheGreat (MIT licence), including its exhaust impulse responses, and "
         "tone-matched to \"Quad - Accelerations\" by Joseph Sardin, BigSoundBank.com (CC0).",
         "The garage and the vehicle and trailer portraits are renders of the game models. The riding pictures are in-game screenshots with stand-in riders.",
-    ] + ([f'Open source (<a style="color: #9a6f14; font-weight: 600;" href="{links}" target="_blank" rel="noopener">GitHub</a>): the code is GPL-3.0, and the models, textures, sounds and text are CC BY-SA 4.0. Third-party credits are in <code>CREDITS.md</code> inside the download.'] if links else []) + [
-        "Yes, this was \"Built by AI\", but it didn't do it alone.",
-    ]
+    ] + ([f'Open source (<a style="color: #9a6f14; font-weight: 600;" href="{links}" target="_blank" rel="noopener">GitHub</a>): the code is GPL-3.0, and the models, textures, sounds and text are CC BY-SA 4.0. Third-party credits are in <code>CREDITS.md</code> inside the download.'] if links else [])
     out.append(f'<div style="{BOX}">\n<div style="{HEAD}">Notes and credits</div>\n<div style="padding: 16px 20px 10px;">\n' + ul(notes)
                + '\n</div>\n<p style="margin: 0 20px 16px; font-size: 0.95em;">Bug reports, videos of your best jumps and opinions on the handling are very welcome.</p>\n</div>')
+
+    def stat(n, label, small):
+        return (f'<div style="flex: 1 1 calc(25% - 14px); min-width: 170px; box-sizing: border-box; {CARD} padding: 12px 14px; text-align: center;">\n'
+                f'<div style="font-size: 1.45em; font-weight: 800; line-height: 1.2;">{n}</div>\n'
+                f'<div style="font-weight: bold; font-size: 0.92em;">{e(label)}</div>\n'
+                f'<div style="font-size: 0.82em; line-height: 1.4; color: #6b6e62;">{e(small)}</div>\n</div>')
+
+    out.append(section("AI Disclosure", '<div style="padding: 16px 20px 0;">\n'
+                       '<p style="margin: 0 0 8px; font-size: 1.1em;"><strong>Yes, this was "Built by AI", but it didn\'t do it alone.</strong></p>\n'
+                       '<p style="margin: 0;">Claude, Anthropic\'s AI, wrote the code and made the models, textures and most of the text. ChatGPT reviewed the engine sounds. '
+                       'None of it came from a single prompt: I decided what to build, rode it in the game, sent back what felt wrong, and did that again and again.</p>\n</div>\n'
+                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n'
+                       f'<p style="margin: 0 20px 16px; font-size: 0.85em; color: #6b6e62;">Counted from the project\'s chat history up to version {AI_UNTIL}. '
+                       'My hours are estimated from when the prompts were sent. The cost is what the AI usage comes to at API prices, not necessarily what I paid. '
+                       'The time without AI is Claude\'s own estimate.</p>'))
     out.append("</div>")
     return "\n".join(out) + "\n"
 
