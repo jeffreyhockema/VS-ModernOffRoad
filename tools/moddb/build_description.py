@@ -31,14 +31,15 @@ TD_HEAD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; font-weight: bold; 
 TD = "padding: 7px 10px; border-top: 1px solid #e3dfcf; vertical-align: top;"
 LI = "margin: 0 0 6px;"
 
-# The "AI Disclosure" at the bottom of the page: (number, label, small print). Counted from the project's Claude Code
-# sessions; update the numbers and AI_UNTIL together.
+# "Development & AI Transparency" at the bottom of the page: (number, label, small print). Counted from the project's Claude
+# Code sessions, the README's changelog and its test status; update the numbers, AI_CHECKS and AI_UNTIL together.
 AI_UNTIL = "0.700.0-pre.7"
+AI_CHECKS = "84 of 86"
 AI_STATS = [
-    ("96", "Prompts", "about 3,000 words over 10 days"),
-    ("29", "Design questions answered", "choices Claude asked me to make"),
-    ("39", "Versions in the changelog", "including development builds"),
-    ("~28 hours", "Claude working", "writing, building and testing"),
+    ("96", "Prompts", "ideas, feedback and fixes"),
+    ("10", "Days of development", "about 28 hours of Claude working"),
+    ("39", "Documented versions", "13 of them on engine sounds alone"),
+    ("86", "Simulation checks", "automated: hills, jumps, water, trailers"),
 ]
 
 
@@ -96,7 +97,7 @@ def build(img_base, links):
     out.append('<p style="margin: 10px 0 0; font-size: 0.92em; color: #6b6e62;"><strong>Requires Vintage Story 1.22.</strong> '
                'Install on the server and on every client, with the same version for everyone. No other mods required; with Modern Power Tools the vehicles run on petrol and battery packs.</p>')
     out.append(f'<p style="margin: 12px 0 0; padding: 9px 14px; background: #f4f2e9; border: 1px solid #e3dfcf; border-left: 4px solid {GOLD}; border-radius: 8px; font-size: 0.95em;">'
-               '<strong>Made with AI:</strong> Claude wrote the code, models, textures and most of the text under my direction. '
+               '<strong>AI Disclosure:</strong> Claude wrote the code, models, textures and most of the text under my direction. '
                + ('The source is open. ' if links else '') + 'Details are at the bottom of the page.</p>')
     out.append("</div>")
 
@@ -355,13 +356,18 @@ def build(img_base, links):
     ai_links = (f'<div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 0 20px 14px;">'
                 + " ".join([button(links, "Source code"), button(links + "/issues", "Report a bug"), button(links + "#changelog", "Changelog")])
                 + "</div>\n") if links else ""
-    out.append(section("AI Disclosure", '<div style="padding: 16px 20px 0;">\n'
-                       '<p style="margin: 0 0 8px;">This mod is built with AI. Claude, Anthropic\'s AI, wrote the code and made the models, textures and most of the text. '
-                       'The engine sounds are rendered with Engine Simulator, and ChatGPT reviewed them.</p>\n'
-                       '<p style="margin: 0;">I decide what gets built and how it should feel, play-test it as it develops, and send back what\'s wrong. '
-                       'I\'m responsible for what I release, so if something breaks, tell me and I\'ll work on it.</p>\n</div>\n'
-                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n' + ai_links +
-                       f'<p style="margin: 0 20px 16px; font-size: 0.85em; color: #6b6e62;">Counted from the project\'s chat history and changelog up to version {AI_UNTIL}.</p>'))
+    out.append(section("Development & AI Transparency", '<div style="padding: 16px 20px 0;">\n'
+                       '<p style="margin: 0 0 8px; font-size: 1.1em;"><strong>A little about how this mod was made</strong></p>\n'
+                       '<p style="margin: 0 0 8px;">I use AI extensively to develop my mods. Claude, by Anthropic, wrote the code and created the models, textures and most of the '
+                       'written content. The engine sounds were rendered with Engine Simulator, with additional review by ChatGPT.</p>\n'
+                       '<p style="margin: 0 0 8px;">I come up with the ideas, decide how things should work, and spend a lot of time in-game testing and refining them. Everything from how '
+                       'the suspension responds to uneven terrain to how a trailer behaves when reversing goes through multiple iterations.</p>\n'
+                       '<p style="margin: 0;">For anyone curious about what developing a mod this way involves, here\'s a look behind the scenes.</p>\n</div>\n'
+                       f'<div style="{GRID}">\n' + "\n".join(stat(*x) for x in AI_STATS) + '\n</div>\n'
+                       f'<p style="margin: 0 20px 14px; font-size: 0.85em; color: #6b6e62;">Development statistics through version {AI_UNTIL}, including internal development builds. '
+                       f'The simulation checks run outside the game; {AI_CHECKS} currently pass, and the known failures are documented on GitHub.</p>\n'
+                       '<p style="margin: 0 20px 14px;">I enjoy making these mods and sharing them with the community. Feedback, bug reports and suggestions are always welcome, '
+                       'and the complete source code is available for anyone who wants to look under the hood.</p>\n' + ai_links))
     out.append("</div>")
     return "\n".join(out) + "\n"
 
