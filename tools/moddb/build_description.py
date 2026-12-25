@@ -338,6 +338,10 @@ def build(img_base, links):
         "tone-matched to \"Quad - Accelerations\" by Joseph Sardin, BigSoundBank.com (CC0). ChatGPT helped review them.",
         "The garage and the vehicle and trailer portraits are renders of the game models. The riding pictures are in-game screenshots with stand-in riders.",
     ] + ([f'Open source (<a style="color: #9a6f14; font-weight: 600;" href="{links}" target="_blank" rel="noopener">GitHub</a>): the code is GPL-3.0, and the models, textures, sounds and text are CC BY-SA 4.0. Third-party credits are in <code>CREDITS.md</code> inside the download.'] if links else [])
+    # The strip of my other mods, the same on every page: written by more_mods.py in the Modern Power Tools repository
+    #   python "../VS OPE/tools/moddb/more_mods.py" --page vehicles > docs/moddb/more-mods.html
+    # Only its side margin is changed here, to line up with this page's sections.
+    out.append(shared("more-mods.html").replace("margin: 20px 3%;", "margin: 20px 32px;"))
     out.append(f'<div style="{BOX}">\n<div style="{HEAD}">Notes and credits</div>\n<div style="padding: 16px 20px 10px;">\n' + ul(notes)
                + '\n</div>\n<p style="margin: 0 20px 16px; font-size: 0.95em;">Bug reports, videos of your best jumps and opinions on the handling are very welcome.</p>\n</div>')
 
