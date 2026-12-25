@@ -343,7 +343,7 @@ python tools/gen_sounds.py --preview ride.csv ride.ogg # mix a ride from SimHarn
 python tools/gen_sounds.py --analyze   # per loop: level, crest, band energy, 80 Hz high-pass loss, 50 ms level spread, cycle correlation
 python tools/gen_sounds.py --measure rec.wav [--rpm 6000 --stroke 4]   # the same numbers for any recording, e.g. a real engine
 python tools/moddb/build_description.py   # the ModDB description (docs/moddb-description.html) and its preview
-python tools/make_keyart.py               # modicon.png and the ModDB logos, rendered offline from the models
+python tools/make_keyart.py               # key art rendered offline from the models (the logos and modicon.png are screenshots, drawn by VS-ModernPowerTools' tools/moddb/make_logos.py)
 python tools/moddb/portraits.py [names]   # the ModDB vehicle portraits (offline renders); tools/moddb/travelinterior.py the camper interior
 python tools/item_preview.py slots --out slots.png   # how the vehicles look as items (slot, ground, hand), from the itemtype json
 python tools/rack_preview.py --out rack.png          # the tool trailer with Modern Power Tools' items in its places

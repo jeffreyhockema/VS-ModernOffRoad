@@ -2,10 +2,12 @@
 
     python tools/make_keyart.py [icon] [wide] [square] [lineup] [--draft] [--out DIR] [--threads 4]
 
-    icon    modicon.png (256x256)                wide    docs/moddb/logo-480x320.png
-    square  docs/moddb/logo-480x480.png          lineup  docs/moddb/img/lineup.png (1600x600, no text)
+    icon    docs/moddb/render-icon.png (256x256) wide    docs/moddb/render-480x320.png
+    square  docs/moddb/render-480x480.png        lineup  docs/moddb/img/lineup.png (1600x600, no text)
 
 Without names all four are made (about four minutes). --draft: quarter quality. --out: write everything into DIR instead.
+The mod's logos and modicon.png are not made here: they are in-game screenshots with a title, drawn for all three Modern mods by
+tools/moddb/make_logos.py in the Modern Power Tools project.
 These are renders, not screenshots: never label them as screenshots.
 
 A small path tracer: vehicles (the real shapes and textures, lights on) on a voxel landscape, a low sun behind them, a warm key
@@ -27,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vkit import render as R  # noqa: E402
 
 ROOT = R.ROOT
-OUT = {"icon": "modicon.png", "wide": "docs/moddb/logo-480x320.png", "square": "docs/moddb/logo-480x480.png", "lineup": "docs/moddb/img/lineup.png"}
+OUT = {"icon": "docs/moddb/render-icon.png", "wide": "docs/moddb/render-480x320.png", "square": "docs/moddb/render-480x480.png", "lineup": "docs/moddb/img/lineup.png"}
 MAT_TEX, MAT_DIRT, MAT_GRASS, MAT_ROCK, MAT_LEAF, MAT_WOOD, MAT_BLADE = range(7)
 
 
