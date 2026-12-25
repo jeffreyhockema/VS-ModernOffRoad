@@ -326,7 +326,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/modernvehicles_0.700.0-pre.7.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/modernvehicles_0.700.0-pre.8.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -422,7 +422,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status (0.700.0-pre.7, `--quick`): 84 of the 86 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). 4b allows a wheel 0.65 blocks into a step face since the front-wheel steering of 0.700.0-pre.5 (one tick at 0.611 in the 4-minute boost run). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status (0.700.0-pre.8, `--quick`): 84 of the 86 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). 4b allows a wheel 0.65 blocks into a step face since the front-wheel steering of 0.700.0-pre.5 (one tick at 0.611 in the 4-minute boost run). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of all ten vehicles: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 
@@ -437,6 +437,7 @@ Current status (0.700.0-pre.7, `--quick`): 84 of the 86 checks pass. The two fai
 
 ## Changelog
 
+- **0.700.0-pre.8**: new mod icon, and the website link in the mod list opens the mod's page again (the page had moved). Nothing else has changed since pre.7.
 - **0.700.0-pre.7**: owners, locks and a code review.
   - **Owners and claims.** Vehicles and trailers remember who put them down. In somebody else's claim only the owner and players with access to the claim can drive one, open it, hitch it or pick it up; the owner never gets locked out of their own vehicle. Passenger seats stay free.
   - **Travel trailer locks.** Reinforcement and padlocks on the furniture travel along when it is packed up (before, packing up and setting up again removed them). A padlock on the door keeps it shut, one on the drawbar locks the hitch.
