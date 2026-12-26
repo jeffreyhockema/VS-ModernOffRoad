@@ -13,9 +13,9 @@ import time
 
 import numpy as np
 from numba import njit, prange
-from PIL import Image
 
 from . import mats as M
+from . import png
 from .shape import CORNERS, FACES, NORMAL, euler
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -335,7 +335,7 @@ def bake(veh, density=4.0, dirt=0.5, dirt_height=14.0, ao_strength=0.85, rays=48
                 w, h, x, y = pk.items[r["id"]]
                 px = np.concatenate([_compose(r, pal), (r["alpha"] * 255)[:, None]], 1).reshape(h, w, 4)
                 img[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(px, ((1, 1), (1, 1), (0, 0)), "edge").round().astype(np.uint8)
-            Image.fromarray(img, "RGBA").save(os.path.join(tdir, f"{veh.name}-{sheet}" + (f"-{cn}" if cn else "") + ".png"), optimize=True)
+            png.save(img, os.path.join(tdir, f"{veh.name}-{sheet}" + (f"-{cn}" if cn else "") + ".png"))
 
     # ---- shape JSON
     quads = 0

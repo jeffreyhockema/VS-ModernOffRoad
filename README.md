@@ -393,7 +393,7 @@ set the `VINTAGE_STORY` environment variable to point it somewhere else.
 dotnet build -c Release
 ```
 
-This produces `bin/Release/modernvehicles_0.700.0-pre.8.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
+This produces `bin/Release/modernvehicles_0.710.0-pre.1.zip` (the version comes from `modinfo.json`; older zips in that folder are deleted). Drop it into `%APPDATA%/VintagestoryData/Mods`.
 
 Generated assets can be rebuilt with Python (needs `numpy`, `scipy`, `Pillow`, `soundfile`):
 
@@ -491,7 +491,7 @@ dotnet run -c Release --project sim/SimHarness -- --trace <terrain>@<speed> --ou
 
 `--help` lists the other modes (`--profile`, `--bench`, `--set Tunable=value`).
 
-Current status (0.700.0-pre.8, `--quick`): 117 of the 119 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). 4b allows a wheel 0.65 blocks into a step face since the front-wheel steering of 0.700.0-pre.5 (one tick at 0.611 in the 4-minute boost run). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of the ten wheeled vehicles and the tractor: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
+Current status (0.710.0-pre.1, `--quick`): 117 of the 119 checks pass. The two failures are the steep hillside route at 28 and 44 (a wheel sinks up to about 1.2 blocks into a step face while crawling or rolling back on the steepest slope; this predates 0.302). 4b allows a wheel 0.65 blocks into a step face since the front-wheel steering of 0.700.0-pre.5 (one tick at 0.611 in the 4-minute boost run). The timing check X11 can also fail when other heavy processes share the machine (median about 180 µs per tick). S1 checks the engine sound of the ten wheeled vehicles and the tractor: every file exists, the top gear is reached, the mix keeps constant power and no loop is pitched far from its own rpm, and every scripted ride finishes with a constant-power mix. V1 to V6 check the golf cart and the UTV (speeds, steps, jump heights, stability, side slopes, and that blocks cannot pass between the sample points of their wide footprint). V7 to V10 check the trailers (no gap at the coupler, folding and straightening, stairs and walls, server and client agreeing, settling after unhitching), V11 and V12 the snowmobile, buggy and utility UTV on the surfaces they are made for. With `--vehicle enduro` or `--vehicle atv` the suite also reports the dirt-bike calibration targets (top speed 28, jump 4.5 blocks, ramp air windows, cornering slip) as failures, as expected for a different vehicle.
 
 ## License
 
@@ -506,10 +506,11 @@ Current status (0.700.0-pre.8, `--quick`): 117 of the 119 checks pass. The two f
 
 ## Changelog
 
-- **Next version**: the **bulldozer** and the **tractor**.
+- **0.710.0-pre.1**: the **bulldozer** and the **tractor**.
   - A farm tractor with six implements, each three blocks wide: plough, seed drill, harvester, fertiliser spreader, water sprayer and mower. Row hold keeps it straight and puts the next strip beside the last. See [The tractor](#the-tractor).
   - A tracked machine with a four-block blade. It cuts, carries and fills with a live mound of dirt that slumps and spills, and leaves real ground in half-block steps. Grade hold for level ground and even ramps, a ripper for soft rock. See [The bulldozer](#the-bulldozer).
   - New half-block slabs of soil, sand, gravel, clay and peat, made only by the bulldozer.
+  - The download is smaller, even with the new machines: the vehicle textures are stored with fewer colours and take about a third of the space.
 
 - **0.700.0-pre.8**: new mod icon, and the website link in the mod list opens the mod's page again (the page had moved). Nothing else has changed since pre.7.
 - **0.700.0-pre.7**: owners, locks and a code review.
