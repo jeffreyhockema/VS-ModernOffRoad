@@ -1,0 +1,30 @@
+[
+	{
+		// A chest for the seeds, two iron plates, planks. The leather color picks the paint job.
+		ingredientPattern: "_L_,WHW,PNP",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"H": { type: "block", code: "game:chest-east" },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:seeder-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "_L_,WHW,PNP",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"H": { type: "block", code: "game:chest-east" },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:seeder-red" }
+	}
+]

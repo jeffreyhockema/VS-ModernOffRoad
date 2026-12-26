@@ -25,6 +25,8 @@ namespace DirtBike.Sim
         public double CouplerHeight = 0.375;
         public double WheelRadius = 0.325;
         public double HalfTrack = 0.65;
+        /// <summary>The wheels stand under a body this far to the left of the line behind the coupler (a harvester that runs beside the tractor).</summary>
+        public double Side;
         /// <summary>Where the stand touches the ground, ahead of the axle.</summary>
         public double StandArm = 1.4;
 
@@ -253,10 +255,15 @@ namespace DirtBike.Sim
         /// <summary>Support heights of the left and the right wheel (both NaN when nothing is known about the ground).</summary>
         void Wheels(double fx, double fz, double refY, double radius, bool skim, out double left, out double right)
         {
-            left = Ground(X + fz * HalfTrack, Z - fx * HalfTrack, fx, fz, refY, radius, skim);
-            right = Ground(X - fz * HalfTrack, Z + fx * HalfTrack, fx, fz, refY, radius, skim);
+            double l = Side + HalfTrack, r = Side - HalfTrack;
+            left = Ground(X + fz * l, Z - fx * l, fx, fz, refY, radius, skim);
+            right = Ground(X + fz * r, Z - fx * r, fx, fz, refY, radius, skim);
             // one wheel over something unknown (inside a wall): the other one carries
             if (double.IsNaN(left)) left = right; else if (double.IsNaN(right)) right = left;
+            if (Side == 0) return;
+            // what that means at the line behind the coupler, where Y counts
+            double mid = Clamp(Side * (right - left) / (2 * HalfTrack), -0.5, 0.5);
+            left += mid; right += mid;
         }
 
         /// <summary>

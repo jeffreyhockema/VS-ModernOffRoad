@@ -76,6 +76,7 @@ namespace SimHarness
             s.Cvt = Regex.IsMatch(b, @"\bcvt\s*:\s*true\b");
             s.Electric = Regex.IsMatch(b, @"\belectric\s*:\s*true\b");
             s.BlowOff = Num("blowOff", s.BlowOff);
+            s.Lug = Num("lug", s.Lug);
             s.Validate();
             return s;
         }
@@ -382,7 +383,7 @@ namespace SimHarness
         static void S1_EngineSound()
         {
             var parts = new List<string>(); var bad = new List<string>();
-            foreach (string v in Vehicles.Names.Union(new[] { "golfcart", "utv" }))
+            foreach (string v in Vehicles.Names.Union(new[] { "golfcart", "utv", "tractor" }))
             {
                 bad.AddRange(EngineTrace.Check(v, out string sum).Select(b => v + ": " + b));
                 parts.Add(sum);

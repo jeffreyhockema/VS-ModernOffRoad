@@ -230,6 +230,14 @@ namespace DirtBike
             modSys?.SendBreaks(breakRider, msg);
         }
 
+        bool SprintKeyDown()
+        {
+            var input = (entity.Api as Vintagestory.API.Client.ICoreClientAPI)?.Input;
+            int key = input?.GetHotKeyByCode("sprint")?.CurrentMapping?.KeyCode ?? -1;
+            bool[] keys = input?.KeyboardKeyState;
+            return keys == null || key < 0 || key >= keys.Length || keys[key];
+        }
+
         void ClientTick(float dt)
         {
             EnsureSim();
@@ -242,15 +250,22 @@ namespace DirtBike
                 input.Forward = c.Forward; input.Backward = c.Backward;
                 input.Left = c.Left; input.Right = c.Right;
                 input.Jump = c.Jump; input.Sprint = c.Sprint;
+                // here that key lowers the blade or the implement: with the game's "Toggle Sprint" it would stay down until one lets go of W
+                if (input.Sprint && (tuning.Tracked > 0 || Profile.Tractor)) input.Sprint = SprintKeyDown();
                 if (entity is EntityDirtBike v && v.Fuel?.Dry == true)
                 {
                     // out of fuel: it rolls, steers and brakes, but nothing drives it
                     input.Forward = input.Sprint = false;
                     if (sim.Cur.Speed < 0.3f) input.Backward = false;
+                    // tracks are turned by the engine too, and its pump lifts the blade
+                    if (tuning.Tracked > 0 || Profile.Tractor) input.Jump = false;
+                    if (tuning.Tracked > 0) input.Left = input.Right = false;
                 }
             }
+            (entity as EntityDirtBike)?.TractorWork?.Tick(dt, sim, ref input);
             EaseOff(dt, input.Forward);
             StepSim(dt, input);
+            (entity as EntityDirtBike)?.DozerWork?.Tick(dt, sim, input);
             PushLocalRider();
         }
 
@@ -373,7 +388,7 @@ namespace DirtBike
             sim.SetVelocity(p.Motion.X * 60, p.Motion.Y * 60, p.Motion.Z * 60);
             sim.ClearEvents();
             // the land-ahead cap of an earlier ride (stopped at the end of the loaded land) must not hold this one back
-            sim.RoadCap = float.PositiveInfinity;
+            sim.RoadCap = sim.WorkCap = float.PositiveInfinity;
             EasingOff = false;
             pendingEvents = default;
             sleepAccum = 0;

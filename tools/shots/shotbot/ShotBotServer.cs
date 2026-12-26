@@ -31,6 +31,7 @@ namespace ShotBot;
 ///   /shot cargo radius code n           puts n of an item or block into the storage of every vehicle within radius (info lists it);
 ///                                       n 0 empties, a fifth word names the slot
 ///   /shot me [tired|temp|wet value]     the player's state (bed, tiredness, body temperature, wetness), and sets one of them
+///   /shot field radius                  counts farmland, crops, tall grass and loose items within radius, with water and slow-release nutrients
 ///   /shot hitch radius                  hitches the loose trailers within radius to the vehicles in front of them
 ///   /shot wear radius DressType code|none   dresses every bot within radius (e.g. Face game:clothes-face-snow-goggles)
 /// Bots may ride the vehicles because a Harmony patch lets DirtBikeSeat.CanMount accept a bot (screenshot rig only).
@@ -77,6 +78,7 @@ public class ShotBotServerSystem : ModSystem
     {
         string[] w = ((args[0] as string) ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Entity me = args.Caller.Entity;
+        if (w.Length > 3 && w[0] == "dirt") return Dirt(w);
         if (w.Length == 0 || me == null) return TextCommandResult.Error("usage: /shot place|rider|drive|stop|yaw|clear|mow|info ...");
         try
         {
@@ -97,10 +99,12 @@ public class ShotBotServerSystem : ModSystem
                 case "hitch": return Hitch(me, w);
                 case "me": return Me(me, w);
                 case "fuel": return Fuel(me, w);
+                case "field": return Field(me, w);
                 case "flat": return Flat(me, w);
                 case "box": return Box(me, w);
                 case "set": return SetBlocks(me, w);
                 case "room": return RoomAt(me, w);
+                case "reinforce": return Reinforce(me, w);
                 case "off": { bool was = (me as EntityAgent)?.TryUnmount() ?? false; return TextCommandResult.Success("off " + was); }
             }
         }
@@ -300,6 +304,31 @@ public class ShotBotServerSystem : ModSystem
         return TextCommandResult.Success($"removed {list.Count}");
     }
 
+    /// <summary>field radius: what is on the fields around the player.</summary>
+    TextCommandResult Field(Entity me, string[] w)
+    {
+        int r = (int)D(Arg(w, 1, "20"));
+        BlockPos c = me.Pos.AsBlockPos;
+        var n = new SortedDictionary<string, int>();
+        void Add(string k, int d = 1) { n.TryGetValue(k, out int h); n[k] = h + d; }
+        int fields = 0; double wet = 0, sn = 0, sp = 0, sk = 0;
+        // field x0 z0 x1 z1: a box in world coordinates
+        bool box = w.Length > 4;
+        BlockPos lo = box ? new BlockPos((int)D(w[1]), c.Y - 6, (int)D(w[2]), c.dimension) : c.AddCopy(-r, -4, -r), hi = box ? new BlockPos((int)D(w[3]), c.Y + 6, (int)D(w[4]), c.dimension) : c.AddCopy(r, 4, r);
+        if (box) r = 40;
+        sapi.World.BlockAccessor.WalkBlocks(lo, hi, (b, x, y, z) =>
+        {
+            string p = b.Code?.Path ?? "";
+            if (p.StartsWith("crop-") || p.StartsWith("tallgrass") || p.StartsWith("deadcrop") || p.StartsWith("loosestones") || p.StartsWith("flower") || box && (p.StartsWith("soil") || p.StartsWith("sapling") || p.StartsWith("snowlayer"))) Add(p);
+            if (sapi.World.BlockAccessor.GetBlockEntity(new BlockPos(x, y, z, c.dimension)) is not Vintagestory.GameContent.BlockEntityFarmland f) return;
+            fields++; wet += f.MoistureLevel;
+            var t = new Vintagestory.API.Datastructures.TreeAttribute(); f.ToTreeAttributes(t);
+            sn += t.GetFloat("slowN"); sp += t.GetFloat("slowP"); sk += t.GetFloat("slowK");
+        });
+        foreach (Entity e in sapi.World.GetEntitiesAround(me.Pos.XYZ, r, 6, e => e is EntityItem)) { var s = ((EntityItem)e).Itemstack; Add("item:" + s?.Collectible?.Code?.Path, s?.StackSize ?? 0); }
+        return TextCommandResult.Success(string.Format(CultureInfo.InvariantCulture, "farmland {0} wet {1:0.00} slow {2:0}/{3:0}/{4:0} | ", fields, wet / Math.Max(1, fields), sn, sp, sk) + string.Join(", ", n.Select(k => k.Key + " " + k.Value)));
+    }
+
     /// <summary>fuel litres [r]: sets the tank level (or pack charge) of the vehicles around.</summary>
     TextCommandResult Fuel(Entity me, string[] w)
     {
@@ -351,6 +380,47 @@ public class ShotBotServerSystem : ModSystem
         }
         ba.Commit();
         return TextCommandResult.Success("flat " + r + " at " + c);
+    }
+
+    /// <summary>dirt x z r [y0 y1]: half blocks of ground (soil, sand, gravel, slabs) and all blocks by code around absolute x z; also from the server console,
+    /// loading the land first. The answer goes to the server log ("[shotbot] dirt ...").</summary>
+    TextCommandResult Dirt(string[] w)
+    {
+        int cx = (int)D(w[1]), cz = (int)D(w[2]), r = (int)D(w[3]), y0 = (int)D(Arg(w, 4, "100")), y1 = (int)D(Arg(w, 5, "130"));
+        void Count()
+        {
+            var by = new SortedDictionary<string, int>(); int halves = 0; var pos = new BlockPos(0, 0, 0, 0);
+            for (int x = cx - r; x <= cx + r; x++) for (int z = cz - r; z <= cz + r; z++) for (int y = y0; y <= y1; y++)
+            {
+                pos.Set(x, y, z);
+                Block b = sapi.World.BlockAccessor.GetBlock(pos, BlockLayersAccess.Solid);
+                if (b.Id == 0) continue;
+                string c = b.Code.Path.Split('-')[0];
+                by[c] = by.GetValueOrDefault(c) + 1;
+                halves += c is "soil" or "sand" or "gravel" ? 2 : c is "soilslab" or "sandslab" or "gravelslab" ? 1 : 0;
+            }
+            foreach (Entity e in sapi.World.LoadedEntities.Values.Where(e => IsVehicle(e) || IsTrailer(e)))
+                sapi.Logger.Notification("[shotbot] veh {0} tow {1} lowered {2} litres {3} fuel {4} cargo {5}", e.Code, e.WatchedAttributes.GetLong("dirtbikeTow", 0), e.WatchedAttributes.GetBool("morvLowered"),
+                    e.WatchedAttributes.GetFloat("morvTank", -1), e.WatchedAttributes.GetFloat("morvFuel", -1), CargoText(e));
+            sapi.Logger.Notification("[shotbot] dirt {0} half blocks; {1}", halves, string.Join(", ", by.Select(k => k.Key + " " + k.Value)));
+        }
+        sapi.WorldManager.LoadChunkColumnPriority((cx - r) / 32, (cz - r) / 32, (cx + r) / 32, (cz + r) / 32, new ChunkLoadOptions { OnLoaded = () => sapi.Event.RegisterCallback(_ => Count(), 300) });
+        return TextCommandResult.Success("counting");
+    }
+
+    /// <summary>reinforce x y z x2 y2 z2: strengthens the blocks there (relative to the player) as plumb and square do, in the player's name.</summary>
+    TextCommandResult Reinforce(Entity me, string[] w)
+    {
+        int[] v = w.Skip(1).Select(s => (int)D(s)).ToArray();
+        BlockPos c = me.Pos.AsBlockPos; int n = 0;
+        ModSystem sys = sapi.ModLoader.GetModSystem("Vintagestory.GameContent.ModSystemBlockReinforcement");
+        MethodInfo mi = sys.GetType().GetMethods().First(m => m.Name == "StrengthenBlock");
+        for (int x = v[0]; x <= v[3]; x++) for (int y = v[1]; y <= v[4]; y++) for (int z = v[2]; z <= v[5]; z++)
+        {
+            object[] a = mi.GetParameters().Select(p => p.ParameterType == typeof(BlockPos) ? c.AddCopy(x, y, z) : typeof(IPlayer).IsAssignableFrom(p.ParameterType) ? (me as EntityPlayer).Player : p.ParameterType == typeof(int) && !p.HasDefaultValue ? 100 : p.DefaultValue).ToArray();
+            if (mi.Invoke(sys, a) is true) n++;
+        }
+        return TextCommandResult.Success("reinforced " + n);
     }
 
     /// <summary>set code x y z [x2 y2 z2]: blocks relative to the player's.</summary>

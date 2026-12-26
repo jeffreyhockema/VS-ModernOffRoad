@@ -1,0 +1,51 @@
+{
+	code: "harvester",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 1100,
+	hitboxSize: { x: 1.4, y: 1.2 },
+	selectionBoxSize: { x: 9, y: 2.4 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Harvester, pulled at an angle: it runs to the left of the tractor, whose wheels stay on the strip that is already cut. Its wheels are under its body, `side` blocks to the left of the line behind the hitch.
+		// Only the tractor pulls it (class 4) and lifts and drives it; what it does to the field: src/Implements.cs.
+		vehicle: {
+			wheelRadius: 0.5,
+			track: { rear: 20.0 },
+			tread: { rear: 2.0 },
+			storage: { slots: 24, title: "modernvehicles:storage-harvester", box: { x1: 0, y1: 16, z1: 34, x2: 30, y2: 38, z2: 78 } },
+			trailer: { class: 4, length: 2.7, speed: 1, power: 0.8, jump: 1, halfWidth: 1.0, tail: 1.6, height: 2.3 },
+			implement: { kind: "harvester", at: 0.8, side: 3, speed: 4, draft: 0.65 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/harvester" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/harvester-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lower", animation: "lower", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "reel", animation: "reel", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

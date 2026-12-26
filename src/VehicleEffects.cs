@@ -589,6 +589,8 @@ namespace DirtBike
                 dig = Math.Max(dig, throttle * (0.25f + 0.35f * fast));
                 r = Math.Min(1.4f, dig + plough);
             }
+            // a bulldozer's shoes grip: they scratch the ground, they do not throw it behind them
+            if (bike.Profile.Dozer != null) { dig *= 0.25f; r *= 0.3f; }
             if (r < 0.04f && roll <= 0) return;
             if (!w.Rear) { r *= 0.6f; roll *= 0.5f; }
             loose *= share;

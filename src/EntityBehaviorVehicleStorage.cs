@@ -92,7 +92,7 @@ namespace DirtBike
             MakeInventory(Math.Max(Spec.TotalSlots, UsedSlots(saved)));
             if (saved != null) inv.FromTreeAttributes(saved);
             InitContainer();   // resolves the items
-            inv.SlotModified += _ => Store();
+            inv.SlotModified += _ => { if (batching) batched = true; else Store(); };
             ShowLoaded();
             ShowOpen(false);
         }
@@ -126,9 +126,59 @@ namespace DirtBike
         void MakeInventory(int slots)
         {
             inv = new VehicleInventory(this, slots, "dirtbikestorage", entity.EntityId.ToString(), entity.Api,
-                (id, self) => IsBedSlot(id) ? new BedSlot(self, () => BedTaken?.Invoke() ?? false) : new ItemSlotSurvival(self));
+                (id, self) => IsBedSlot(id) ? new BedSlot(self, () => BedTaken?.Invoke() ?? false) : Spec.Accepts != null ? new OnlySlot(self, Spec.Accepts) : new ItemSlotSurvival(self));
             inv.BaseWeight = 1;   // as a chest: shift + click goes here before the player's own slots
             container = new CargoContainer(() => inv);
+        }
+
+        // ================================================================== for the implements (server)
+
+        bool batching, batched;
+        /// <summary>Many changes, written down once.</summary>
+        internal void Batch(Action work)
+        {
+            batching = true; batched = false;
+            try { work(); }
+            finally { batching = false; if (batched) Store(); }
+        }
+
+        /// <summary>The first slot that holds such a thing, or null.</summary>
+        internal ItemSlot First(System.Func<ItemStack, bool> what)
+        {
+            for (int i = 0; inv != null && i < inv.Count; i++) if (!inv[i].Empty && what(inv[i].Itemstack)) return inv[i];
+            return null;
+        }
+
+        /// <summary>Puts it in; returns what found no place, or null.</summary>
+        internal ItemStack Add(ItemStack stack)
+        {
+            if (inv == null) return stack;
+            var from = new DummySlot(stack.Clone());
+            // first where the same already lies
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < inv.Count && !from.Empty; i++)
+                    if (inv[i].Empty == (pass == 1) && from.TryPutInto(entity.World, inv[i], from.StackSize) > 0) inv[i].MarkDirty();
+            return from.Empty ? null : from.Itemstack;
+        }
+
+        /// <summary>At least one of these would find a place.</summary>
+        internal bool Fits(ItemStack stack)
+        {
+            for (int i = 0; inv != null && i < inv.Count; i++)
+                if (inv[i].Empty || inv[i].Itemstack.Collectible.GetMergableQuantity(inv[i].Itemstack, stack, EnumMergePriority.AutoMerge) > 0) return true;
+            return false;
+        }
+
+        internal int ItemCount { get { int n = 0; for (int i = 0; inv != null && i < inv.Count; i++) n += inv[i].StackSize; return n; } }
+        internal int UsedPercent
+        {
+            get
+            {
+                if (inv == null || inv.Count == 0) return 0;
+                double n = 0;
+                for (int i = 0; i < inv.Count; i++) if (!inv[i].Empty) n += Math.Min(1, (double)inv[i].StackSize / Math.Max(1, inv[i].Itemstack.Collectible.MaxStackSize));
+                return n > 0 ? Math.Max(1, (int)(100 * n / inv.Count)) : 0;
+            }
         }
 
         void InitContainer() => container.Init(entity.Api, () => entity.Pos.AsBlockPos, Store);
@@ -363,6 +413,15 @@ namespace DirtBike
         public BedSlot(InventoryBase inventory, Func<bool> taken) : base(inventory) { this.taken = taken; }
         public override bool CanHold(ItemSlot sourceSlot) => !taken() && base.CanHold(sourceSlot);
         public override bool CanTakeFrom(ItemSlot sourceSlot, EnumMergePriority priority = EnumMergePriority.AutoMerge) => !taken() && base.CanTakeFrom(sourceSlot, priority);
+    }
+
+    /// <summary>The hopper of an implement: takes only what that one works with.</summary>
+    public sealed class OnlySlot : ItemSlotSurvival
+    {
+        readonly string what;
+        public OnlySlot(InventoryBase inventory, string what) : base(inventory) { this.what = what; }
+        public override bool CanHold(ItemSlot sourceSlot) => FieldWorker.Accepts(what, sourceSlot?.Itemstack) && base.CanHold(sourceSlot);
+        public override bool CanTakeFrom(ItemSlot sourceSlot, EnumMergePriority priority = EnumMergePriority.AutoMerge) => FieldWorker.Accepts(what, sourceSlot?.Itemstack) && base.CanTakeFrom(sourceSlot, priority);
     }
 
     /// <summary>The inventory of a vehicle: only for players who can reach it, whatever way their packets take.</summary>

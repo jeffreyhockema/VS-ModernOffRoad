@@ -82,6 +82,8 @@ namespace DirtBike
             public float Dt, Volume, PitchScale, TopSpeed;
             /// <summary>Throttle not simulated here (someone else's bike): estimate it from the speed change.</summary>
             public bool EstimateThrottle;
+            /// <summary>How hard a bulldozer's blade works, 0..1 (known for everybody's).</summary>
+            public float WorkLoad;
             /// <summary>The listener rides this vehicle (no Doppler).</summary>
             public bool ListenerOnBoard;
             /// <summary>The engine misses and catches again (the vehicle holds back, see RoadAhead).</summary>
@@ -107,7 +109,7 @@ namespace DirtBike
                     float a = Math.Abs(pose.Speed) > 0.5f ? accel * Math.Sign(pose.Speed) : 0f;
                     estThrottle = a > 1.2f || (Math.Abs(pose.Speed) > 3f && a > -2.5f) ? 1f : 0f;
                 }
-                throttle = estThrottle;
+                throttle = f.WorkLoad > 0.05f ? 1f : estThrottle;
             }
             else if (pose.Speed < -0.3f && !pose.Airborne) throttle = Math.Max(throttle, 0.6f); // reversing under power
 
@@ -121,7 +123,7 @@ namespace DirtBike
             var inp = new EngineInput
             {
                 Speed = pose.Speed, Throttle = throttle, RearSlip = f.EstimateThrottle ? 0 : pose.RearSlip,
-                EngineLoad = pose.EngineLoad, Airborne = pose.Airborne, Boosting = pose.Boosting && !f.EstimateThrottle,
+                EngineLoad = Math.Max(pose.EngineLoad, f.WorkLoad), Airborne = pose.Airborne, Boosting = pose.Boosting && !f.EstimateThrottle,
                 Skimming = pose.Skimming, TopSpeed = f.TopSpeed,
             };
             model.Update(dt, inp);

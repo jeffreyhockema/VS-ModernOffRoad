@@ -1,0 +1,134 @@
+{
+	"code": "muddygravelslab",
+	"creativeinventory": {},
+	"drawtype": "json",
+	"shape": {
+		"base": "modernvehicles:block/earth/slab-plain",
+		"alternates": [
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 90
+			},
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 180
+			},
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 270
+			}
+		]
+	},
+	"textures": {
+		"up": {
+			"base": "game:block/soil/muddygravel*"
+		},
+		"side": {
+			"base": "game:block/soil/muddygravel*"
+		},
+		"down": {
+			"base": "game:block/soil/muddygravel*"
+		}
+	},
+	"blockmaterial": "Soil",
+	"attributes": {
+		"preventsDecay": true,
+		"handbook": {
+			"exclude": true
+		},
+		"mapColorCode": "land"
+	},
+	"replaceable": 400,
+	"resistance": 2.2,
+	"faceCullMode": "Callback",
+	"sidesolid": {
+		"all": false,
+		"up": true
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideAo": {
+		"all": true
+	},
+	"emitSideAo": {
+		"all": false,
+		"down": true
+	},
+	"selectionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"collisionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"sounds": {
+		"place": "game:block/dirt",
+		"break": "game:block/dirt",
+		"hit": "game:block/dirt",
+		"walk": "game:walk/grass"
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "game:muddygravel",
+			"quantity": {
+				"avg": 0.5,
+				"var": 0
+			}
+		}
+	],
+	"guiTransform": {
+		"translation": {
+			"x": 0,
+			"y": 2,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		}
+	},
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.49,
+			"y": -0.22,
+			"z": -0.7
+		},
+		"rotation": {
+			"x": 6,
+			"y": 16,
+			"z": 98
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		},
+		"scale": 0.4
+	},
+	"behaviors": [
+		{
+			"name": "UnstableFalling",
+			"properties": {
+				"fallSound": "game:effect/rockslide",
+				"dustIntensity": 0,
+				"fallSidewaysChance": 0
+			}
+		}
+	],
+	"class": "ModernVehiclesEarthSlab"
+}

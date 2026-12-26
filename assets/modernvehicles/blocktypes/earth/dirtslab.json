@@ -1,0 +1,202 @@
+{
+	"code": "dirtslab",
+	"creativeinventory": {},
+	"drawtype": "json",
+	"shape": {
+		"base": "modernvehicles:block/earth/slab-plain",
+		"alternates": [
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 90
+			},
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 180
+			},
+			{
+				"base": "modernvehicles:block/earth/slab-plain",
+				"rotateY": 270
+			}
+		]
+	},
+	"blockmaterial": "Soil",
+	"attributes": {
+		"preventsDecay": true,
+		"handbook": {
+			"exclude": true
+		},
+		"mapColorCode": "land"
+	},
+	"replaceable": 400,
+	"resistance": 1.8,
+	"faceCullMode": "Callback",
+	"sidesolid": {
+		"all": false,
+		"up": true
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideAo": {
+		"all": true
+	},
+	"emitSideAo": {
+		"all": false,
+		"down": true
+	},
+	"selectionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"collisionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"sounds": {
+		"place": "game:block/dirt",
+		"break": "game:block/dirt",
+		"hit": "game:block/dirt",
+		"walk": "game:walk/grass"
+	},
+	"guiTransform": {
+		"translation": {
+			"x": 0,
+			"y": 2,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		}
+	},
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.49,
+			"y": -0.22,
+			"z": -0.7
+		},
+		"rotation": {
+			"x": 6,
+			"y": 16,
+			"z": 98
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		},
+		"scale": 0.4
+	},
+	"class": "ModernVehiclesEarthSlab",
+	"variantgroups": [
+		{
+			"code": "type",
+			"states": [
+				"clayblue",
+				"clayred",
+				"clayfire",
+				"peat"
+			]
+		}
+	],
+	"texturesByType": {
+		"*-clayblue": {
+			"up": {
+				"base": "game:block/soil/blueclay"
+			},
+			"side": {
+				"base": "game:block/soil/blueclay"
+			},
+			"down": {
+				"base": "game:block/soil/blueclay"
+			}
+		},
+		"*-clayred": {
+			"up": {
+				"base": "game:block/soil/redclay"
+			},
+			"side": {
+				"base": "game:block/soil/redclay"
+			},
+			"down": {
+				"base": "game:block/soil/redclay"
+			}
+		},
+		"*-clayfire": {
+			"up": {
+				"base": "game:block/soil/fireclay"
+			},
+			"side": {
+				"base": "game:block/soil/fireclay"
+			},
+			"down": {
+				"base": "game:block/soil/fireclay"
+			}
+		},
+		"*-peat": {
+			"up": {
+				"base": "game:block/soil/peat"
+			},
+			"side": {
+				"base": "game:block/soil/peat"
+			},
+			"down": {
+				"base": "game:block/soil/peat"
+			}
+		}
+	},
+	"dropsByType": {
+		"*-clayblue": [
+			{
+				"type": "item",
+				"code": "game:clay-blue",
+				"quantity": {
+					"avg": 2,
+					"var": 0
+				}
+			}
+		],
+		"*-clayred": [
+			{
+				"type": "item",
+				"code": "game:clay-red",
+				"quantity": {
+					"avg": 2,
+					"var": 0
+				}
+			}
+		],
+		"*-clayfire": [
+			{
+				"type": "item",
+				"code": "game:clay-fire",
+				"quantity": {
+					"avg": 2,
+					"var": 0
+				}
+			}
+		],
+		"*-peat": [
+			{
+				"type": "block",
+				"code": "game:peatbrick",
+				"quantity": {
+					"avg": 1,
+					"var": 0
+				}
+			}
+		]
+	}
+}

@@ -32,10 +32,13 @@ namespace SimHarness
                 F1_RampBase, F2_Lip, F3_Preload, F4_Climbs, F5_Rollers, M1_MomentumSteps, A1_HangTime, W1_Ford, W2_Skim, W3_Sink, O1_Obstacles, S1_EngineSound, R_Real,
                 V1_Speeds, V2_Climbing, V3_Jumps, V4_Stability, V5_SideSlope, V6_Footprint,
                 V7_TrailerRoad, V8_TrailerTerrain, V9_TrailerAgreement, V10_TrailerStanding, V11_NewVehicles, V13_FourWheels, V14_TrailerReverse, V15_BikeSteering, V16_RoadCap,
+                D1_CutAndMound, D2_Spread, D3_FillDitch, D4_Slopes, D5_Obstacles, D6_Drive, D7_LongWork, D8_Engine, D9_HighBank, D10_TreeFall, D11_Trailer, D12_Bridge, D13_Resume, D14_ClosedLand,
+                K1_Strip, K2_RowHold, K3_NextStrip, K4_Drive, K5_Pulls, K6_Wide, K7_Headland, K8_RoundField,
             };
             string only = Environment.GetEnvironmentVariable("SIM_ONLY"); // e.g. SIM_ONLY=X5,R_Real runs just those
             foreach (Action a in tests)
             {
+                // (T4 is a lambda: SIM_ONLY=RunAll picks it)
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => a.Method.Name.Contains(o))) continue;
                 try { a(); }
                 catch (Exception e) { Add("ERR", a.Method.Name, false, e.GetType().Name + ": " + e.Message, "no exception"); }

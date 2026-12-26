@@ -1,0 +1,51 @@
+{
+	code: "seeder",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 380,
+	hitboxSize: { x: 1.4, y: 1.2 },
+	selectionBoxSize: { x: 3.4, y: 1.4 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Seed drill: a long seed box over a row of discs between two high wheels.
+		// Only the tractor pulls it (class 4) and lifts and drives it; what it does to the field: src/Implements.cs.
+		vehicle: {
+			wheelRadius: 0.6,
+			track: { rear: 27.0 },
+			tread: { rear: 1.4 },
+			storage: { slots: 8, accepts: "seeds", title: "modernvehicles:storage-seeder", box: { x1: 1, y1: 13, z1: -15, x2: 15, y2: 25, z2: 31 } },
+			trailer: { class: 4, length: 2.0, speed: 1, power: 0.9, jump: 1, halfWidth: 1.6, tail: 0.9, height: 1.5 },
+			implement: { kind: "seeder", at: -0.5, speed: 4.5, draft: 0.4 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/seeder" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/seeder-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lower", animation: "lower", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "reel", animation: "reel", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

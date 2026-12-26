@@ -105,7 +105,7 @@ namespace DirtBike
                 return;
             }
             if (t == null) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-nonenear");
-            else if (!fits) VehiclePickup.Error(driver, "hitch", "modernvehicles:hitch-class");
+            else if (!fits) VehiclePickup.Error(driver, "hitch", t.TooHeavy);
             else t.ToggleHitch(driver, v);
         }
 
@@ -125,7 +125,7 @@ namespace DirtBike
             EntityTrailer t = Nearest(v, Sight, out double d, out bool fits);
             if (t != null)
             {
-                if (!fits) return d < Reach ? Lang.Get("modernvehicles:hud-tooheavy") : null;
+                if (!fits) return d < Reach ? Lang.Get(t.Profile.Implement != null ? "modernvehicles:hud-needstractor" : "modernvehicles:hud-tooheavy") : null;
                 return d > Reach ? Lang.Get("modernvehicles:hud-backup", d.ToString("0.0")) : Lang.Get("modernvehicles:hud-hitch", d.ToString("0.0"), key);
             }
             if (ParkedNear(v, Reach, out d, out fits) == null) return null;

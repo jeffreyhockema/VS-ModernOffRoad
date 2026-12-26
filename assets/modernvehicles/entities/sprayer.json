@@ -1,0 +1,45 @@
+{
+	code: "sprayer",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 420,
+	hitboxSize: { x: 1.4, y: 1.2 },
+	selectionBoxSize: { x: 3.4, y: 1.8 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Water tank with a spray boom three blocks wide. Fills itself where it stands beside fresh water.
+		// Only the tractor pulls it (class 4) and lifts and drives it; what it does to the field: src/Implements.cs.
+		vehicle: {
+			wheelRadius: 0.5,
+			track: { rear: 13.0 },
+			tread: { rear: 2.2 },
+			trailer: { class: 4, length: 2.0, speed: 1, power: 0.8, jump: 1, halfWidth: 1.1, tail: 1.4, height: 1.8 },
+			implement: { kind: "sprayer", at: -1.45, speed: 5, draft: 0.25, tank: 200 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/sprayer" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/sprayer-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lower", animation: "lower", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [ ]
+	},
+	sounds: { }
+}

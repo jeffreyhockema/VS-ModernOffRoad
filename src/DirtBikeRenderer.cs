@@ -28,6 +28,9 @@ namespace DirtBike
         double wheelAngleF, wheelAngleR;
         /// <summary>Crawler track: how far it is between two lugs, 0..1.</summary>
         double crawled;
+        /// <summary>The same for the two tracks of a bulldozer.</summary>
+        double crawledL, crawledR;
+        float yawBefore = float.NaN, turning;
         float rearWheelSpeed, steerVis;
 
         // suspension: presentation only, see SuspensionMath
@@ -43,6 +46,7 @@ namespace DirtBike
         /// <summary>Headlights and brake lamps of this vehicle (a trailer lights its own with them).</summary>
         internal VehicleLights.Lamps Lamps => lamps;
         VehicleEffects effects;
+        DozerEffects dozerEffects;
 
         // sound
         EngineSound engine;
@@ -100,6 +104,7 @@ namespace DirtBike
             UpdateSound(pose, dt);
             bike.Effects?.Update(pose, dt, Cfg);
             effects?.Update(pose, Math.Min(dt, 0.25f), Cfg);
+            dozerEffects?.Particles(pose, Math.Min(dt, 0.25f), Cfg, entity.Pos.InternalY - entity.Pos.Y);
         }
 
         long eventFrame = -10;
@@ -139,11 +144,22 @@ namespace DirtBike
             if (pose.Airborne && pose.Throttle > 0.5f) target = Math.Max(Math.Abs(speed), 22f) * (speed < 0 ? -1 : 1);
             rearWheelSpeed += (target - rearWheelSpeed) * Exp1(dt, 8f);
             float wr = Math.Max(0.1f, pose.WheelRadius);
-            wheelAngleF = GameMath.Mod(wheelAngleF + speed * dt / wr, GameMath.TWOPI);
+            wheelAngleF = GameMath.Mod(wheelAngleF + speed * dt / Math.Max(0.1f, bike.Profile.WheelRadiusFront), GameMath.TWOPI);
             wheelAngleR = GameMath.Mod(wheelAngleR + rearWheelSpeed * dt / wr, GameMath.TWOPI);
             float pitch = bike.Profile.CrawlerPitch / 16f;
             if (pitch > 0) crawled = GameMath.Mod(crawled + rearWheelSpeed * dt / pitch, 1.0);
             steerVis += (pose.Steer - steerVis) * Exp1(dt, 12f);
+            DozerSpec dozer = bike.Profile.Dozer;
+            if (dozer != null)
+            {
+                // the inner track runs slower or backwards
+                float yaw = float.IsNaN(yawBefore) ? 0 : GameMath.AngleRadDistance(yawBefore, pose.Yaw) / dt;
+                yawBefore = pose.Yaw;
+                turning += (GameMath.Clamp(yaw, -3f, 3f) - turning) * Exp1(dt, 15f);
+                float apart = turning * (bike.Physics?.Tuning.TrackHalf ?? 0.95f);
+                crawledL = GameMath.Mod(crawledL + (rearWheelSpeed - apart) * dt / dozer.TrackPitch, 1.0);
+                crawledR = GameMath.Mod(crawledR + (rearWheelSpeed + apart) * dt / dozer.TrackPitch, 1.0);
+            }
         }
 
         /// <summary>
@@ -207,7 +223,7 @@ namespace DirtBike
             bool front = wheel < 2;
             float arm = front ? t?.WheelFront ?? 0.78f : t?.WheelRear ?? -0.72f;
             float half = rig == null ? 0 : front ? rig.HalfTrackFront : rig.HalfTrackRear;
-            float r = pose.WheelRadius;
+            float r = front ? bike.Profile.WheelRadiusFront : pose.WheelRadius;
             // the axle moves with the body; the tyre touches one radius below it in the plane of the wheel (lean, no pitch)
             pose.BodyPoint(-arm, r + (float)susp.Rise[wheel], (wheel & 1) == 0 ? half : -half, out x, out y, out z);
             double rotY = pose.Yaw + GameMath.PIHALF, sinL = Math.Sin(pose.Lean);
@@ -219,9 +235,9 @@ namespace DirtBike
 
         // ================================================================== animations
 
-        const int SpinF = 0, SpinR = 1, Steer = 2, SuspF = 3, SuspR = 4, SuspFL = 5, SuspFR = 6, SuspRL = 7, SuspRR = 8, LensOn = 9, BrakeOn = 10, Crawler = 11, Loaded = 12;
+        const int SpinF = 0, SpinR = 1, Steer = 2, SuspF = 3, SuspR = 4, SuspFL = 5, SuspFR = 6, SuspRL = 7, SuspRR = 8, LensOn = 9, BrakeOn = 10, Crawler = 11, Loaded = 12, TrackL = 13, TrackR = 14, Blade = 15, Ripper = 16;
         readonly ModelJoints joints = new ModelJoints("wheelspinfront", "wheelspinrear", "steer", "suspfront", "susprear",
-            "suspfl", "suspfr", "susprl", "susprr", "lights", "brake", "track", "loaded");
+            "suspfl", "suspfr", "susprl", "susprr", "lights", "brake", "track", "loaded", "trackl", "trackr", "blade", "ripper");
 
         void UpdateAnimations(BikePose pose)
         {
@@ -244,6 +260,15 @@ namespace DirtBike
             // the track has moved on by one lug after frame 10, which looks like frame 0 again
             joints.Set(Crawler, (float)(10.0 * crawled));
             joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
+            DozerClient work = bike.DozerWork;
+            if (work != null)
+            {
+                DozerSpec s = work.Spec;
+                joints.Set(TrackL, (float)(10.0 * crawledL));
+                joints.Set(TrackR, (float)(10.0 * crawledR));
+                joints.Set(Blade, (work.Arm - s.BladeLow) / (s.BladeHigh - s.BladeLow) * joints.Last(Blade));
+                joints.Set(Ripper, work.Rip * joints.Last(Ripper));
+            }
         }
 
         // ================================================================== events
@@ -317,6 +342,12 @@ namespace DirtBike
         {
             bool occupied = bike.EngineRuns;
             DirtBikeConfig cfg = Cfg;
+            if (bike.DozerWork != null)
+            {
+                dozerEffects ??= new DozerEffects(capi, bike.DozerWork);
+                float apart = Math.Abs(turning) * (bike.Physics?.Tuning.TrackHalf ?? 0.95f);
+                dozerEffects.Sound(pose, dt, Math.Abs(pose.Speed) + apart, cfg.EngineVolume);
+            }
 
             if (occupied != wasOccupied)
             {
@@ -347,6 +378,7 @@ namespace DirtBike
                 PitchScale = 1f - 0.12f * ford,
                 TopSpeed = (float)(phys?.Tuning.BoostMaxSpeed ?? cfg.BoostMaxSpeed),
                 EstimateThrottle = phys == null || !phys.LocallySimulated,
+                WorkLoad = bike.WorkLoad,
                 Sputter = phys?.EasingOff == true && !bike.Profile.Fuel.Battery,
                 ListenerOnBoard = self?.MountedOn?.Entity == entity,
                 Listener = self?.CameraPos,
@@ -396,6 +428,8 @@ namespace DirtBike
             engine = null;
             effects?.Dispose();
             effects = null;
+            dozerEffects?.Dispose();
+            dozerEffects = null;
             lights?.Unregister(lamps);
             lamps = null;
             if (bike != null && bike.VehicleRenderer == this) bike.VehicleRenderer = null;

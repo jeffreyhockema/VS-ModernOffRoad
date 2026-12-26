@@ -100,7 +100,8 @@ namespace DirtBike
                 }
                 else contacts.Add(new Contact { Index = first, Half = w, Ski = ski });
             }
-            if (profile.Trailer == null) Axle(0, HalfTrackFront, profile.TreadFront, profile.CrawlerPitch > 0);
+            // (a bulldozer's track is drawn once, behind it)
+            if (profile.Trailer == null && profile.Dozer == null) Axle(0, HalfTrackFront, profile.TreadFront, profile.CrawlerPitch > 0);
             Axle(2, HalfTrackRear, profile.TreadRear, false);
             Contacts = contacts.ToArray();
 

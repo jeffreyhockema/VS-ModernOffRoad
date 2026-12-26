@@ -216,6 +216,8 @@ namespace DirtBike.Sim
         /// <summary>Furthest the front wheels turn, degrees (every vehicle steers this way since 0.700.0-pre.5; whether it
         /// leans is LeanFactor). 0 = the old model that turns about its middle (no vehicle uses it any more).</summary>
         public float SteerLock = 42;
+        /// <summary>Speed at full lock (blocks/s): kept down, a steering key makes the driver slow to this, so the turn at the end of a field stays tight with the throttle open. 0 = never.</summary>
+        public float TurnSpeed = 0;
         /// <summary>Side force of the tyres per radian of slip angle at the full weight, blocks/s² (the grip limits it).</summary>
         public float CorneringStiffness = 420;
         /// <summary>Share of the engine's force at the front wheels: 0 = rear-wheel drive (power pushes the tail out), 0.5 = all four.</summary>
@@ -226,6 +228,16 @@ namespace DirtBike.Sim
         public float TowRadius = 0;
         /// <summary>The trailer on the ball: axle to coupler (0 = no trailer), the ball ahead of the vehicle's middle (it is behind: negative), body behind the axle, half width; blocks.</summary>
         public float TowLength = 0, TowBall = -1, TowTail = 0, TowHalfWidth = 0.8f;
+
+        // ---- a machine on tracks (the bulldozer, Crawler.cs); WheelFront / WheelRear are then the ends of the tracks on the ground
+        /// <summary>1 = drives on two rigid tracks: turns on the spot, no jumps, no springs.</summary>
+        public float Tracked = 0;
+        /// <summary>Middle of a track from the centre line, blocks.</summary>
+        public float TrackHalf = 1;
+        /// <summary>Top speed with the blade at work (MaxSpeed is the road gear, blade up and empty).</summary>
+        public float WorkSpeed = 4;
+        /// <summary>How quickly the body follows the ground it stands on (rad/s).</summary>
+        public float TrackSettle = 6;
 
         /// <summary>Lean follower natural frequency (rad/s).</summary>
         public float LeanResponse = 8;

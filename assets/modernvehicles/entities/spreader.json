@@ -1,0 +1,51 @@
+{
+	code: "spreader",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 340,
+	hitboxSize: { x: 1.4, y: 1.2 },
+	selectionBoxSize: { x: 2.6, y: 1.7 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Fertiliser spreader: a hopper over two spinning discs.
+		// Only the tractor pulls it (class 4) and lifts and drives it; what it does to the field: src/Implements.cs.
+		vehicle: {
+			wheelRadius: 0.45,
+			track: { rear: 13.0 },
+			tread: { rear: 2.2 },
+			storage: { slots: 12, accepts: "fertilizer", title: "modernvehicles:storage-spreader", box: { x1: -6, y1: 12, z1: -7, x2: 20, y2: 29, z2: 23 } },
+			trailer: { class: 4, length: 1.9, speed: 1, power: 0.9, jump: 1, halfWidth: 1.0, tail: 1.2, height: 1.8 },
+			implement: { kind: "spreader", at: -1.4, speed: 5, draft: 0.25 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/spreader" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/spreader-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lower", animation: "lower", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "reel", animation: "reel", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

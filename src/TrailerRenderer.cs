@@ -18,15 +18,18 @@ namespace DirtBike
         static readonly DirtBikeConfig defaultCfg = new DirtBikeConfig();
         DirtBikeConfig Cfg => modSys?.Config ?? defaultCfg;
 
-        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7, BedLoaded = 8, Hatch = 9, Ramp = 10;
-        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded", "bedloaded", "hatch", "ramp");
+        const int Spin = 0, SuspR = 1, SuspRL = 2, SuspRR = 3, LensOn = 4, BrakeOn = 5, Parked = 6, Loaded = 7, BedLoaded = 8, Hatch = 9, Ramp = 10, Lower = 11, Reel = 12;
+        readonly ModelJoints joints = new ModelJoints("wheelspinrear", "susprear", "susprl", "susprr", "lights", "brake", "parked", "loaded", "bedloaded", "hatch", "ramp", "lower", "reel");
         readonly SuspensionMath susp = new SuspensionMath();
         readonly WheelGround wheelGround;
         readonly double[] ground = { double.NaN, double.NaN, double.NaN, double.NaN };
         VehicleEffects effects;
         ToolRackRenderer rack;
         double wheelAngle;
-        float hatch, ramp;
+        float hatch, ramp, lower = float.NaN;
+        double reelAngle;
+        ImplementEffects work;
+        float Side => trailer.Profile.Implement?.Side ?? 0;
         long frame = -10;
 
         public TrailerRenderer(Entity entity, ICoreClientAPI api) : base(entity, api)
@@ -39,6 +42,7 @@ namespace DirtBike
             wheelGround = new WheelGround(api.World);
             if (trailer == null) return;
             effects = new VehicleEffects(api, trailer);
+            if (trailer.Profile.Implement != null) work = new ImplementEffects(api, trailer);
             trailer.TrailerRenderer = this;
         }
 
@@ -68,6 +72,7 @@ namespace DirtBike
                 effects?.OnLanded(pose, (float)impact, Cfg);
             }
             effects?.Update(pose, Math.Min(dt, 0.25f), Cfg);
+            work?.Particles(pose, Math.Min(dt, 0.25f), Cfg, entity.Pos.InternalY - entity.Pos.Y);
         }
 
         void UpdateSuspension(BikePose pose, float dt)
@@ -82,7 +87,7 @@ namespace DirtBike
             if (detail) wheelGround.Begin(entity.Pos.Dimension, Cfg.RideThroughLeaves);
             for (int i = 2; i < 4; i++)
             {
-                pose.BodyPoint(0, 0, i == 2 ? rig.HalfTrackRear : -rig.HalfTrackRear, out double x, out _, out double z);
+                pose.BodyPoint(0, 0, Side + (i == 2 ? rig.HalfTrackRear : -rig.HalfTrackRear), out double x, out _, out double z);
                 double h = detail ? wheelGround.Height(x, line, z) : double.NaN;
                 if (pose.Skimming || pose.OnWater && h < line - 0.4) h = line;
                 ground[i] = h;
@@ -108,6 +113,15 @@ namespace DirtBike
             joints.Set(BrakeOn, lamps != null && lamps.Brake ? 1 : 0);
             joints.Set(Parked, trailer.Tow == null ? 1 : 0);
             joints.Set(Loaded, entity.WatchedAttributes.GetBool(EntityBehaviorVehicleStorage.LoadedKey) ? 1 : 0);
+            if (trailer.Profile.Implement != null)
+            {
+                float down = trailer.LoweredNow ? 1 : 0;
+                lower = float.IsNaN(lower) ? down : GameMath.Clamp(lower + (down > lower ? dt : -dt) / 1.0f, 0f, 1f);
+                joints.Set(Lower, lower * lower * (3 - 2 * lower) * joints.Last(Lower));
+                // the shaft turns while the thing is down and the engine runs
+                reelAngle = GameMath.Mod(reelAngle + ImplementEffects.ReelSpeed(trailer) * dt, GameMath.TWOPI);
+                joints.Set(Reel, (float)(reelAngle / GameMath.TWOPI * 35.0));
+            }
             // the ramp of the tool trailer lies on the ground while it stands on its own
             ramp = GameMath.Clamp(ramp + (trailer.Tow == null ? dt : -dt) / 1.1f, 0f, 1f);
             if (joints.Has(Ramp)) joints.Set(Ramp, ramp * ramp * (3 - 2 * ramp) * joints.Last(Ramp));
@@ -118,13 +132,16 @@ namespace DirtBike
             joints.Set(Hatch, hatch * hatch * (3 - 2 * hatch) * joints.Last(Hatch));
         }
 
+        /// <summary>Every client tick, drawn or not.</summary>
+        public void UpdateSound(float dt) => work?.Sound(trailer.Pose, dt, Cfg.EngineVolume);
+
         /// <summary>World position of the bottom of a wheel as drawn (even = left, odd = right).</summary>
         public void WheelContact(int wheel, out double x, out double y, out double z, out bool grounded)
         {
             BikePose pose = trailer.Pose;
             float half = trailer.Rig?.HalfTrackRear ?? 0.6f, r = pose.WheelRadius;
             bool left = (wheel & 1) == 0;
-            pose.BodyPoint(0, r + (float)susp.Rise[left ? 2 : 3], left ? half : -half, out x, out y, out z);
+            pose.BodyPoint(0, r + (float)susp.Rise[left ? 2 : 3], Side + (left ? half : -half), out x, out y, out z);
             double rotY = pose.Yaw + GameMath.PIHALF, sinL = Math.Sin(pose.Lean);
             x -= r * sinL * Math.Sin(rotY);
             y -= r * Math.Cos(pose.Lean);
@@ -150,6 +167,8 @@ namespace DirtBike
         {
             effects?.Dispose();
             effects = null;
+            work?.Dispose();
+            work = null;
             if (trailer != null && trailer.TrailerRenderer == this) trailer.TrailerRenderer = null;
             base.Dispose();
         }

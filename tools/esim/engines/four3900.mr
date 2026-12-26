@@ -1,0 +1,246 @@
+// Tractor: a 3.9 litre straight four (100 x 125 mm) in the manner of the farm diesels of the fifties: firing 1-3-4-2, a pulse every half
+// turn, a heavy flywheel, mild cams, governed at 2300 rpm, one small upright silencer over the bonnet.
+// Engine Simulator burns a spark-lit charge, so the injection knock is added by tools/esim_engine.py (mech.knock).
+// For the headless renderer in tools/esim (Engine Simulator by AngeTheGreat, MIT).
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+
+label cycle(2 * 360 * units.deg)
+label rot(180 * units.deg)          // a firing every half turn, order 1-3-4-2
+
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+    output wire3: ignition_wire();
+    output wire4: ignition_wire();
+}
+
+private node four3900_camshafts {
+    input intake_lobe;
+    input exhaust_lobe;
+    input intake_center: 108 * units.deg;
+    input exhaust_center: 110 * units.deg;
+    input base_radius: 800 * units.thou;
+    output intake_cam: _intake;
+    output exhaust_cam: _exhaust;
+
+    camshaft_parameters params(advance: 0 * units.deg, base_radius: base_radius)
+    camshaft _intake(params, lobe_profile: intake_lobe)
+    camshaft _exhaust(params, lobe_profile: exhaust_lobe)
+
+    label rot360(360 * units.deg)
+    _exhaust
+        .add_lobe(rot360 - exhaust_center + 0 * rot)
+        .add_lobe(rot360 - exhaust_center + 3 * rot)
+        .add_lobe(rot360 - exhaust_center + 1 * rot)
+        .add_lobe(rot360 - exhaust_center + 2 * rot)
+    _intake
+        .add_lobe(rot360 + intake_center + 0 * rot)
+        .add_lobe(rot360 + intake_center + 3 * rot)
+        .add_lobe(rot360 + intake_center + 1 * rot)
+        .add_lobe(rot360 + intake_center + 2 * rot)
+}
+
+public node four3900 {
+    alias output __out: engine;
+    input rev_limit: 2360 * units.rpm;
+    input exhaust_ir: ir_lib.minimal_muffling_02;     // tools/esim_engine.py passes each vehicle's own
+
+    engine engine(
+        name: "3.9 straight four (tractor)",
+        starter_torque: 300 * units.lb_ft,
+        starter_speed: 220 * units.rpm,
+        redline: 2300 * units.rpm,
+        fuel: fuel(
+            max_burning_efficiency: 1.0,
+            max_turbulence_effect: 3.0,
+            max_dilution_effect: 1000.0,
+            burning_efficiency_randomness: 0.2
+        ),
+        hf_gain: 0.00121,
+        noise: 0.229,
+        jitter: 0.42,
+        simulation_frequency: 24000
+    )
+
+    wires wires()
+
+    crankshaft c0(
+        throw: 125.0 * units.mm / 2,
+        flywheel_mass: 62 * units.lb,
+        mass: 85 * units.lb,
+        friction_torque: 32.0 * units.lb_ft,
+        moment_of_inertia: 0.22986844776863666 * 4.5,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: constants.pi / 2
+    )
+
+    rod_journal rj0(angle: 0 * rot)
+    rod_journal rj1(angle: 1 * rot)
+    rod_journal rj2(angle: 1 * rot)
+    rod_journal rj3(angle: 0 * rot)
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+        .add_rod_journal(rj2)
+        .add_rod_journal(rj3)
+
+    piston_parameters piston_params(
+        mass: 1150 * units.g,
+        compression_height: 2.6 * units.inch,
+        wrist_pin_position: 0.0,
+        displacement: 0.0
+    )
+
+    connecting_rod_parameters cr_params(
+        mass: 1700 * units.g,
+        moment_of_inertia: 0.014,
+        center_of_mass: 0.0,
+        length: 192 * units.mm
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: 100.0 * units.mm,
+        deck_height: 125.0 * units.mm / 2 + 192 * units.mm + 2.6 * units.inch
+    )
+
+    intake intake(
+        plenum_volume: 6.0 * units.L,
+        plenum_cross_section_area: 34.0 * units.cm2,
+        intake_flow_rate: k_carb(500.0),
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.9972,
+        velocity_decay: 0.5
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(700.0),
+        primary_tube_length: 18.0 * units.inch,
+        primary_flow_rate: k_carb(320.0),
+        velocity_decay: 0.5,
+        volume: 12.0 * units.L
+    )
+
+    exhaust_system exhaust0(
+        es_params,
+        audio_volume: 1.0,
+        impulse_response: exhaust_ir
+    )
+
+    cylinder_bank b0(bank_params, angle: 0 * units.deg)
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1,
+            primary_length: 11.0 * units.inch,
+            sound_attenuation: 1.00
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire2,
+            primary_length: 6.0 * units.inch,
+            sound_attenuation: 0.80
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire3,
+            primary_length: 1.0 * units.inch,
+            sound_attenuation: 0.93
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.1)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj3,
+            intake: intake,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire4,
+            primary_length: 1.0 * units.inch,
+            sound_attenuation: 0.72
+        )
+
+    engine.add_cylinder_bank(b0)
+    engine.add_crankshaft(c0)
+
+    harmonic_cam_lobe intake_lobe(
+        duration_at_50_thou: 200 * units.deg,
+        gamma: 1.0,
+        lift: 400 * units.thou,
+        steps: 100
+    )
+
+    harmonic_cam_lobe exhaust_lobe(
+        duration_at_50_thou: 204 * units.deg,
+        gamma: 1.0,
+        lift: 400 * units.thou,
+        steps: 100
+    )
+
+    four3900_camshafts camshaft(intake_lobe: intake_lobe, exhaust_lobe: exhaust_lobe)
+
+    b0.set_cylinder_head(
+        generic_small_engine_head(
+            chamber_volume: 86 * units.cc,
+            intake_camshaft: camshaft.intake_cam,
+            exhaust_camshaft: camshaft.exhaust_cam,
+            flow_attenuation: 1.1,
+            intake_runner_cross_section_area: 21.0 * units.cm2,
+            exhaust_runner_cross_section_area: 18.0 * units.cm2
+        )
+    )
+
+    function timing_curve(1000 * units.rpm)
+    timing_curve
+        .add_sample(0000 * units.rpm, 8 * units.deg)
+        .add_sample(1000 * units.rpm, 12 * units.deg)
+        .add_sample(2000 * units.rpm, 20 * units.deg)
+        .add_sample(3000 * units.rpm, 22 * units.deg)
+        .add_sample(5000 * units.rpm, 22 * units.deg)
+
+    engine.add_ignition_module(
+        ignition_module(timing_curve: timing_curve, rev_limit: rev_limit, limiter_duration: 0.09 * units.sec)
+            .connect_wire(wires.wire1, 0 * rot)
+            .connect_wire(wires.wire2, 3 * rot)
+            .connect_wire(wires.wire3, 1 * rot)
+            .connect_wire(wires.wire4, 2 * rot))
+}
+
+public node four3900_transmission {
+    alias output __out: transmission;
+    // one gear in the game (one ratio here: the renders hold the crank on the dyno or rev it free, never in gear)
+    transmission transmission(max_clutch_torque: 900 * units.lb_ft)
+    transmission.add_gear(2.0)
+}
+
+public node four3900_vehicle {
+    alias output __out:
+        vehicle(
+            mass: 2600 * units.kg,
+            drag_coefficient: 0.6,
+            cross_sectional_area: (55 * units.inch) * (55 * units.inch),
+            diff_ratio: 3.0,
+            tire_radius: 27 * units.inch,
+            rolling_resistance: 200 * units.N
+        );
+}
+
+public node main {
+    set_engine(four3900())
+    set_transmission(four3900_transmission())
+    set_vehicle(four3900_vehicle())
+}

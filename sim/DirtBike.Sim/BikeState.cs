@@ -6,6 +6,9 @@ namespace DirtBike.Sim
     public struct BikeInput
     {
         public bool Forward, Backward, Left, Right, Jump, Sprint;
+        /// <summary>Something else than the keys turns the wheel (row hold): Steer -1 (right) .. 1 (left) counts, not Left and Right.</summary>
+        public bool Steers;
+        public float Steer;
 
         public bool Any => Forward || Backward || Left || Right || Jump || Sprint;
     }

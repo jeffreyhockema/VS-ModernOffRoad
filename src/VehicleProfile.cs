@@ -23,8 +23,12 @@ namespace DirtBike
     ///     track: { front: 12, rear: 12 },      // wheel centre to centre line, model pixels (default: read from the model)
     ///     tread: { front: 1.5, rear: 3.8 },    // half width of the tyre tracks, model pixels (default: from the wheel radius)
     ///     crawler: { pitch: 2 },               // driven track: lug distance in model pixels (the "track" animation), see VehicleProfile.CrawlerPitch
+    ///     dozer: { bladeAhead, ripperBehind, trackPitch, bladeLow, bladeHigh },  // a bulldozer: blade, ripper, two tracks, see DozerSpec
     ///     tow: { x: 36, y: 6, class: 2 },      // tow ball in model pixels and the largest trailer class it takes, see TowSpec
     ///     trailer: { class, length, couplerHeight, speed, power, jump, halfWidth, tail, height, parks },  // this is a trailer, see TrailerSpec
+    ///     tractor: true,                       // pulls and works implements: row hold, hydraulics, see TractorClient
+    ///     wheelRadiusFront: 0.4,               // front tyres of another size than the rear ones
+    ///     implement: { kind, at, side, width, speed, draft, tank },  // a farm implement (trailers), see ImplementSpec
     ///     lights: { ... },                     // headlights, see LightSpec
     ///     electric: true,                      // no exhaust (default: the engine block's electric flag)
     ///     camera: { distance: 1.2, height: 0.5, lookUp: 0.3, lookAhead: 0, minDistance: 3.4 },  // chase camera, see CameraSpec
@@ -36,7 +40,7 @@ namespace DirtBike
     ///     fuel: { tank, per100km, climb, idle } or { metresPerPoint },  // see FuelSpec
     ///     engine: { sounds: "modernvehicles:sounds/engine/dirtbike/", idle: 1750, redline: 11800,
     ///               on: [...], off: [...], gears: [...], shiftTime, popRate, pops, starts, startTime, crossfade, xfadeOn, xfadeOff,
-    ///               xfadeOnRatio, xfadeOffRatio, xfadeLoad, xfadeLoadRatio, cvt, electric, blowOff }   (see EngineSpec)
+    ///               xfadeOnRatio, xfadeOffRatio, xfadeLoad, xfadeLoadRatio, cvt, lug, electric, blowOff }   (see EngineSpec)
     /// }
     /// </code>
     /// Scaling (not replacing) the config values means a server that makes the dirt bike faster makes every vehicle
@@ -51,6 +55,12 @@ namespace DirtBike
         readonly List<(FieldInfo f, float v)> set = new List<(FieldInfo, float)>();
 
         public float WheelRadius = 0.35f;
+        /// <summary>The front wheels' own radius; as the rear ones unless the profile says otherwise.</summary>
+        public float WheelRadiusFront = 0.35f;
+        /// <summary>Has the hydraulics and the power take-off for implements.</summary>
+        public bool Tractor;
+        /// <summary>Set when this trailer works the field.</summary>
+        public ImplementSpec Implement;
         /// <summary>Wheel travel each way from ride height, model pixels (0 = rigid wheels).</summary>
         public float SuspensionFront, SuspensionRear;
         /// <summary>Wheel centre to centre line, model pixels (NaN = from the model).</summary>
@@ -61,6 +71,8 @@ namespace DirtBike
         public float CrawlerPitch;
         /// <summary>Surfaces that this vehicle rides differently, by SurfaceKind (null = none).</summary>
         public SurfaceProps?[] Surfaces;
+        /// <summary>Blade and ripper; null = no bulldozer.</summary>
+        public DozerSpec Dozer;
         /// <summary>The tow ball, null when it cannot pull anything.</summary>
         public TowSpec Tow;
         /// <summary>Set when this is a trailer itself.</summary>
@@ -108,6 +120,9 @@ namespace DirtBike
             ReadFields(v["scale"], p.scale, code, log);
             ReadFields(v["set"], p.set, code, log);
             p.WheelRadius = v["wheelRadius"].AsFloat(p.WheelRadius);
+            p.WheelRadiusFront = v["wheelRadiusFront"].AsFloat(p.WheelRadius);
+            p.Tractor = v["tractor"].AsBool(false);
+            p.Implement = ImplementSpec.Read(v["implement"], code, log);
             JsonObject su = v["suspension"];
             p.SuspensionFront = su["front"].AsFloat(0); p.SuspensionRear = su["rear"].AsFloat(0);
             JsonObject tr = v["track"];
@@ -115,6 +130,7 @@ namespace DirtBike
             p.TreadFront = v["tread"]["front"].AsFloat(0); p.TreadRear = v["tread"]["rear"].AsFloat(0);
             p.CrawlerPitch = Math.Max(0, v["crawler"]["pitch"].AsFloat(0));
             p.Surfaces = ReadSurfaces(v["surfaces"], code, log);
+            p.Dozer = DozerSpec.Read(v["dozer"]);
             p.Tow = TowSpec.Read(v["tow"]);
             p.Trailer = TrailerSpec.Read(v["trailer"]);
             p.Bunk = BunkSpec.Read(v["bunk"]);
@@ -184,6 +200,7 @@ namespace DirtBike
                 s.XfadeLoadRatio = e["xfadeLoadRatio"].AsArray<float>(s.XfadeLoadRatio);
                 s.Starts = e["starts"].AsInt(s.Starts);
                 s.Cvt = e["cvt"].AsBool(s.Cvt);
+                s.Lug = e["lug"].AsFloat(s.Lug);
                 s.Electric = e["electric"].AsBool(s.Electric);
                 s.BlowOff = e["blowOff"].AsFloat(s.BlowOff);
                 s.Validate();
@@ -260,7 +277,7 @@ namespace DirtBike
     {
         public float Fwd, Up;
         /// <summary>The heaviest trailer class it takes: 1 = the light ones (utility, tool, sleeper), 2 = also the cargo trailer,
-        /// 3 = also the travel trailer (the pickup).</summary>
+        /// 3 = also the travel trailer (the pickup), 4 = also the farm implements (the tractor).</summary>
         public int Class;
 
         public static TowSpec Read(JsonObject c)
@@ -348,6 +365,8 @@ namespace DirtBike
         public const int MaxSlots = 128;
         public int Slots;
         public string Title = "modernvehicles:storage-title";
+        /// <summary>The only thing it takes ("seeds", "fertilizer", "drygrass"); null = anything (FieldWorker.Accepts).</summary>
+        public string Accepts;
         /// <summary>The box in vehicle space, blocks: forward, up, left.</summary>
         public float Fwd0, Fwd1, Up0, Up1, Left0, Left1;
 
@@ -367,6 +386,7 @@ namespace DirtBike
                 Slots = slots,
                 BedSlots = Math.Max(0, Math.Min(c["bedSlots"].AsInt(0), MaxSlots - slots)),
                 Lid = c["lid"].AsBool(false),
+                Accepts = c["accepts"].AsString(null),
                 Title = c["title"].AsString("modernvehicles:storage-title"),
                 Fwd0 = (8 - Math.Max(x1, x2)) / 16f, Fwd1 = (8 - Math.Min(x1, x2)) / 16f,
                 Up0 = Math.Min(y1, y2) / 16f, Up1 = Math.Max(y1, y2) / 16f,

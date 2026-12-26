@@ -43,6 +43,10 @@ namespace ShotBot;
 ///   lookat text             turns to the nearest entity (not a player) within 64 blocks whose code contains text
 ///   movewait                waits until something (a goto, a threshold) has moved the player more than 50 blocks, at most 60 s
 ///   fps seconds [label] [bg]  samples the frame times for that long and logs and chats one "#fps" line (frames, fps, mean/p50/p95/p99/max ms, entities loaded on this client); used to compare levels
+///   pan degPerSec ms [pitchPerSec]  turns the view slowly in the background (the riding chase camera orbits), for a video
+///   rec name [fps]          records the picture as the game shows it to SHOTBOT_DIR/name.mkv (ffmpeg on the path) until recstop; rec.txt gets the start time
+///   recstop
+///   setint name value       a client setting, e.g. masterSoundLevel 1
 ///   mark name               append "name x y z heading pitch" (where the player stands now) to marks.txt and chat.txt
 ///   shot name               screenshot, moved to SHOTBOT_DIR/name.png
 ///   mega name               2x screenshot
@@ -150,6 +154,12 @@ public class ShotBotSystem : ModSystem, IRenderer
     /// <summary>The client's own key state (ClientMain.KeyboardState), which the player's controls read every tick.</summary>
     bool[] KeyState() => capi.World.GetType().GetField("KeyboardState", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(capi.World) as bool[];
 
+    void Press(bool on)
+    {
+        bool[] keys = KeyState();
+        if (keys != null) foreach (int k in holdKeys) if (k >= 0 && k < keys.Length) keys[k] = on;
+    }
+
     void Hold(DateTime now)
     {
         if (useUntil != DateTime.MinValue)
@@ -161,9 +171,8 @@ public class ShotBotSystem : ModSystem, IRenderer
             if (now >= useUntil) useUntil = DateTime.MinValue;
         }
         if (holdKeys.Length == 0) return;
-        bool[] keys = KeyState();
         bool on = now < holdUntil;
-        if (keys != null) foreach (int k in holdKeys) if (k >= 0 && k < keys.Length) keys[k] = on;
+        Press(on);
         if (on) return;
         holdKeys = Array.Empty<int>();
         if (holdImmersive is bool was) capi.Settings.Bool["immersiveMouseMode"] = was;
@@ -202,9 +211,81 @@ public class ShotBotSystem : ModSystem, IRenderer
     }
     double blinkOff;
 
+    // ---- pan and rec: videos
+    double panYaw, panPitch; DateTime panUntil;
+    Recorder rec;
+
+    /// <summary>Copies what is on the window after each frame into an ffmpeg, at a steady rate by the clock (a slow frame is repeated).</summary>
+    /// <summary>The next finished frame as a png.</summary>
+    sealed class Still : IRenderer
+    {
+        public double RenderOrder => 10; public int RenderRange => 1;
+        readonly ICoreClientAPI capi; readonly string file;
+        public Still(ICoreClientAPI capi, string file) { this.capi = capi; this.file = file; capi.Event.RegisterRenderer(this, EnumRenderStage.Done, "shotbot-still"); }
+        public void OnRenderFrame(float dt, EnumRenderStage stage)
+        {
+            capi.Event.UnregisterRenderer(this, EnumRenderStage.Done);
+            int w = capi.Render.FrameWidth, h = capi.Render.FrameHeight;
+            var pic = new byte[w * h * 4];
+            OpenTK.Graphics.OpenGL.GL.ReadPixels(0, 0, w, h, OpenTK.Graphics.OpenGL.PixelFormat.Bgra, OpenTK.Graphics.OpenGL.PixelType.UnsignedByte, pic);
+            var ff = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ffmpeg",
+                string.Format(CultureInfo.InvariantCulture, "-y -loglevel error -f rawvideo -pix_fmt bgra -s {0}x{1} -i - -vf vflip -frames:v 1 -pix_fmt rgb24 \"{2}\"", w, h, file))
+                { RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true });
+            System.Threading.Tasks.Task.Run(() => { try { ff.StandardInput.BaseStream.Write(pic, 0, pic.Length); ff.StandardInput.Close(); } catch (Exception) { } });
+        }
+        public void Dispose() { }
+    }
+
+    sealed class Recorder : IRenderer
+    {
+        public double RenderOrder => 10; public int RenderRange => 1;
+        readonly ICoreClientAPI capi; readonly System.Diagnostics.Process ff; readonly double fps; readonly int w, h;
+        readonly System.Collections.Concurrent.BlockingCollection<(byte[] pic, int times)> queue = new(12);
+        readonly System.Collections.Concurrent.ConcurrentBag<byte[]> free = new();
+        readonly System.Threading.Thread writer;
+        DateTime start; long done; public int Repeated;
+        public Recorder(ICoreClientAPI capi, string file, double fps, Action<DateTime> started)
+        {
+            this.capi = capi; this.fps = fps; w = capi.Render.FrameWidth; h = capi.Render.FrameHeight;
+            ff = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ffmpeg",
+                string.Format(CultureInfo.InvariantCulture, "-y -loglevel error -f rawvideo -pix_fmt bgra -s {0}x{1} -r {2} -i - -vf vflip -c:v libx264 -preset ultrafast -crf 17 -threads 6 -pix_fmt yuv420p \"{3}\"", w, h, fps, file))
+                { RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true });
+            writer = new System.Threading.Thread(() =>
+            {
+                try { foreach (var (pic, times) in queue.GetConsumingEnumerable()) { for (int i = 0; i < times; i++) ff.StandardInput.BaseStream.Write(pic, 0, pic.Length); free.Add(pic); } }
+                catch (Exception) { }
+                try { ff.StandardInput.Close(); } catch (Exception) { }
+            }) { IsBackground = true };
+            writer.Start();
+            start = DateTime.UtcNow; started(start);
+            capi.Event.RegisterRenderer(this, EnumRenderStage.Done, "shotbot-rec");
+        }
+        public void OnRenderFrame(float dt, EnumRenderStage stage)
+        {
+            long due = (long)((DateTime.UtcNow - start).TotalSeconds * fps) + 1;
+            if (due <= done || capi.Render.FrameWidth != w || capi.Render.FrameHeight != h) return;
+            if (!free.TryTake(out byte[] pic)) pic = new byte[w * h * 4];
+            OpenTK.Graphics.OpenGL.GL.ReadPixels(0, 0, w, h, OpenTK.Graphics.OpenGL.PixelFormat.Bgra, OpenTK.Graphics.OpenGL.PixelType.UnsignedByte, pic);
+            int times = (int)(due - done);
+            if (queue.TryAdd((pic, times), 200)) { done = due; Repeated += times - 1; }
+        }
+        public string Stop()
+        {
+            capi.Event.UnregisterRenderer(this, EnumRenderStage.Done);
+            queue.CompleteAdding(); writer.Join(8000); ff.WaitForExit(8000);
+            return $"{done} frames, {Repeated} repeated, ffmpeg exit {(ff.HasExited ? ff.ExitCode.ToString() : "none")}";
+        }
+        public void Dispose() { }
+    }
+
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
         DateTime now = DateTime.UtcNow;
+        if (panUntil > now)
+        {
+            capi.Input.MouseYaw += (float)(panYaw * deltaTime * Math.PI / 180);
+            if (panPitch != 0 && capi.World.Player?.Entity != null) capi.World.Player.Entity.Pos.Pitch += (float)(panPitch * deltaTime * Math.PI / 180);
+        }
         if (fpsFrames != null)
         {
             fpsFrames.Add(deltaTime * 1000.0);
@@ -286,7 +367,10 @@ public class ShotBotSystem : ModSystem, IRenderer
             try
             {
                 var newest = new DirectoryInfo(GamePaths.Screenshots).GetFiles("*.png").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
-                if (newest != null && (DateTime.UtcNow - newest.LastWriteTimeUtc).TotalSeconds < 30)
+                // the folder is shared by every running client (and the player's own game)
+                bool alone = System.Diagnostics.Process.GetProcessesByName("Vintagestory").Length <= 1;
+                if (!alone) Log($"shot {pendingShot}: another game is running, its picture could be the newest; use shot, not mega");
+                else if (newest != null && (DateTime.UtcNow - newest.LastWriteTimeUtc).TotalSeconds < 30)
                 {
                     string dest = Path.Combine(dir, pendingShot + ".png");
                     if (File.Exists(dest)) File.Delete(dest);
@@ -702,6 +786,7 @@ public class ShotBotSystem : ModSystem, IRenderer
             case "hold":
             {
                 int ms = (int)D(p[1]);
+                Press(false);   // what an earlier hold still has down
                 holdKeys = p.Skip(2).Select(code => capi.Input.GetHotKeyByCode(code)?.CurrentMapping?.KeyCode ?? -1).ToArray();
                 holdImmersive = capi.Settings.Bool["immersiveMouseMode"];
                 capi.Settings.Bool["immersiveMouseMode"] = true;
@@ -715,6 +800,7 @@ public class ShotBotSystem : ModSystem, IRenderer
             {
                 // VS Cycle: as hold, but the next command runs at once (a shot while the throttle is still held)
                 int ms = (int)D(p[1]);
+                Press(false);   // what an earlier hold still has down
                 holdKeys = p.Skip(2).Select(code => capi.Input.GetHotKeyByCode(code)?.CurrentMapping?.KeyCode ?? -1).ToArray();
                 holdImmersive ??= capi.Settings.Bool["immersiveMouseMode"];
                 capi.Settings.Bool["immersiveMouseMode"] = true;
@@ -805,6 +891,22 @@ public class ShotBotSystem : ModSystem, IRenderer
                 Wait(150);
                 break;
             }
+            case "pan":
+                panYaw = D(p[1]); panPitch = p.Length > 3 ? D(p[3]) : 0; panUntil = DateTime.UtcNow.AddMilliseconds(D(p[2]));
+                break;
+            case "rec":
+                rec?.Stop();
+                rec = new Recorder(capi, Path.Combine(dir, p[1] + ".mkv"), p.Length > 2 ? D(p[2]) : 30,
+                    at => File.AppendAllText(Path.Combine(dir, "rec.txt"), p[1] + " " + new DateTimeOffset(at).ToUnixTimeMilliseconds() + "\n"));
+                Log("rec " + p[1]);
+                break;
+            case "recstop":
+                Log("recstop: " + (rec?.Stop() ?? "nothing")); rec = null;
+                break;
+            case "setint":
+                capi.Settings.Int[p[1]] = (int)D(p[2]);
+                Log("setint " + p[1] + " " + p[2]);
+                break;
             case "use":
             {
                 // use [ms] [hotkey...]: holds the RIGHT mouse button (use / place / interact) for ms (default 200) on whatever the
@@ -881,8 +983,13 @@ public class ShotBotSystem : ModSystem, IRenderer
                 break;
             }
             case "shot":
+                // straight from the frame, not through the game's shared screenshot folder
+                _ = new Still(capi, Path.Combine(dir, p[1] + ".png"));
+                Log(string.Format(CultureInfo.InvariantCulture, "shot {4}  at {0:0.0} {1:0.0} {2:0.0} heading {3:0}", e.Pos.X, e.Pos.Y, e.Pos.Z, Heading(e), p[1]));
+                Wait(300);
+                break;
             case "mega":
-                capi.Input.GetHotKeyByCode(p[0] == "mega" ? "megascreenshot" : "screenshot")?.Handler?.Invoke(new KeyCombination());
+                capi.Input.GetHotKeyByCode("megascreenshot")?.Handler?.Invoke(new KeyCombination());
                 pendingShot = p[1];
                 shotAt = DateTime.UtcNow;
                 Log(string.Format(CultureInfo.InvariantCulture, "  at {0:0.0} {1:0.0} {2:0.0} heading {3:0} pitch {4:0}", e.Pos.X, e.Pos.Y, e.Pos.Z,

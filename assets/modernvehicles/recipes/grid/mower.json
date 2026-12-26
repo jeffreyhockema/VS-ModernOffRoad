@@ -1,0 +1,30 @@
+[
+	{
+		// Two iron plates, a chain for the knives, planks for the hay cage. The leather color picks the paint job.
+		ingredientPattern: "WLW,PCP,NWN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-*", name: "color", allowedVariants: ["red", "blue", "green", "orange", "yellow", "black"] },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"C": { type: "item", code: "game:metalchain-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:mower-{color}" }
+	},
+	{
+		// Plain leather makes the red one
+		ingredientPattern: "WLW,PCP,NWN",
+		ingredients: {
+			"L": { type: "item", code: "game:leather-normal-plain" },
+			"W": { type: "item", code: "game:plank-*", quantity: 2 },
+			"P": { type: "item", code: "game:metalplate-iron" },
+			"C": { type: "item", code: "game:metalchain-iron" },
+			"N": { type: "item", code: "game:metalnailsandstrips-*", allowedVariants: ["copper", "tinbronze", "bismuthbronze", "blackbronze", "iron"] }
+		},
+		width: 3,
+		height: 3,
+		output: { type: "item", code: "modernvehicles:mower-red" }
+	}
+]

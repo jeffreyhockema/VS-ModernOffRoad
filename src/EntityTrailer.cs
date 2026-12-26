@@ -42,6 +42,13 @@ namespace DirtBike
         public TrailerSpec Spec { get; private set; } = new TrailerSpec();
         /// <summary>The bed; null on trailers without one.</summary>
         public SleeperBunk Bunk { get; private set; }
+        /// <summary>A farm implement's work on the server; null = an ordinary trailer, or the client.</summary>
+        public FieldWorker Work { get; private set; }
+        /// <summary>A farm implement that is down in the ground.</summary>
+        public bool LoweredNow => Profile.Implement != null && WatchedAttributes.GetBool(FieldWorker.LoweredKey);
+        /// <summary>Why a vehicle that cannot pull it cannot.</summary>
+        internal string TooHeavy => Profile.Implement != null ? "modernvehicles:hitch-tractor" : "modernvehicles:hitch-class";
+
         /// <summary>The tools on it; null on trailers without places for them.</summary>
         public ToolRack Rack { get; private set; }
 
@@ -67,6 +74,7 @@ namespace DirtBike
             storage = GetBehavior<EntityBehaviorVehicleStorage>();
             if (storage != null && storage.Spec == null) storage = null;
             if (Profile.Rack != null) Rack = new ToolRack(this, Profile.Rack);
+            if (Profile.Implement != null && api is Vintagestory.API.Server.ICoreServerAPI server) Work = new FieldWorker(server, this, Profile.Implement, storage);
             if (Profile.Bunk != null)
             {
                 Bunk = new SleeperBunk(this, Profile.Bunk);
@@ -121,12 +129,13 @@ namespace DirtBike
         {
             if (TowId == 0) return;
             WatchedAttributes.SetLong(TowKey, 0);
+            Work?.SetLowered(false);
             letGo = true;
             MarkModified();
         }
 
         /// <summary>The link is in the attributes, which alone do not make the game save the chunk.</summary>
-        void MarkModified() => World.BlockAccessor.GetChunkAtBlockPos(Pos.AsBlockPos)?.MarkModified();
+        internal void MarkModified() => World.BlockAccessor.GetChunkAtBlockPos(Pos.AsBlockPos)?.MarkModified();
 
         TrailerSim Sim
         {
@@ -139,7 +148,7 @@ namespace DirtBike
                     Length = Spec.Length, CouplerHeight = Spec.CouplerHeight, WheelRadius = Profile.WheelRadius,
                     // from the json on both sides: the server has no model to read it from
                     HalfTrack = !float.IsNaN(Profile.TrackRear) && Profile.TrackRear > 0 ? Profile.TrackRear / 16f : Spec.HalfWidth - 0.1,
-                    StandArm = 0.75 * Spec.Length,
+                    StandArm = 0.75 * Spec.Length, Side = Profile.Implement?.Side ?? 0,
                 };
             }
         }
@@ -154,6 +163,7 @@ namespace DirtBike
             {
                 tow?.Attach(this);
                 Bunk?.ClientTick(dt, WatchedAttributes.GetLong(SleeperKey, 0));
+                if (Profile.Implement != null) TrailerRenderer?.UpdateSound(dt);
                 return;
             }
             if (World.Side != EnumAppSide.Server || !Alive) return;
@@ -197,6 +207,7 @@ namespace DirtBike
                 s.Stand(dt);
             }
             Publish(s);
+            Work?.Tick(dt, tow, tow == null ? 0 : s.Speed);
             pubX = Pos.X; pubY = Pos.Y; pubZ = Pos.Z;
             Pos.Motion.Set(0, 0, 0);
             OnGround = !s.Airborne;
@@ -399,7 +410,14 @@ namespace DirtBike
                 front = Spec.Length - 1.65;
                 r.Test(-Spec.Tail, front, 0.4, Spec.Height, -Spec.HalfWidth, Spec.HalfWidth, BodyBox);
             }
-            r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
+            if (Profile.Implement is ImplementSpec im)
+            {
+                // all of it but the hopper; a harvester stands beside the line behind its coupler
+                double wide = 0.5 * im.Width + 0.1;
+                r.Test(-Spec.Tail, 0.45 * Spec.Length, 0.1, s != null ? Math.Max(s.Up0, 0.6) : Spec.Height, im.Side - wide, im.Side + wide, 0);
+                if (im.Side != 0) r.Test(0, 0.9 * Spec.Length, 0.2, 1, 0, im.Side - wide, 0);
+            }
+            else r.Test(-Spec.Tail, front, 0.1, floor, -Spec.HalfWidth, Spec.HalfWidth, 0);
             r.Test(front, Spec.Length + 0.4, 0, 1.1, -0.6, 0.6, DrawbarBox);
             // with one of its tools in the hand all of it is a rack, the air between the brackets too
             if (Rack != null && !r.Any && Rack.Takes(capi?.World.Player?.InventoryManager?.ActiveHotbarSlot?.Itemstack))
@@ -567,7 +585,7 @@ namespace DirtBike
                 v.BallPosition(v.Pose, out double bx, out double by, out double bz);
                 double d = Math.Sqrt((bx - cx) * (bx - cx) + (bz - cz) * (bz - cz));
                 if (d > TowHitch.Reach || Math.Abs(by - cy) > TowHitch.ReachUp || d >= bestD) continue;
-                string no = v.Profile.Tow.Class < Spec.Class ? "modernvehicles:hitch-class"
+                string no = v.Profile.Tow.Class < Spec.Class ? TooHeavy
                     : v.Towed != null ? "modernvehicles:hitch-taken"
                     : TooFast(v) ? "modernvehicles:hitch-moving" : null;
                 if (no != null) { why = no; continue; }

@@ -53,7 +53,7 @@ namespace DirtBike.Sim
     ///   ground/air transitions -> followers. The ground evaluated at the end of a tick is published (wheel heights)
     ///   and reused by the first substep of the next tick.
     /// </summary>
-    public sealed class BikeSim
+    public sealed partial class BikeSim
     {
         public readonly SimTuning Tuning;
         public readonly Surface Surface;
@@ -65,6 +65,8 @@ namespace DirtBike.Sim
 
         /// <summary>Set by the host: the land ahead ends soon (it is still loading), so the engine pushes no faster than this (blocks/s). +inf = no end near.</summary>
         public float RoadCap = float.PositiveInfinity;
+        /// <summary>Speed an implement in the ground allows (blocks/s): the engine pulls no faster.</summary>
+        public float WorkCap = float.PositiveInfinity;
 
         // ---- obstacle hooks (round 3, design 2): the host classifies what the bike is pushing through and sets these
         //      every tick; the sim smooths them (time constant ObstacleSmoothing) and applies them deterministically.
@@ -180,6 +182,7 @@ namespace DirtBike.Sim
             else groundMode = false;
             for (int i = 0; i < 2; i++) comp[i] = g[i] - (y + Arm(i) * Math.Sin(pitch));
             seatY = seatS = y; seatV = seatA = 0; haveSeatRef = false; haveGLim = false; seatTargetV = seatFloorV = 0; seatPitch = pitch; seatPitchRate = 0;
+            if (Tuning.Tracked > 0) CrawlerPlace(snapToGround);
             Publish();
             Prev2 = Prev = Cur;
         }
@@ -216,6 +219,7 @@ namespace DirtBike.Sim
             if (dt > 0.1f) dt = 0.1f;
             SimTuning t = Tuning;
             Surface.BeginTick();
+            if (t.Tracked > 0) { CrawlerTick(dt, input); return; }
 
             if (atRest)
             {
@@ -240,7 +244,7 @@ namespace DirtBike.Sim
             }
 
             // ---- smoothed inputs (exact exponentials: frame-rate independent)
-            float steerTarget = (input.Left ? 1f : 0f) - (input.Right ? 1f : 0f);
+            float steerTarget = input.Steers ? Math.Max(-1f, Math.Min(1f, input.Steer)) : (input.Left ? 1f : 0f) - (input.Right ? 1f : 0f);
             steer += (steerTarget - steer) * (float)(1 - Math.Exp(-dt * t.SteerResponsiveness));
             throttle += ((input.Forward ? 1f : 0f) - throttle) * (float)(1 - Math.Exp(-dt * 6));
             boosting = input.Sprint && input.Forward;
@@ -747,6 +751,8 @@ namespace DirtBike.Sim
             double vmax = boosting ? t.BoostMaxSpeed : t.MaxSpeed;
             if (onWater) vmax *= t.WaterSpeedFactor;
             if (RoadCap < vmax) vmax = Math.Max(4, RoadCap);
+            if (WorkCap < vmax) vmax = Math.Max(1, WorkCap);
+            if (t.TurnSpeed > 0 && vmax > t.TurnSpeed) vmax += (t.TurnSpeed - vmax) * Math.Max(0, Math.Min(1, 2 * Math.Abs(steer) - 0.7));
             if (unloadedAhead) vmax = Math.Min(vmax, 4);
             // obstacle soft cap: the engine stops pushing above it (and Obstacles() brakes the excess)
             if (obsCapW > 1e-4 && obsCap < 1e8) vmax = Math.Min(vmax, obsCap + (vmax - obsCap) * (1 - obsCapW));

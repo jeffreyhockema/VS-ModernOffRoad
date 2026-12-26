@@ -1,0 +1,51 @@
+{
+	code: "mower",
+	class: "EntityTrailer",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 420,
+	hitboxSize: { x: 1.4, y: 1.2 },
+	selectionBoxSize: { x: 3.4, y: 1.8 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// Mower with a hay cage: a deck three blocks wide in front, the cut grass is blown into the cage behind.
+		// Only the tractor pulls it (class 4) and lifts and drives it; what it does to the field: src/Implements.cs.
+		vehicle: {
+			wheelRadius: 0.45,
+			track: { rear: 13.0 },
+			tread: { rear: 2.2 },
+			storage: { slots: 16, accepts: "drygrass", title: "modernvehicles:storage-mower", box: { x1: 0, y1: 12, z1: -9, x2: 30, y2: 34, z2: 25 } },
+			trailer: { class: 4, length: 2.7, speed: 1, power: 0.9, jump: 1, halfWidth: 1.5, tail: 1.5, height: 2.1 },
+			implement: { kind: "mower", at: 1.0, speed: 5, draft: 0.4 }
+		}
+	},
+	client: {
+		renderer: "TrailerRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/mower" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/mower-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "interpolateposition" },
+			{ code: "modernvehiclesstorage" }
+		],
+		animations: [
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lower", animation: "lower", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "parked", animation: "parked", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "loaded", animation: "loaded", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "reel", animation: "reel", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesstorage" }
+		]
+	},
+	sounds: { }
+}

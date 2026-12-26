@@ -64,6 +64,8 @@ namespace DirtBike.Sim
         /// road speed at the redline (the last one above 1: an overdrive).
         /// </summary>
         public bool Cvt;
+        /// <summary>Above 0: a governed engine behind a torque converter (the bulldozer). The throttle alone sets the revs, whatever the speed; full load pulls them down by this share.</summary>
+        public float Lug;
         /// <summary>
         /// An electric motor geared straight to the wheels (the golf cart): no clutch revs at launch, no free-revving
         /// off the throttle in the air, no limiter (the limiter layer is never heard and needs no file). Idle is then
@@ -220,6 +222,7 @@ namespace DirtBike.Sim
                 if (Spec.Electric) target = thr > 0.3f ? red * 0.97f : Clamp(WheelRpm(Gear, v, top), idle, red);
                 lastSpeed = float.NaN;
             }
+            else if (Spec.Lug > 0) target = idle + thr * (red * 0.97f - idle) * (1f - Spec.Lug * Clamp(inp.EngineLoad, 0, 1));
             else if (Spec.Cvt) target = BeltRpm(dt, thr, v, top, inp);
             else
             {
@@ -250,6 +253,7 @@ namespace DirtBike.Sim
             // snapping them
             float rate = free ? (target > Rpm ? 7f : 3.5f) : sinceShift < 0.4f ? 8f : 20f;
             if (Spec.Cvt && !free) rate = target > Rpm ? 5f : thr > 0.1f ? 2.2f : 3f;   // the sheaves take their time
+            if (Spec.Lug > 0) rate = target > Rpm ? 1.7f : thr > 0.1f ? 2.6f : 1.5f;            // a heavy flywheel
             Rpm += (target - Rpm) * Exp1(dt, rate);
             Rpm = Clamp(Rpm, idle * 0.85f, red);
             Phase = (Phase + Spec.SoundRpm(Rpm) / 60.0 / (Spec.Stroke / 2) * dt) % 1e6;

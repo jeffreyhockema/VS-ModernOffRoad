@@ -66,6 +66,27 @@ namespace DirtBike
         // the engine leaves out what this sphere does not touch: the pickup's nose is 3 blocks from its middle
         public override double FrustumSphereRadius => Math.Max(3, (physics?.Tuning.NoseOffset ?? 2) + 1.2);
 
+        /// <summary>A bulldozer's blade, dirt and ripper on this side; null = no bulldozer, or the other side.</summary>
+        public DozerClient DozerWork { get; private set; }
+        public DozerServer DozerDuty { get; private set; }
+        /// <summary>A tractor's keys and row hold on the client; null = no tractor, or the server.</summary>
+        public TractorClient TractorWork { get; private set; }
+
+        /// <summary>How hard the engine works for the blade or for an implement in the ground (0..1), on top of driving. Both sides.</summary>
+        public float WorkLoad
+        {
+            get
+            {
+                if (DozerWork != null) return DozerWork.Load;
+                if (DozerDuty != null) return DozerDuty.Load;
+                if (!Profile.Tractor || Towed is not EntityTrailer t || !t.LoweredNow) return 0;
+                double v = Math.Sqrt(Pos.Motion.X * Pos.Motion.X + Pos.Motion.Z * Pos.Motion.Z) * 60;
+                return t.Profile.Implement.Draft * (float)Math.Min(1, 0.15 + v);
+            }
+        }
+        DirtBikeModSystem modSys;
+        internal DirtBikeModSystem ModSys => modSys ??= Api.ModLoader.GetModSystem<DirtBikeModSystem>();
+
         /// <summary>Client only: foliage / water sounds and debris for the rider's bike (null on the server).</summary>
         public ObstacleEffects Effects { get; private set; }
 
@@ -232,12 +253,15 @@ namespace DirtBike
             if (storage != null && storage.Spec == null) storage = null;
             capi = api as ICoreClientAPI;
             Fuel = new VehicleFuel(this);
+            if (api is ICoreServerAPI server && Profile.Dozer != null) DozerDuty = new DozerServer(server, this);
             // Public delegate field, invoked by EntityBehaviorPlayerPhysics on the local player's mount after its tick
             // loop. Nothing in the engine assigns it for non-player entities (verified); never touch the player's.
             if (capi != null)
             {
                 PhysicsUpdateWatcher = OnEnginePhysicsFrame;
                 Effects = new ObstacleEffects(capi, this);
+                if (Profile.Tractor) TractorWork = new TractorClient(capi, this);
+                if (Profile.Dozer != null) { DozerWork = new DozerClient(capi, this, Profile.Dozer); ModSys.Heaps?.Add(DozerWork); }
             }
         }
 
@@ -254,7 +278,8 @@ namespace DirtBike
             // removed under somebody (an admin's command, broken): off they get, or they would hang in the air as its rider
             if (despawn?.Reason is EnumDespawnReason.Removed or EnumDespawnReason.Death)
                 GetBehavior<EntityBehaviorDirtBikePhysics>()?.UnmountAll();
-            if (capi == null) Fuel?.Flush();
+            if (capi == null) { Fuel?.Flush(); DozerDuty?.PutDown(); }
+            if (DozerWork != null) { ModSys.Heaps?.Remove(DozerWork); DozerWork = null; }
             PhysicsUpdateWatcher = null;
             Effects?.Dispose();
             Effects = null;
@@ -269,6 +294,8 @@ namespace DirtBike
             if (capi != null)
             {
                 CheckClientHandOver();
+                if (DozerWork != null && Physics?.LocallySimulated != true) DozerWork.Stop();
+                if (TractorWork != null && Physics?.LocallySimulated != true) TractorWork.Stop();
                 // not drawn this frame (culled / out of range): BeforeRender, and with it the engine sound, is skipped
                 if (!IsRendered) (Properties.Client.Renderer as DirtBikeRenderer)?.UpdateSoundCulled(dt);
             }
@@ -278,6 +305,7 @@ namespace DirtBike
             {
                 if (Physics != null && Physics.ControlledByLivePlayer) Physics.TickBreaking(dt);
                 Fuel?.ServerTick(dt);
+                DozerDuty?.Tick(dt);
             }
         }
 

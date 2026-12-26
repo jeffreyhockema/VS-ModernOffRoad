@@ -168,7 +168,8 @@ namespace DirtBike
                 // a crawler track is at home on snow; everything else costs it more
                 if (vehicle.Profile.CrawlerPitch > 0) ground = surface == SurfaceKind.Snow || surface == SurfaceKind.Ice ? 1f : 1.6f;
                 TrailerSpec behind = vehicle.Towed?.Spec;
-                float load = ground * (behind == null ? 1 : 1 + 0.9f * (1 - behind.Power)) * (driver.Controls.Sprint && driver.Controls.Forward ? 1.3f : 1f);
+                float load = ground * (behind == null ? 1 : 1 + 0.9f * (1 - behind.Power)) * (vehicle.DozerDuty != null || vehicle.Profile.Tractor ? 1 + 0.8f * vehicle.WorkLoad     // there Sprint lowers the blade or the implement
+                    : driver.Controls.Sprint && driver.Controls.Forward ? 1.3f : 1f);
                 FuelSpec s = Spec;
                 double u = s.Battery
                     ? (d * load + Math.Max(0, dy) * 6) / s.MetresPerPoint

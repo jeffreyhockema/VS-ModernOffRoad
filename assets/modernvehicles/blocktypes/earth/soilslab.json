@@ -1,0 +1,181 @@
+{
+	"code": "soilslab",
+	"variantgroups": [
+		{
+			"code": "fertility",
+			"loadFromProperties": "game:abstract/fertility"
+		},
+		{
+			"code": "grasscoverage",
+			"loadFromProperties": "game:abstract/grasscoverage"
+		}
+	],
+	"creativeinventory": {},
+	"drawtype": "json",
+	"textures": {
+		"up": {
+			"base": "game:block/soil/fert{fertility}"
+		},
+		"side": {
+			"base": "game:block/soil/fert{fertility}"
+		},
+		"down": {
+			"base": "game:block/soil/fert{fertility}"
+		},
+		"overlay": {
+			"base": "game:block/plant/grasscoverage/{grasscoverage}"
+		},
+		"particletop": {
+			"base": "game:block/plant/grasscoverage/normal-top"
+		},
+		"specialSecondTexture": {
+			"base": "game:block/plant/grasscoverage/{grasscoverage}"
+		},
+		"snowed": {
+			"base": "game:block/plant/grasscoverage/snow/normal"
+		}
+	},
+	"blockmaterial": "Soil",
+	"frostableByType": {
+		"*-none": false,
+		"*": true
+	},
+	"attributes": {
+		"preventsDecay": true,
+		"handbook": {
+			"exclude": true
+		},
+		"mapColorCode": "land",
+		"ignoreTintInventory": true,
+		"growthBlockLayer": "l1soilwithgrass",
+		"growthLightLevel": 7,
+		"tallGrassGrowthChance": 0,
+		"spreadsGrassByType": {
+			"*-none": false,
+			"*": true
+		}
+	},
+	"replaceable": 400,
+	"resistance": 1.8,
+	"faceCullMode": "Callback",
+	"sidesolid": {
+		"all": false,
+		"up": true
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sideAo": {
+		"all": true
+	},
+	"emitSideAo": {
+		"all": false,
+		"down": true
+	},
+	"selectionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"collisionbox": {
+		"x1": 0,
+		"y1": 0,
+		"z1": 0,
+		"x2": 1,
+		"y2": 0.5,
+		"z2": 1
+	},
+	"sounds": {
+		"place": "game:block/dirt",
+		"break": "game:block/dirt",
+		"hit": "game:block/dirt",
+		"walk": "game:walk/grass"
+	},
+	"drops": [
+		{
+			"type": "block",
+			"code": "game:soil-{fertility}-none",
+			"quantity": {
+				"avg": 0.5,
+				"var": 0
+			}
+		}
+	],
+	"guiTransform": {
+		"translation": {
+			"x": 0,
+			"y": 2,
+			"z": 0
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		}
+	},
+	"heldTpIdleAnimation": "holdbothhandslarge",
+	"heldRightReadyAnimation": "heldblockready",
+	"heldTpUseAnimation": "twohandplaceblock",
+	"tpHandTransform": {
+		"translation": {
+			"x": -1.49,
+			"y": -0.22,
+			"z": -0.7
+		},
+		"rotation": {
+			"x": 6,
+			"y": 16,
+			"z": 98
+		},
+		"origin": {
+			"x": 0.5,
+			"y": 0.25,
+			"z": 0.5
+		},
+		"scale": 0.4
+	},
+	"shapeByType": {
+		"*-none": {
+			"base": "modernvehicles:block/earth/slab-plain",
+			"alternates": [
+				{
+					"base": "modernvehicles:block/earth/slab-plain",
+					"rotateY": 90
+				},
+				{
+					"base": "modernvehicles:block/earth/slab-plain",
+					"rotateY": 180
+				},
+				{
+					"base": "modernvehicles:block/earth/slab-plain",
+					"rotateY": 270
+				}
+			]
+		},
+		"*": {
+			"base": "modernvehicles:block/earth/slab-grass",
+			"alternates": [
+				{
+					"base": "modernvehicles:block/earth/slab-grass",
+					"rotateY": 90
+				},
+				{
+					"base": "modernvehicles:block/earth/slab-grass",
+					"rotateY": 180
+				},
+				{
+					"base": "modernvehicles:block/earth/slab-grass",
+					"rotateY": 270
+				}
+			]
+		}
+	},
+	"particlesTextureCodeByType": {
+		"*-none": "up",
+		"*": "particletop"
+	},
+	"class": "ModernVehiclesSoilSlab"
+}

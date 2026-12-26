@@ -1,0 +1,99 @@
+{
+	code: "tractor",
+	class: "EntityDirtBike",
+	tags: ["inanimate", "vehicle"],
+	variantgroups: [
+		{ code: "color", states: ["red", "blue", "green", "orange", "yellow", "black"] }
+	],
+	weight: 2200,
+	hitboxSize: { x: 1.7, y: 2.4 },
+	selectionBoxSize: { x: 3.8, y: 2.8 },
+	attributes: {
+		shouldSwivelFromMotion: false,
+		// A farm tractor of the fifties: rear-wheel drive, a tight turning circle, hardly any speed, and it pulls everything. Only it has the
+		// hydraulics and the power take-off for the implements (trailer class 4, vehicle.implement; src/Implements.cs).
+		vehicle: {
+			set: {
+				MaxSpeed: 10, BoostMaxSpeed: 10, ReverseMaxSpeed: 4.5, Acceleration: 7.5, BoostAcceleration: 7.5, ReverseAcceleration: 4,
+				BrakeDeceleration: 14, CoastDeceleration: 2.6,
+				// low gearing: neither a hill nor a trailer impresses it
+				EnginePower: 95, BoostEnginePower: 95, SlopeGravityFactor: 0.42,
+				StepHeight: 1.2, MomentumStepHeight: 1.2,
+				TurnRateLowSpeed: 1.7, TurnRateHighSpeed: 0.8, SteerResponsiveness: 5,
+				MaxSlipAngleDegrees: 14, SteerLock: 46, CorneringStiffness: 200, DriveFront: 0,
+				WheelFront: 1.3125, WheelRear: -0.875,
+				NoseOffset: 1.8, TailOffset: -1.75,
+				FootprintHalfWidth: 0.9,
+				ChassisHeight: 2.75, MinHeadroom: 2.2,
+				CgHeight: 0.35, WheelieMaxDegrees: 2,
+				// no springs behind, a sprung front axle
+				SuspensionTravel: 0.3, SuspensionFrequency: 3.2, DampingBump: 0.9, DampingRebound: 1.0, LipPop: 0,
+				LeanFactor: -0.05, CrossSlopeTilt: 1, MinGrip: 0.72, TurnSpeed: 4,
+				AirPitchAuthority: 0.1, ShallowDepth: 1.3, SeatPitchResponse: 7
+			},
+			tractor: true,
+			wheelRadius: 0.7625, wheelRadiusFront: 0.4,
+			fuel: { tank: 60, per100km: 26, climb: 0.18, idle: 1.4 },
+			track: { front: 10.4, rear: 12.6 },
+			tread: { front: 1.5, rear: 2.6 },
+			camera: { distance: 2.6, height: 1.5, lookUp: 0.6, minDistance: 4.2 },
+			suspension: { front: 1.6, rear: 0 },
+			lights: { color: "#ffe2b4" },
+			tow: { x: 39, y: 6, class: 4 },
+			exhaust: { x: -3, y: 43, z: 5 },
+			smoke: 0.9,
+			// 3.9 litre straight four in the manner of an old farm diesel (tools/esim/engines/four3900.mr, rendered by tools/esim_engine.py). The
+			// governor holds the revs up and a heavy implement pulls them down (lug)
+			engine: {
+				sounds: "modernvehicles:sounds/engine/tractor/",
+				stroke: 4, idle: 650, redline: 2300, crossfade: 0.3,
+				on: [850, 1100, 1420, 1780, 2180],
+				off: [850, 1250, 1720, 2180],
+				xfadeOn: [0.40, 0.08, -0.01, -0.02], xfadeOnRatio: [1.17, 1.16, 1.15, 1.15],
+				xfadeOff: [0.16, 0.01, 0.03, -0.12], xfadeOffRatio: [0.81, 1.35, 1.28, 1.20],
+				xfadeLoad: [-0.28, 0.26, 0.12, 0.14, 0.08], xfadeLoadRatio: [0.45, 0.52, 0.45, 0.50, 0.53],
+				gears: [0.5, 1.0], cvt: true, lug: 0.30,
+				shiftTime: 0.10, popRate: 0, pops: 0, starts: 3, startTime: 1.9
+			}
+		}
+	},
+	behaviorConfigs: {
+		seatable: {
+			seats: [
+				{
+					seatId: "rider", apName: "RiderAP", controllable: true, eyeHeight: 1.45,
+					attributes: { riderPos: { x: -0.7, y: 0.75, z: 0 }, animation: "sitidle2" }
+				}
+			]
+		}
+	},
+	client: {
+		renderer: "DirtBikeRenderer",
+		size: 1,
+		shape: { base: "modernvehicles:entity/tractor" },
+		textures: {
+			"paint": { base: "modernvehicles:entity/vehicle/tractor-paint-{color}" }
+		},
+		behaviors: [
+			{ code: "modernvehiclesphysics" },
+			{ code: "interpolateposition" },
+			{ code: "seatable" }
+		],
+		animations: [
+			{ code: "wheelspinfront", animation: "wheelspinfront", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "wheelspinrear", animation: "wheelspinrear", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "steer", animation: "steer", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfl", animation: "suspfl", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "suspfr", animation: "suspfr", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "lights", animation: "lights", animationSpeed: 0, weight: 1, blendMode: "Add" },
+			{ code: "brake", animation: "brake", animationSpeed: 0, weight: 1, blendMode: "Add" }
+		]
+	},
+	server: {
+		behaviors: [
+			{ code: "modernvehiclesphysics" },
+			{ code: "seatable" }
+		]
+	},
+	sounds: { }
+}

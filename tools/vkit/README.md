@@ -38,6 +38,8 @@ Unused ones may be left out; the renderer skips missing animations.
 | `brake` | 2 | `v.toggle`: group `BrakeOn` (bright brake lamp) hidden / shown |
 
 | `track` | 11 | crawler track: 0 = rest, 10 = every lug moved on by exactly one pitch (so it looks like rest again); `vehicle.crawler.pitch` in px |
+| `lower` | 11 | farm implement: 0 = raised, 10 = at work |
+| `reel` | 36 | farm implement: one turn of whatever the tractor drives (reel, discs, pulleys) |
 | `parked` | 2 | `v.toggle`: trailer stand (group `Parked`), shown while it is not hitched |
 | `loaded` | 2 | `v.toggle`: cargo (group `Loaded`), shown while the storage holds anything |
 | `bedloaded` | 2 | `v.toggle`: luggage on the bunk of the sleeper trailer (group `BedLoaded`), shown while the bed storage holds anything |

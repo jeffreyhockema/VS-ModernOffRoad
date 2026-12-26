@@ -76,6 +76,8 @@ namespace DirtBike
             api.RegisterBlockClass("MorvTravelLamp", typeof(BlockTravelLamp));
             api.RegisterBlockEntityClass("MorvTravelShell", typeof(BlockEntityTravelShell));
             api.RegisterBlockEntityClass("MorvTravelStove", typeof(BlockEntityTravelStove));
+            api.RegisterBlockClass("ModernVehiclesEarthSlab", typeof(BlockEarthSlab));
+            api.RegisterBlockClass("ModernVehiclesSoilSlab", typeof(BlockSoilEarthSlab));
             api.RegisterMountable(DirtBikeSeat.MountableClassName, DirtBikeSeat.ResolveMountable);
             api.RegisterMountable(SleeperBunk.MountableClassName, SleeperBunk.Resolve);
             SleeperPatches.Apply(api);
@@ -87,7 +89,10 @@ namespace DirtBike
                 .RegisterMessageType<DismountRequestMsg>()
                 .RegisterMessageType<LightModeMsg>()
                 .RegisterMessageType<HitchMsg>()
-                .RegisterMessageType<MountRefusedMsg>();
+                .RegisterMessageType<MountRefusedMsg>()
+                .RegisterMessageType<DozerWorkMsg>()
+                .RegisterMessageType<TreeFallMsg>()
+                .RegisterMessageType<ImplementMsg>();
         }
 
         /// <summary>Server: tells the rider's client about the blocks its bike just broke (it plays the sound / debris itself).</summary>
@@ -134,6 +139,50 @@ namespace DirtBike
             if (seat == null || !seat.CanControl || seat.Entity is not EntityDirtBike v || ch == null || !ch.Connected) return false;
             ch.SendPacket(new HitchMsg { VehicleId = v.EntityId });
             return true;
+        }
+
+        /// <summary>Driver's client: what the bulldozer's blade did.</summary>
+        public void SendDozerWork(DozerWorkMsg msg)
+        {
+            var ch = capi?.Network.GetChannel(ChannelName);
+            if (ch != null && ch.Connected) ch.SendPacket(msg);
+        }
+
+        /// <summary>Driver's client: the tractor lowers or raises what it pulls.</summary>
+        public void SendImplement(ImplementMsg msg)
+        {
+            var ch = capi?.Network.GetChannel(ChannelName);
+            if (ch != null && ch.Connected) ch.SendPacket(msg);
+        }
+
+        TractorClient DrivenTractor()
+        {
+            IMountableSeat seat = capi?.World?.Player?.Entity?.MountedOn;
+            return seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? v.TractorWork : null;
+        }
+
+        /// <summary>Server: how a bulldozer's blade and heap look now, for somebody near it.</summary>
+        public void SendDozerView(IServerPlayer player, DozerWorkMsg msg)
+        {
+            if (player != null && serverChannel != null && player.ConnectionState == EnumClientState.Playing) serverChannel.SendPacket(msg, player);
+        }
+
+        /// <summary>Server: a tree goes over near this player.</summary>
+        public void SendTreeFall(IServerPlayer player, TreeFallMsg msg)
+        {
+            if (player != null && serverChannel != null && player.ConnectionState == EnumClientState.Playing) serverChannel.SendPacket(msg, player);
+        }
+
+        /// <summary>Draws the trees that bulldozers have pushed over (client).</summary>
+        DozerTreeRenderer fallingTrees;
+
+        /// <summary>Draws the loose dirt of all bulldozers (client).</summary>
+        public DozerHeapRenderer Heaps { get; private set; }
+
+        DozerClient DrivenDozer()
+        {
+            IMountableSeat seat = capi?.World?.Player?.Entity?.MountedOn;
+            return seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? v.DozerWork : null;
         }
 
         void OnDismountRequest(IServerPlayer from, DismountRequestMsg msg)
@@ -194,8 +243,12 @@ namespace DirtBike
             serverChannel = api.Network.GetChannel(ChannelName);
             serverChannel.SetMessageHandler<DismountRequestMsg>(OnDismountRequest);
             serverChannel.SetMessageHandler<LightModeMsg>((from, msg) => VehicleLights.ApplyOnServer(api.World, from?.Entity, msg));
+            serverChannel.SetMessageHandler<ImplementMsg>((from, msg) => FieldWorker.OnServer(api, from, msg));
             serverChannel.SetMessageHandler<HitchMsg>((from, msg) => TowHitch.OnServer(api, from, msg));
+            serverChannel.SetMessageHandler<DozerWorkMsg>((from, msg) => { if (from?.Entity != null && msg != null) (api.World.GetEntityById(msg.VehicleId) as EntityDirtBike)?.DozerDuty?.OnWork(from, msg); });
             api.Event.PlayerJoin += player => serverChannel.SendPacket(Config, player);
+            // the dirt before the blade becomes ground before the world is saved for the last time
+            api.Event.PlayerDisconnect += player => { if (player?.Entity?.MountedOn?.Entity is EntityDirtBike v) v.DozerDuty?.DriverLeaves(player); };
             // whoever left the game in a sleeper trailer wakes up on coming back
             api.Event.PlayerNowPlaying += player => { if (player.Entity?.MountedOn is SleeperBunk) player.Entity.TryUnmount(); };
             string oldMod = OldModInstalled(api);
@@ -224,6 +277,13 @@ namespace DirtBike
             api.Network.GetChannel(ChannelName).SetMessageHandler<ObstacleBreakMsg>(OnObstacleBreaks);
             api.Network.GetChannel(ChannelName).SetMessageHandler<MountRefusedMsg>(OnMountRefused);
 
+            api.Network.GetChannel(ChannelName).SetMessageHandler<DozerWorkMsg>(msg => (capi.World.GetEntityById(msg.VehicleId) as EntityDirtBike)?.DozerWork?.OnRemote(msg));
+            Heaps = new DozerHeapRenderer(api);
+            foreach (EnumRenderStage stage in DozerHeapRenderer.Stages) api.Event.RegisterRenderer(Heaps, stage, "modernvehicles-heaps");
+            fallingTrees = new DozerTreeRenderer(api);
+            foreach (EnumRenderStage stage in DozerTreeRenderer.Stages) api.Event.RegisterRenderer(fallingTrees, stage, "modernvehicles-trees");
+            api.Network.GetChannel(ChannelName).SetMessageHandler<TreeFallMsg>(msg => fallingTrees?.Add(msg));
+
             // Markers around the engine's player physics tick loop (Before stage, RenderOrder 1.0), see BikeRenderClock
             BikeRenderClock.ResetState();
             enterMarker = new BikeRenderClock.EnterMarker(api);
@@ -249,6 +309,14 @@ namespace DirtBike
             api.Input.SetHotKeyHandler(VehicleLights.HotkeyCode, _ => Lights?.CycleMode() ?? false);
             api.Input.RegisterHotKey(TowHitch.HotkeyCode, Lang.Get("modernvehicles:hotkey-hitch"), GlKeys.U, HotkeyType.CharacterControls);
             api.Input.SetHotKeyHandler(TowHitch.HotkeyCode, _ => SendHitch());
+            api.Input.RegisterHotKey("modernvehicles-gradehold", Lang.Get("modernvehicles:hotkey-gradehold"), GlKeys.R, HotkeyType.CharacterControls);
+            api.Input.SetHotKeyHandler("modernvehicles-gradehold", _ =>
+            {
+                if (DrivenTractor() is TractorClient t) { t.ToggleRows(); return true; }
+                DozerClient d = DrivenDozer(); d?.ToggleHold(); return d != null;
+            });
+            api.Input.RegisterHotKey("modernvehicles-ripper", Lang.Get("modernvehicles:hotkey-ripper"), GlKeys.N, HotkeyType.CharacterControls);
+            api.Input.SetHotKeyHandler("modernvehicles-ripper", _ => { DozerClient d = DrivenDozer(); d?.ToggleRipper(); return d != null; });
             api.Event.LeaveWorld += OnLeaveWorld;
 
             api.Event.RegisterGameTickListener(UpdateSpeedometer, 50);
@@ -347,6 +415,7 @@ namespace DirtBike
             IMountableSeat seat = capi.World?.Player?.Entity?.MountedOn;
             string text = seat != null && seat.CanControl && seat.Entity is EntityDirtBike v ? TowHitch.Hint(capi, v, ref hintHitched, ref hintUntil) : null;
             if (seat?.Entity is EntityDirtBike d && seat.CanControl && d.Physics?.EasingOff == true) text = Lang.Get("modernvehicles:hud-roadend");
+            text = text ?? DrivenDozer()?.HudText() ?? DrivenTractor()?.HudText();
             if (text == null && hitchHint == null) return;
             (hitchHint ??= new HudHitchHint(capi)).Show(text);
         }
@@ -392,6 +461,19 @@ namespace DirtBike
             }
             speedometer?.Dispose();
             speedometer = null;
+            if (capi != null && Heaps != null)
+            {
+                foreach (EnumRenderStage stage in DozerHeapRenderer.Stages) capi.Event.UnregisterRenderer(Heaps, stage);
+                Heaps.Dispose();
+                Heaps = null;
+            }
+            if (capi != null && fallingTrees != null)
+            {
+                foreach (EnumRenderStage stage in DozerTreeRenderer.Stages) capi.Event.UnregisterRenderer(fallingTrees, stage);
+                fallingTrees.Dispose();
+                fallingTrees = null;
+            }
+            EarthBlocks.Reset(capi != null ? EnumAppSide.Client : EnumAppSide.Server);
             hitchHint?.Dispose();
             hitchHint = null;
             SurfaceMaterials.Reset();

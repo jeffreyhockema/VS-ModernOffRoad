@@ -215,6 +215,37 @@ VEHICLES = {
         align_load=True,
         starter=dict(ratio=15.0, bars=12, teeth=10), start_peak=0.45,
     ),
+    "bulldozer": dict(
+        script="six5900.mr", node="six5900", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=5.0,
+        cycle_var=(0.05, 0.14), idle_var=0.6,
+        levels=dict(on=(-5.0, 0.0), off_drop=(8.0, 6.0), idle=-11.0, limiter=-1.0, gain_db=0.5),
+        intake=dict(db=-17.0, band=(90, 450), res=(380, 1.5), top_db=2.0),
+        # a big diesel: injection knock on every firing, gear train, tappets, the hydraulic pump's whine
+        mech=dict(valve=(-15.0, -17.0), valve_band=(600, 2200), rot=-10.0, rot_band=(180, 1100), decay=(0.005, 0.014),
+                  gear_teeth=37, max_db=-5.0, knock=1.9, knock_band=(700, 2300)),
+        eq="atv",
+        # (an even-firing six is almost one pure tone: its firing note is held down and what lies around it brought up)
+        post_eq=((25, 45, 6), (55, 115, -8), (150, 260, 6), (280, 600, 6), (800, 1500, -1), (1500, 3000, -4), (3000, 5000, -8),
+                 (6000, 10000, -13)),
+        even_orders=dict(per_turn=3, n=4, strength=0.6, max_db=6.0),
+        align_load=True,
+        starter=dict(ratio=13.0, bars=14, teeth=11), start_peak=0.5,
+    ),
+    "tractor": dict(
+        script="four3900.mr", node="four3900", ir="minimal_muffling_02", idle_throttle=0.0, loop_s=5.0,
+        cycle_var=(0.06, 0.16), idle_var=0.7,
+        levels=dict(on=(-5.0, 0.0), off_drop=(8.0, 6.0), idle=-10.0, limiter=-1.0, gain_db=0.5),
+        intake=dict(db=-18.0, band=(100, 500), res=(420, 1.5), top_db=2.0),
+        # an old diesel in the open: every firing knocks, tappets, a straight-cut gear train
+        mech=dict(valve=(-14.0, -16.0), valve_band=(700, 2600), rot=-13.0, rot_band=(200, 1200), decay=(0.004, 0.012),
+                  gear_teeth=31, max_db=-4.0, knock=2.1, knock_band=(800, 2600)),
+        eq="atv",
+        post_eq=((25, 45, 6), (50, 95, -4), (120, 240, 4), (280, 600, 6), (800, 1500, 1), (1500, 3000, -3), (3000, 5000, -7),
+                 (6000, 10000, -12)),
+        even_orders=dict(per_turn=2, n=5, strength=0.6, max_db=6.0),
+        align_load=True,
+        starter=dict(ratio=13.0, bars=14, teeth=10), start_peak=0.5,
+    ),
 }
 
 
